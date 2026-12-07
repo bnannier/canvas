@@ -137,11 +137,17 @@ at 5 by 0 points in, keeping the entry 32 points tall inside its 46 point well.
 </Column>
 ```
 
+### Growing
+
+```tsx
+<Textarea rows={1} maxRows={6} placeholder="Grows to six lines, then scrolls" accessibilityLabel="Notes" />
+```
+
 ## Do & Don't
 
 ### With label
 
-**Do** — Set `rows` for a sensible starting height so users can see their text; the field grows with the content from there.
+**Do** — Set `rows` for a sensible starting height so users can see their text; the field keeps that height and scrolls. Pass `maxRows` to let it grow.
 
 ```tsx
 <Textarea label="Description" rows={3} value="This is a longer description that runs past one line and stays readable." />

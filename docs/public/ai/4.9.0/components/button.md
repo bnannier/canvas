@@ -3,7 +3,7 @@
 Package: @nannier/canvas
 Version: 4.9.0
 Status: source-snapshot (not proof of an npm release)
-Source SHA-256: 35f25b7683e35547fe24ff2c7541500550d72c13c76950cfc9c2f1e3e53ee906
+Source SHA-256: 510dbbf312911bebccf1b0c3797fe2ebf5192e1111bd806d77dbf2a63ab93d7d
 
 Source: `src/atoms/button/button.md`
 Human reference: https://canvas.nannier.com/components/button
@@ -26,7 +26,7 @@ Pass `ref` to access the interactive Pressable, including link buttons. Use `use
 `softHover` dims a link to 85% on hover in place of the wash. Inverse actions use
 a translucent white hover wash over a branded surface.
 
-Utility icon actions use `icon` with `compactIcon` (28), `mediumIcon` (32), or
+Utility icon actions use `icon` with `tinyIcon` (24), `compactIcon` (28), `mediumIcon` (32), or
 `largeIcon` (34). `wideIcon` gives the compact box two extra pixels of
 horizontal room; `circle` rounds it fully. Pair with `ghost` for a plain surface,
 `outline` for a boundary, or `ghost inset` for a quiet fill. `steadyPress` keeps
@@ -478,6 +478,7 @@ Includes `MeasureProps`; their supported fields are expanded below.
 | small | boolean \| undefined | no | false | Size (pick one). |
 | large | boolean \| undefined | no | false | Size (pick one). |
 | icon | boolean \| undefined | no | false | Size (pick one). |
+| tinyIcon | boolean \| undefined | no | false | Extra-small utility icon box (24px) for message footer actions. |
 | compactIcon | boolean \| undefined | no | false | Compact utility icon box (28px). |
 | mediumIcon | boolean \| undefined | no | false | Medium utility icon box (32px). |
 | composerSend | boolean \| undefined | no | false | A composer send icon: disabled uses the neutral well and subtle ink at full opacity. Pair with mediumIcon and circle. |

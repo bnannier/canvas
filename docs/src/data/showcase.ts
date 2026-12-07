@@ -644,20 +644,6 @@ export const SHOWCASE: Readonly<Record<SectionId, ShowcaseSection>> = {
         "group": "g-lists"
       },
       {
-        "id": "c-code-block",
-        "links": [
-          "code-block"
-        ],
-        "tile": 340,
-        "full": false,
-        "inset": 24,
-        "gap": 16,
-        "headGap": 10,
-        "title": "CodeBlock",
-        "meta": "tabs · emphasis · diff · copy",
-        "group": "g-content"
-      },
-      {
         "id": "c-carousel",
         "links": [
           "carousel"
@@ -699,20 +685,6 @@ export const SHOWCASE: Readonly<Record<SectionId, ShowcaseSection>> = {
         "headGap": 10,
         "title": "Calendar",
         "meta": "month · week · day · pick a day",
-        "group": "g-workspace"
-      },
-      {
-        "id": "c-chat",
-        "links": [
-          "chat"
-        ],
-        "tile": 440,
-        "full": false,
-        "inset": 24,
-        "gap": 16,
-        "headGap": 10,
-        "title": "Chat",
-        "meta": "live · type and send",
         "group": "g-workspace"
       },
       {
@@ -764,7 +736,6 @@ export const SHOWCASE: Readonly<Record<SectionId, ShowcaseSection>> = {
         "id": "g-content",
         "title": "Content & media",
         "names": [
-          "CodeBlock",
           "Carousel",
           "Image",
           "Video",
@@ -776,7 +747,6 @@ export const SHOWCASE: Readonly<Record<SectionId, ShowcaseSection>> = {
         "title": "Workspace",
         "names": [
           "Calendar",
-          "Chat",
           "Board",
           "Drag & drop",
           "FlowEditor"
@@ -1227,6 +1197,140 @@ export const SHOWCASE: Readonly<Record<SectionId, ShowcaseSection>> = {
         ],
         "tile": 420,
         "full": true
+      }
+    ],
+    "groups": []
+  },
+  "ai": {
+    "cards": [
+      {
+        "id": "c-code-block",
+        "links": [
+          "code-block"
+        ],
+        "tile": 340,
+        "full": false,
+        "inset": 24,
+        "gap": 16,
+        "headGap": 10,
+        "title": "CodeBlock",
+        "meta": "tabs · emphasis · diff · copy"
+      },
+      {
+        "id": "c-chat",
+        "links": [
+          "chat"
+        ],
+        "tile": 440,
+        "full": false,
+        "inset": 24,
+        "gap": 16,
+        "headGap": 10,
+        "title": "Chat",
+        "meta": "live · type and send"
+      },
+      {
+        "id": "c-agent-trace",
+        "links": [
+          "trace",
+          "reasoning",
+          "tool-call",
+          "confirmation",
+          "chain-of-thought",
+          "subagent",
+          "task",
+          "plan",
+          "queue",
+          "checkpoint",
+          "sources",
+          "inline-citation"
+        ],
+        "tile": 440,
+        "full": false,
+        "inset": 24,
+        "gap": 16,
+        "headGap": 10,
+        "title": "Agent trace",
+        "meta": "live · steps fold when done"
+      },
+      {
+        "id": "c-conversation",
+        "links": [
+          "message-scroller",
+          "bubble",
+          "message",
+          "attachment",
+          "suggestions",
+          "model-selector",
+          "context-meter",
+          "message-branch",
+          "persona",
+          "open-in-chat"
+        ],
+        "tile": 440,
+        "full": false,
+        "inset": 24,
+        "gap": 16,
+        "headGap": 10,
+        "title": "Conversation",
+        "meta": "anchor · follow · prepend · jump"
+      },
+      {
+        "id": "c-agent-output",
+        "links": [
+          "terminal",
+          "stack-trace",
+          "test-results",
+          "commit",
+          "file-tree",
+          "package-info",
+          "environment-variables",
+          "sandbox-run",
+          "generated-image",
+          "artifact",
+          "agent-card",
+          "schema-display",
+          "code-editor",
+          "web-preview",
+          "sandbox"
+        ],
+        "tile": 440,
+        "full": false,
+        "inset": 24,
+        "gap": 16,
+        "headGap": 10,
+        "title": "Agent output",
+        "meta": "command output · dependency changes"
+      },
+      {
+        "id": "c-voice",
+        "links": [
+          "transcription",
+          "audio-player",
+          "voice-selector",
+          "speech-input",
+          "mic-selector"
+        ],
+        "tile": 440,
+        "full": false,
+        "inset": 24,
+        "gap": 16,
+        "headGap": 10,
+        "title": "Voice",
+        "meta": "follows the time · tap to seek"
+      },
+      {
+        "id": "c-agent-workflow",
+        "links": [
+          "flow-editor"
+        ],
+        "tile": 440,
+        "full": true,
+        "inset": 24,
+        "gap": 16,
+        "headGap": 10,
+        "title": "Agent workflow",
+        "meta": "branching run · connections · zoom"
       }
     ],
     "groups": []

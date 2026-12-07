@@ -22,6 +22,63 @@ plugin({
     // Browser material capability is resolved separately from native optional peers.
     build.module("expo-blur", () => ({ exports: {}, loader: "object" }));
     build.module("expo-glass-effect", () => ({ exports: {}, loader: "object" }));
+    build.module("react-native-webview", () => {
+      const React = require("react");
+      const { View } = require("react-native-web");
+      function WebView(props: Record<string, unknown>) {
+        const [handle] = React.useState(() => ({
+          props,
+          emit(name: string, payload: unknown) {
+            const callback = this.props[name] as ((value: unknown) => unknown) | undefined;
+            return callback?.(payload);
+          },
+        }));
+        handle.props = props;
+        React.useEffect(() => {
+          const views = (globalThis as { __webViews?: unknown[] }).__webViews ??= [];
+          views.push(handle);
+          return () => { views.splice(views.indexOf(handle), 1); };
+        }, [handle]);
+        return React.createElement(View, { testID: "webview" });
+      }
+      return { exports: { WebView }, loader: "object" };
+    });
+    // Metro returns a bundled asset module for the original docs recording.
+    build.onLoad({ filter: /\/docs\/public\/voice-sample\.m4a$/ }, args => ({
+      exports: { uri: args.path }, loader: "object",
+    }));
+    build.module("expo-audio", () => {
+      const React = require("react");
+      type Playback = { currentTime: number; duration: number; playing: boolean; isLoaded: boolean; isBuffering: boolean; didJustFinish: boolean; error: string | null };
+      class FakeAudio {
+        loop = false;
+        muted = false;
+        volume = 1;
+        seeks: number[] = [];
+        listeners = new Set<(status: Playback) => void>();
+        status: Playback = { currentTime: 0, duration: 0, playing: false, isLoaded: false, isBuffering: false, didJustFinish: false, error: null };
+        constructor(public source: unknown, public options: unknown) {}
+        emit(status: Partial<Playback>) {
+          this.status = { ...this.status, ...status };
+          for (const listener of this.listeners) listener(this.status);
+        }
+        play() { this.emit({ playing: true, didJustFinish: false }); }
+        pause() { this.emit({ playing: false }); }
+        async seekTo(currentTime: number) { this.seeks.push(currentTime); this.emit({ currentTime }); }
+        get currentStatus() { return this.status; }
+        addListener(_event: string, listener: (status: Playback) => void) {
+          this.listeners.add(listener);
+          return { remove: () => this.listeners.delete(listener) };
+        }
+      }
+      const players = (globalThis as { __expoAudioPlayers?: FakeAudio[] }).__expoAudioPlayers ??= [];
+      function useAudioPlayer(source: unknown, options: unknown) {
+        const [player] = React.useState(() => new FakeAudio(source, options));
+        React.useEffect(() => { players.push(player); return () => { players.splice(players.indexOf(player), 1); }; }, [player]);
+        return player;
+      }
+      return { exports: { useAudioPlayer }, loader: "object" };
+    });
     // expo-video is an OPTIONAL peer too (native players, and on the web a player built on
     // expo-modules-core's shared objects). Stub it with a scriptable fake so Video's tests
     // drive status, time and playback: every player the stub makes is kept in

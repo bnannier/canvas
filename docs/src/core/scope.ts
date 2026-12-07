@@ -20,7 +20,7 @@ import type { ColorTokens, ToastHandle } from "@nannier/canvas";
 // hands it to its children with a setter, so an example can wire an external control
 // to a component's `value`. Typed structurally here so this type module needs no value
 // import; keep it in sync with the `Stateful` component in ./live-state.tsx.
-type StatefulHelper = <T>(props: { initial: T; children: (value: T, set: (next: T) => void) => ReactNode }) => ReactNode;
+type StatefulHelper = <T>(props: { initial: T; resetAfter?: number; children: (value: T, set: (next: T) => void) => ReactNode }) => ReactNode;
 
 // The docs-only live-example ticker (./live-state.tsx): auto-steps a value through `values`
 // so a fence can show a component driving itself (e.g. a Progress bar filling). Keep in sync

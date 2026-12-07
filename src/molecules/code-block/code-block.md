@@ -1,7 +1,13 @@
 # CodeBlock
 
-Syntax-highlighted code display with clipboard copy, horizontal scrolling, line
-emphasis, diff rendering, collapsible folding, and tabbed alternatives.
+Show source, commands, and tool output with syntax highlighting, clipboard copy,
+line emphasis, diffs, collapsible excerpts, or tabs. Use `maxLines` to cap the code
+area and `follows` to keep the end in view while output grows. Scrolling up pauses
+following until the reader returns to the end. `streaming` reports the block as busy
+and holds copy, `ansi` renders terminal formatting and strips escapes from the copied
+text, and `error` marks failed output. Use `filename` to name the failure, `actions`
+as a list of `CodeBlockAction` values for labelled header controls, and `footer` for content below the code. Pass the text
+as `code` or a string child. `copyValue` overrides the text sent to the clipboard.
 
 The variant axis picks the surface (`transcript` > `terminal` > `numbered` > `inline` > plain,
 first match wins); the density axis is `compact` (the tightened ramp), `playground`
@@ -12,27 +18,21 @@ Usage section's block: the code-card corner with the code 16 above and below and
 at the default ramp) or `guide` (a card's snippet, the block in a guidance card: a 10 px
 corner with the code 12 above and below and 14 in at 12 / 1.65), in that order of
 precedence; `copy`, `wrap`, `diff`,
-`collapsible`, `attached`, `headerless`, and `unbadged` stack orthogonally. `language`
-drives the in-kit highlighter (ts/tsx/js/jsx, json, bash, css, html, python; anything
-else renders monochrome) and, with no `filename`, labels a header bar above the code;
-with a `filename` it is a trailing badge beside the copy chip instead, which `unbadged`
-drops for a filename that already names the language (the hand-off's playground bar,
-"JSX · ButtonProps" and a Copy button only). `headerless` keeps the highlighting and
-drops the whole bar (a `tabs` strip and the terminal chrome stay), so `copy` floats
-over the code's corner. Long lines scroll horizontally instead of truncating, and
-every run of code, highlighted tokens included, is set in the theme's mono face.
+`collapsible`, `attached`, `headerless`, `unbadged`, `ansi`, `error`, and `streaming`
+combine with the block variants. `language` highlights TypeScript, JavaScript, TSX,
+JSX, JSON, Bash, CSS, HTML, Python, Diff, YAML, Markdown, SQL, Go, and Rust. Other
+languages render in one ink. The language labels the header when used alone and
+appears as a badge beside a `filename`. Use `unbadged` to hide the badge for a label
+such as "JSX · ButtonProps". With `headerless`, highlighting stays and the controls
+float over the code's corner. Tab strips and terminal chrome keep their controls.
+`ansi` takes precedence over `diff` and syntax highlighting for output lines.
+`collapsible` shows the initial `collapsedLines` and applies `maxLines` when expanded.
 
-The block is the v4 hand-off's code card on every platform: the sunken well on a
-hairline at a 14 px corner, a 36 px header of 12 px mono labels, 13 / 1.7 code, line
-numbers in the subtle ink, and the hand-off's code inks (each light-scheme ink held
-to 4.5:1 on the well). A ts or js snippet takes the hand-off's CodeBlock renderer:
-keywords, strings, numbers and tag names in the accent, mint, amber and cyan. A tsx
-or jsx snippet takes the hand-off's component-page highlighter, which paints four
-things and nothing else: a Capitalised tag name in the accent (the brackets and slash
-neutral), an attribute name before its `=` in cyan, a string literal in mint and a
-comment in the subtle ink; a bare boolean attribute, a keyword, a number and the
-children text stay in the code ink, so `<Button>Save changes</Button>` reads as one
-label after one accent name. The terminal is a fixed dark window in every scheme.
+The default well uses a 10 px corner, 12 px content inset, and 14 px mono text on
+22.75 px lines. `compact` uses 10 px content insets and 12 px mono text on 19.5 px
+lines. Syntax colours come from the theme. The TSX and JSX highlighter uses accent
+for capitalised tag names, cyan for attribute names before `=`, mint for strings,
+and subtle ink for comments. The terminal uses a dark window in every scheme.
 
 `inline` honours `copy` alone of the orthogonal booleans: `<CodeBlock inline copy>`
 is the import chip, a raised monospace pill (34 tall, the control corner, the
@@ -43,10 +43,10 @@ verbatim, announces itself as "Copy" followed by the code, sets the code in one
 ink (no syntax colours), and on the web its hairline turns to the accent under the
 pointer. Under glass it is a control-layer pane.
 
-When a line is wider than the block, Tab reaches the scrollable code and the
-platform's arrow keys scroll it; while it has keyboard focus, the block's card
-draws the theme's focus ring. Short content, `wrap`, and `inline` do not add
-a scrolling tab stop. Native scrolling continues to use the native ScrollView.
+When a line is wider than the block, Tab reaches the horizontal scroller and the
+platform's arrow keys scroll it. Capped output gains a vertical scrolling stop when
+it overflows, including with `wrap`. The block draws the theme's focus ring while
+either scroller has keyboard focus. On phones, use the native scrolling gestures.
 
 ## Usage
 
@@ -285,6 +285,174 @@ Build complete in 12s`}
 />
 ```
 
+### Capped output
+
+The viewport fits twelve compact line heights. Wrapped or longer output scrolls
+inside the block.
+
+```tsx
+<Container md>
+  <CodeBlock compact wrap maxLines={12}>
+    {Array.from({ length: 40 }, (_, index) =>
+      `[${String(index + 1).padStart(2, "0")}] GET /api/chat 200 in ${12 + index}ms`
+    ).join("\n")}
+  </CodeBlock>
+</Container>
+```
+
+### Streaming output
+
+Scroll up while new lines arrive to inspect an earlier entry. Scroll back to the
+end to resume following. Keep `streaming` true while the command is running.
+
+```tsx
+<Ticker values={[13, 14, 15, 16, 17, 18, 19, 20]} interval={1400}>
+  {(length) => (
+    <Container md>
+      <CodeBlock terminal compact wrap maxLines={12} follows streaming copy filename="Build log">
+        {[
+          "$ pnpm build",
+          ...Array.from({ length }, (_, index) =>
+            `Compiled module ${index + 1} in ${18 + index}ms`
+          ),
+        ].join("\n")}
+      </CodeBlock>
+    </Container>
+  )}
+</Ticker>
+```
+
+### ANSI output
+
+Use `ansi` to render terminal colours and styles. Copy strips the escape sequences.
+
+```tsx
+<Container md>
+  <CodeBlock ansi wrap copy filename="Terminal">
+    {`$ pnpm test
+\x1b[32m✓\x1b[0m src/format.test.ts    \x1b[2m(4 tests)\x1b[0m
+\x1b[32m✓\x1b[0m src/parse.test.ts     \x1b[2m(7 tests)\x1b[0m
+\x1b[31m✗\x1b[0m src/stream.test.ts    \x1b[2m(3 tests / 1 failed)\x1b[0m
+
+\x1b[31mAssertionError: expected 'hello' to be 'hello world'\x1b[0m
+
+Tests  \x1b[1;31m1 failed\x1b[0m / \x1b[32m13 passed\x1b[0m (14)`}
+  </CodeBlock>
+</Container>
+```
+
+### Error output
+
+Name the failure in the header so the error is identifiable by its text.
+
+```tsx
+<Container md>
+  <CodeBlock error wrap copy filename="Error">
+    {`TypeError: Cannot read properties of undefined (reading 'id')
+    at formatMessage (src/messages.ts:18:20)
+    at renderMessage (src/chat.ts:42:12)
+    at renderThread (src/chat.ts:65:7)
+
+Cannot render the selected message.`}
+  </CodeBlock>
+</Container>
+```
+
+### Header actions
+
+An action with `selected` is a toggle. Keep it in sync with the setting it changes.
+
+```tsx
+<Stateful initial={false}>
+  {(wrapped, setWrapped) => (
+    <Container md>
+      <CodeBlock
+        copy
+        wrap={wrapped}
+        filename="Terminal"
+        actions={[
+          { icon: "textWrap", label: "Wrap lines", selected: wrapped, onPress: () => setWrapped(!wrapped) },
+        ]}
+        code={`$ pnpm lint
+apps/web/components/message-list.tsx:42:12
+  The message renderer expects an identifier for every row in the conversation.`}
+      />
+    </Container>
+  )}
+</Stateful>
+```
+
+### Footer
+
+The footer stays below the code and the built-in expander.
+
+```tsx
+<Container md>
+  <CodeBlock
+    compact
+    wrap
+    filename="Build log"
+    collapsible
+    collapsedLines={4}
+    maxLines={12}
+    footer="Output from the latest build"
+    code={Array.from({ length: 20 }, (_, index) => `Compiled module ${index + 1}`).join("\n")}
+  />
+</Container>
+```
+
+### Copy value
+
+This copy control writes just the command shown on the first line.
+
+```tsx
+<Container md>
+  <CodeBlock
+    copy
+    wrap
+    filename="Terminal"
+    copyValue="pnpm build"
+    code={`$ pnpm build
+> next build
+
+✓ Compiled successfully`}
+  />
+</Container>
+```
+
+### More languages
+
+```tsx
+<CodeBlock
+  copy
+  tabs={[
+    { label: "YAML", language: "yaml", code: "build:\n  enabled: true\n  targets: [web, native]" },
+    { label: "SQL", language: "sql", code: "SELECT name\nFROM builds\nWHERE status = 'ready';" },
+    { label: "Go", language: "go", code: 'func ready() bool {\n  return true\n}' },
+    { label: "Rust", language: "rust", code: 'fn ready() -> bool {\n    true\n}' },
+    { label: "Markdown", language: "markdown", code: "# Build notes\n\n- **Ready** to ship" },
+    { label: "Patch", language: "diff", code: "@@ -1 +1 @@\n-status: pending\n+status: ready" },
+  ]}
+/>
+```
+
+### Default and compact output
+
+```tsx
+<Container md>
+  <Column relaxed>
+    <CodeBlock copy wrap filename="Terminal" code={`$ pnpm add ai @ai-sdk/react zod
+Progress: resolving dependencies
+Packages: +3
+Done in 2s`} />
+    <CodeBlock compact copy wrap filename="Terminal" code={`$ pnpm add ai @ai-sdk/react zod
+Progress: resolving dependencies
+Packages: +3
+Done in 2s`} />
+  </Column>
+</Container>
+```
+
 ## Do & Don't
 
 ### Plain
@@ -405,4 +573,55 @@ npm run build`} />
   </View>
   <Text style={{ fontSize: 14, lineHeight: 28, color: tokens.foreground }}> to start.</Text>
 </View>
+```
+
+### Output
+
+**Do** — Cap and wrap tool output so readers can scroll within the message.
+
+```tsx
+<CodeBlock
+  compact
+  wrap
+  maxLines={12}
+  code={Array.from({ length: 20 }, (_, index) => `Compiled module ${index + 1}`).join("\n")}
+/>
+```
+
+**Don't** — An uncapped log can push the rest of the conversation offscreen.
+
+```tsx
+<CodeBlock code={Array.from({ length: 20 }, (_, index) => `Compiled module ${index + 1}`).join("\n")} />
+```
+
+### Header actions
+
+**Do** — Give each action an accessible label and use the block's header to keep the controls with its title.
+
+```tsx
+<Stateful initial={false}>
+  {(wrapped, setWrapped) => (
+    <CodeBlock
+      filename="Build log"
+      wrap={wrapped}
+      actions={[
+        { icon: "textWrap", label: "Wrap lines", selected: wrapped, onPress: () => setWrapped(!wrapped) },
+      ]}
+      code="A long build message can wrap across multiple rows in a narrow panel."
+    />
+  )}
+</Stateful>
+```
+
+**Don't** — A separate icon-only button without an accessible name leaves its purpose unclear.
+
+```tsx
+<Stateful initial={false}>
+  {(wrapped, setWrapped) => (
+    <Column snug>
+      <Button ghost iconLeft={<Icon textWrap />} onPress={() => setWrapped(!wrapped)} />
+      <CodeBlock wrap={wrapped} code="A long build message can wrap across multiple rows in a narrow panel." />
+    </Column>
+  )}
+</Stateful>
 ```

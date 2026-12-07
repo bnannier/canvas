@@ -79,8 +79,14 @@ const OPENED_EXPORT: Record<string, string> = {
   sidebar: "Sidebar",
   dialog: "Dialog",
   "alert-dialog": "AlertDialog",
+  "inline-citation": "InlineCitation",
+  "voice-selector": "VoiceSelector",
+  "mic-selector": "MicSelector",
   popover: "Popover",
   dropdown: "Dropdown",
+  "model-selector": "ModelSelector",
+  "open-in-chat": "OpenInChat",
+  "context-meter": "ContextMeter",
   "row-menu": "RowMenu",
   select: "Select",
   autocomplete: "Autocomplete",
@@ -149,7 +155,7 @@ describe("the state recipe table", () => {
     // goes without one.
     expect([...new Set([...withHover, ...byOpening, ...exempted])].sort()).toEqual(resting);
     // Every reader of the hover primitive is among them.
-    expect(hoverDeclarers()).toEqual(["accordion", "autocomplete", "avatar", "badge", "button", "button-group", "card", "checkbox", "chip", "code-block", "collapsible", "dropdown", "grid-lists", "icon", "input", "listbox", "navbars", "pagination", "radio", "row-menu", "select", "sidebar", "slider", "stats", "stepper", "swatch", "switch", "tabs", "textarea"]);
+    expect(hoverDeclarers()).toEqual(["accordion", "attachment", "autocomplete", "avatar", "badge", "bubble", "button", "button-group", "card", "checkbox", "chip", "code-block", "collapsible", "commit", "dropdown", "file-tree", "grid-lists", "icon", "input", "listbox", "navbars", "pagination", "radio", "row-menu", "schema-display", "select", "sidebar", "slider", "stats", "stepper", "swatch", "switch", "tabs", "textarea", "trace", "transcription", "web-preview"]);
     for (const slug of hoverDeclarers()) expect([...withHover, ...exempted]).toContain(slug);
     // Spread handlers count: the Calendar's blocks take `{...hoverProps}` and Tooltip's
     // triggers `{...disclosure}`; Tooltip's hover is its open recipe's (a resting pointer opens it).
@@ -360,7 +366,7 @@ describe("the states each component's source gives it", () => {
     ]);
     // Where a source disables a control no example asks for: nothing to capture.
     const unshown = coverage.flatMap((c) => c.answers.filter((a) => a.by === "unshown").map((a) => `${c.slug}${a.within ? ` in ${a.within}` : ""}`));
-    expect(unshown.sort()).toEqual(["button-group in SplitButton", "carousel", "chip", "form", "radio", "row-menu", "sidebar", "video"]);
+    expect(unshown.sort()).toEqual(["button-group in SplitButton", "carousel", "chat", "chip", "form", "radio", "row-menu", "sidebar", "video"]);
     // The states the web runner can never show and the devices judge: Dialog's Android text
     // buttons, which press with `android_ripple` alone (AlertDialog's Android build renders
     // kit Buttons, the hand-off's Android row).
@@ -394,11 +400,11 @@ describe("the states each component's source gives it", () => {
     // it is Dropdown's disabled control and no more): neither its custom trigger nor its menu rows.
     expect(check("dropdown", { ...table.dropdown, focus: on("dropdown", "focus-customtrigger", "button", "default"), pressed: on("dropdown", "pressed-customtrigger", "button", "default") })).toEqual([
       "dropdown: its focus recipe on the default example answers nothing on the web row: it acts on a button on its own surface, which is none of the component's own controls there (its example renders none); a control another kit component renders is that component's",
-      "dropdown: its source gives it a focus state in the overlay in Dropdown (a tab stop: <Pressable> at src/atoms/dropdown/dropdown.shared.tsx:210 via MenuRow, and 1 more), where no focus recipe acts on a control of its own, with no exemption",
-      "dropdown: its source gives it a focus state on its own surface (a tab stop: <Pressable> at src/atoms/dropdown/dropdown.shared.tsx:210 via MenuRow, and 2 more), where no focus recipe acts on a control of its own, with no exemption",
+      "dropdown: its source gives it a focus state in the overlay in Dropdown (a tab stop: <Pressable> at src/atoms/dropdown/dropdown.shared.tsx:212 via MenuRow, and 1 more), where no focus recipe acts on a control of its own, with no exemption",
+      "dropdown: its source gives it a focus state on its own surface (a tab stop: <Pressable> at src/atoms/dropdown/dropdown.shared.tsx:212 via MenuRow, and 2 more), where no focus recipe acts on a control of its own, with no exemption",
       "dropdown: its pressed recipe on the default example answers nothing on the web row: it acts on a button on its own surface, which is none of the component's own controls there (its example renders none); a control another kit component renders is that component's",
-      "dropdown: its source gives it a pressed state in the overlay in Dropdown (onPress on <Pressable> at src/atoms/dropdown/dropdown.shared.tsx:227 via MenuRow, and 1 more), where no pressed recipe acts on a control of its own, with no exemption",
-      "dropdown: its source gives it a pressed state on its own surface (onPress on <Pressable> at src/atoms/dropdown/dropdown.shared.tsx:227 via MenuRow, and 2 more), where no pressed recipe acts on a control of its own, with no exemption",
+      "dropdown: its source gives it a pressed state in the overlay in Dropdown (onPress on <Pressable> at src/atoms/dropdown/dropdown.shared.tsx:229 via MenuRow, and 1 more), where no pressed recipe acts on a control of its own, with no exemption",
+      "dropdown: its source gives it a pressed state on its own surface (onPress on <Pressable> at src/atoms/dropdown/dropdown.shared.tsx:229 via MenuRow, and 2 more), where no pressed recipe acts on a control of its own, with no exemption",
     ]);
     // DescriptionList's focus and press on its Update link, a kit Button: its own inline-edit
     // field was never focused, and its source gives it no press at all.
@@ -427,7 +433,7 @@ describe("the states each component's source gives it", () => {
     const table = STATE_RECIPES as Record<string, Record<string, unknown>>;
     // Dropdown's custom trigger answers its own surface, not the rows of the menu it opens.
     expect(check("dropdown", { ...table.dropdown, focus: recipeFor("dropdown", "focus-customtrigger") })).toEqual([
-      "dropdown: its source gives it a focus state in the overlay in Dropdown (a tab stop: <Pressable> at src/atoms/dropdown/dropdown.shared.tsx:210 via MenuRow, and 1 more), where no focus recipe acts on a control of its own, with no exemption",
+      "dropdown: its source gives it a focus state in the overlay in Dropdown (a tab stop: <Pressable> at src/atoms/dropdown/dropdown.shared.tsx:212 via MenuRow, and 1 more), where no focus recipe acts on a control of its own, with no exemption",
     ]);
     // FilterPanel's rows are on the panel and inside the drawer it becomes at a phone's width.
     expect(check("filter-panel", { ...table["filter-panel"], focus: recipeFor("filter-panel", "focus-default") })).toEqual([
@@ -435,7 +441,7 @@ describe("the states each component's source gives it", () => {
     ]);
     // A recipe inside the overlay answers it alone.
     expect(check("dropdown", { ...table.dropdown, pressed: recipeFor("dropdown", "pressed-default") })).toEqual([
-      "dropdown: its source gives it a pressed state on its own surface (onPress on <Pressable> at src/atoms/dropdown/dropdown.shared.tsx:227 via MenuRow, and 2 more), where no pressed recipe acts on a control of its own, with no exemption",
+      "dropdown: its source gives it a pressed state on its own surface (onPress on <Pressable> at src/atoms/dropdown/dropdown.shared.tsx:229 via MenuRow, and 2 more), where no pressed recipe acts on a control of its own, with no exemption",
     ]);
     // Where each place's own controls are, with the roles the page gives them.
     const places = (slug: string, state: string) =>
@@ -483,15 +489,15 @@ describe("the states each component's source gives it", () => {
     // Dropdown's trigger recipe answers its own surface, not the menu it opens; the item recipe, the menu alone.
     const [trigger, item] = recipesIn(STATE_RECIPES.dropdown!, "disabled");
     expect(check("dropdown", { ...without("dropdown"), disabled: trigger! })).toEqual([
-      "dropdown: its Disabled item example asks for a disabled control in the overlay in Dropdown (disabled on <Pressable> at src/atoms/dropdown/dropdown.shared.tsx:228 via MenuRow), with no disabled recipe there",
+      "dropdown: its Disabled item example asks for a disabled control in the overlay in Dropdown (disabled on <Pressable> at src/atoms/dropdown/dropdown.shared.tsx:230 via MenuRow), with no disabled recipe there",
     ]);
     expect(check("dropdown", { ...without("dropdown"), disabled: item! })).toEqual([
       // The kit Button it hands `disabled` (its Pressable trigger is an element trigger's, given `children`).
-      "dropdown: its Disabled trigger example asks for a disabled control on its own surface (disabled on <Button> at src/atoms/dropdown/dropdown.shared.tsx:492), with no disabled recipe there",
+      "dropdown: its Disabled trigger example asks for a disabled control on its own surface (disabled on <Button> at src/atoms/dropdown/dropdown.shared.tsx:504), with no disabled recipe there",
     ]);
     // An own-surface recipe a disabled example asks for (Button's `disabled`, one of the two ways `disabled || loading` is true).
     expect(check("button", without("button"))).toEqual([
-      "button: its Disabled example asks for a disabled control on its own surface (disabled on <Pressable> at src/atoms/button/button.shared.tsx:336), with no disabled recipe there",
+      "button: its Disabled example asks for a disabled control on its own surface (disabled on <Pressable> at src/atoms/button/button.shared.tsx:352), with no disabled recipe there",
     ]);
   });
 
@@ -500,7 +506,7 @@ describe("the states each component's source gives it", () => {
     const item = recipeFor("dropdown", "disabled-disableditem");
     expect(check("button", { ...(STATE_RECIPES.button as object), disabled: { ...item, variant: "disabled" } } as ComponentStates)).toEqual([
       "button: its disabled recipe on the disabled example is applied inside an overlay, and its source renders none",
-      "button: its Disabled example asks for a disabled control on its own surface (disabled on <Pressable> at src/atoms/button/button.shared.tsx:336), with no disabled recipe there",
+      "button: its Disabled example asks for a disabled control on its own surface (disabled on <Pressable> at src/atoms/button/button.shared.tsx:352), with no disabled recipe there",
     ]);
     const dropdown = STATE_RECIPES.dropdown as Record<string, unknown>;
     expect(check("dropdown", { ...dropdown, disabled: [recipeFor("dropdown", "disabled-disabledtrigger"), { ...item, opens: "Popover" }] } as ComponentStates)[0]).toBe(

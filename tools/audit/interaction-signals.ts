@@ -1935,7 +1935,8 @@ export class SignalReader {
         else bare = true;
       }
     }
-    if (bare && tag === "TextInput") roles.add("textbox");
+    // The internal CodeInput renders a multiline TextInput on every platform.
+    if (bare && (tag === "TextInput" || tag === "CodeInput")) roles.add("textbox");
     if (given.some((a) => a.name === "href")) roles.add("link");
     const inside = this.framesOf(module, opening);
     const deviceOnly = this.deviceOnlyOf(given, own);
@@ -2297,6 +2298,15 @@ export class SignalReader {
                 ...buildsOf(node),
               });
             }
+          }
+          // A composite can paint its own focus boundary from a child field's focus and blur.
+          // Recognize a paired boolean setter, so merely forwarding onFocus remains the child's business.
+          const focus = given.find(attr => attr.name === "onFocus");
+          const blur = given.find(attr => attr.name === "onBlur");
+          const setter = focusSetter(focus, ts.SyntaxKind.TrueKeyword);
+          if (file && focus && setter && setter === focusSetter(blur, ts.SyntaxKind.FalseKeyword)) {
+            const control: Control = { tag: tag.name, in: renderedIn(module, node), ...this.kitRoles(file), kit: true, at: this.at(module, node) };
+            placedAt(this.placesAround(module, node, scope, own), control, { kind: "look", state: "focus", what: `focus and blur on <${tag.name}> set the parent's focus state`, via: [], ...handed(focus, []) }, node, focus.requires);
           }
           // Another kit component disabled by this one (AlertDialog's confirm Button, until its token is typed).
           const disabled = given.find((a) => a.name === "disabled");
@@ -2709,6 +2719,13 @@ function elementFacts(given: readonly Attr[], handler: Attr): ElementFacts {
   const look = given.some((a) => !!a.value && takesParameter(a.value, "pressed"));
   const text = handler.value ? handler.value.getText(handler.module.sf) : handler.node.getText(handler.module.sf);
   return { hidden, look, handler: text.replace(/\s+/g, " ").slice(0, 120) };
+}
+
+function focusSetter(attr: Attr | undefined, value: ts.SyntaxKind): string | undefined {
+  const fn = attr?.value;
+  if (!fn || !ts.isArrowFunction(fn) || !ts.isCallExpression(fn.body)) return;
+  const call = fn.body;
+  if (ts.isIdentifier(call.expression) && call.arguments.length === 1 && call.arguments[0]?.kind === value) return call.expression.text;
 }
 
 /**

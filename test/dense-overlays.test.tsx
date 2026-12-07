@@ -343,3 +343,16 @@ describe("the functional-layer overlays keep the sheer tint", () => {
     expect(rgbaOf(underFillOf(surface))).toEqual(FUNCTIONAL);
   });
 });
+
+it("Popover dense selects the dense tint and keeps the same solid card", () => {
+  const panel = (glass: boolean, dense: boolean) => <ThemeProvider glass={glass} solid={!glass}>
+    <Popover open dense={dense} title="Voices" />
+  </ThemeProvider>;
+  const view = render(panel(false, false));
+  const card = () => anchored(view.container, '[role="dialog"]');
+  const original = card().card.outerHTML;
+  view.rerender(panel(false, true));
+  expect(card().card.outerHTML).toBe(original);
+  view.rerender(panel(true, true));
+  expect(rgbaOf(underFillOf(card().surface))).toEqual(DENSE);
+});

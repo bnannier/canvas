@@ -25,6 +25,7 @@ const PHOTOS: Record<string, unknown> = {
   "/grace-hopper.jpg": require("../../public/grace-hopper.jpg"),
   "/noor-park.jpg": require("../../public/noor-park.jpg"),
   // The Video sample (tools/videogen/generate.mjs): Metro bundles the clip like an image.
+  "/voice-sample.m4a": require("../../public/voice-sample.m4a"),
   "/video-sample.mp4": require("../../public/video-sample.mp4"),
   "/video-sample.jpg": require("../../public/video-sample.jpg"),
 };
@@ -152,7 +153,7 @@ export function withResolvedPhotos<P>(Component: ComponentType<P>): ComponentTyp
 }
 
 /** The scope keys whose components can carry a sample photo (see withResolvedPhotos). */
-export const PHOTO_COMPONENTS = ["Image", "Avatar", "AvatarMenu", "MediaObject", "CardMedia", "GridList", "Feed", "DescriptionList", "Video", "Sidebar"] as const;
+export const PHOTO_COMPONENTS = ["Image", "GeneratedImage", "Avatar", "AvatarMenu", "MediaObject", "CardMedia", "GridList", "Feed", "DescriptionList", "Video", "AudioPlayer", "Sidebar"] as const;
 
 /** Wrap every photo-bearing component in a built example scope, in place. */
 export function applyResolvedPhotos(scope: Record<string, unknown>): void {

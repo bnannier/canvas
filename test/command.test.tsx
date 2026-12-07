@@ -241,3 +241,34 @@ describe("Command composition", () => {
     expect(cancelled).toEqual([true]);
   });
 });
+
+describe("Command choice rows", () => {
+  it("shows checked state and a check glyph only where supplied", () => {
+    ui(<Command groups={[{ items: [{ label: "One", checked: true }, { label: "Two" }] }]} />);
+    const [one, two] = screen.getAllByRole("option");
+    expect(one!.getAttribute("aria-checked")).toBe("true");
+    expect(one!.querySelector('[aria-hidden="true"]')).toBeTruthy();
+    expect(two!.hasAttribute("aria-checked")).toBe(false);
+    expect(two!.querySelector('[aria-hidden="true"]')).toBeNull();
+  });
+  it("a trailing control sits outside the option and never selects its row", () => {
+    const actions: string[] = [];
+    ui(<Command onSelect={() => actions.push("choose")} groups={[{ items: [
+      { label: "One", trailing: <Button onPress={() => actions.push("sample")}>Sample</Button> },
+    ] }]} />);
+    const sample = screen.getByRole("button", { name: "Sample" });
+    const option = screen.getByRole("option");
+    const list = screen.getByRole("listbox");
+    expect(option.contains(sample)).toBe(false);
+    expect(list.contains(sample)).toBe(false);
+    expect(list.querySelector('[role="group"]')!.getAttribute("aria-owns")).toBe(option.id);
+    fireEvent.click(sample);
+    expect(actions).toEqual(["sample"]);
+  });
+  it("rows keyed by id keep their nodes across filtering", () => {
+    ui(<Command groups={[{ items: [{ id: 1, label: "One" }, { id: 2, label: "Two" }] }]} />);
+    const row = screen.getByRole("option", { name: "Two" });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "two" } });
+    expect(screen.getByRole("option") === row).toBe(true);
+  });
+});

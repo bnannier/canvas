@@ -206,6 +206,36 @@ item draws a trailing chevron, the hint that its `onSelect` opens another menu.
 />
 ```
 
+### Item marks
+
+Supply a decorative provider mark for each row. Canvas ships no logos. The selected row keeps its mark beside the check.
+
+```tsx
+<Stateful initial="north">
+  {(project, setProject) => (
+    <Dropdown
+      trigger="Project"
+      items={[
+        { value: "north", label: "Northwind", mark: <Avatar tiny initials="N" />, selected: project === "north" },
+        { value: "west", label: "Westward", mark: <Avatar tiny initials="W" />, selected: project === "west" },
+      ]}
+      onSelect={item => setProject(item.value ?? project)}
+    />
+  )}
+</Stateful>
+```
+
+### External links
+
+An external row opens its address outside the app and includes “opens in the browser” in its accessible name.
+
+```tsx
+<Dropdown trigger="Documentation" items={[
+  { label: "React guides", href: "https://react.dev/learn", external: true },
+  { label: "Expo guides", href: "https://docs.expo.dev", external: true },
+]} />
+```
+
 ## Do & Don't
 
 ### Trigger

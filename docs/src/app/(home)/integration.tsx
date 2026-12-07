@@ -10,7 +10,7 @@ import { PageNav } from "../../ui/page-nav";
 const INSTALL = `npm install @nannier/canvas react react-native react-native-svg`;
 
 const OPTIONAL_INSTALL = `# add only the ones whose feature you use
-npm install react-native-qrcode-svg expo-video react-native-safe-area-context expo-blur expo-glass-effect expo-clipboard`;
+npm install react-native-qrcode-svg react-native-webview expo-audio expo-video react-native-safe-area-context expo-blur expo-glass-effect expo-clipboard`;
 
 const QUICK_START = `import { ThemeProvider, Button } from "@nannier/canvas";
 
@@ -245,6 +245,12 @@ export default function IntegrationScreen() {
           <P muted>
             <InlineCode>react-native-qrcode-svg</InlineCode>: renders the <InlineCode>QRCode</InlineCode> component;
             without it, <InlineCode>QRCode</InlineCode> shows an empty labeled frame.
+          </P>
+          <P muted>
+            Install <InlineCode>react-native-webview</InlineCode> and rebuild to show pages inline in a native <InlineCode>WebPreview</InlineCode>. Apps without it show the address and an Open in browser action.
+          </P>
+          <P muted>
+            Install <InlineCode>expo-audio</InlineCode> and rebuild to play recordings inside <InlineCode>AudioPlayer</InlineCode>. Apps that already own playback can connect the controls through callbacks.
           </P>
           <P muted>
             <InlineCode>expo-video</InlineCode>: plays clips in the <InlineCode>Video</InlineCode> component (a native

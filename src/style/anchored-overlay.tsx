@@ -129,6 +129,8 @@ const BACKDROP: ViewStyle = { position: "absolute", top: 0, right: 0, bottom: 0,
  * back, the functional layer under glass, anchored at every form factor.
  */
 export interface AnchoredOverlayProps {
+  /** Keep a hover or focus preview open across the whole card, including its padding. */
+  panelEvents?: Pick<ViewProps, "onPointerEnter" | "onPointerLeave" | "onFocus" | "onBlur">;
   /** Whether the card is shown. */
   open: boolean;
   /** Called when a tap off the card should dismiss it. */
@@ -261,6 +263,8 @@ export interface AnchoredOverlayProps {
    * that can close is modal to them while open (see the header).
    */
   combobox?: boolean;
+  /** Leave focus where the reader moved it when a hover preview closes. */
+  preserveFocus?: boolean;
   /**
    * The control that opened the card, where `triggerRef` is a wrapper around it (an anchor
    * box that also holds other controls): the card's controls follow it in the tab order, and
@@ -318,6 +322,8 @@ export function AnchoredOverlay({
   ownsScroll = false,
   dismissOnTab = false,
   combobox = false,
+  preserveFocus = false,
+  panelEvents,
   returnFocusRef,
   sheetStyle,
 }: AnchoredOverlayProps) {
@@ -340,7 +346,7 @@ export function AnchoredOverlay({
   // to wait for, so it shows at once (unless an enclosing Entrance still holds).
   if (!host) {
     return open ? (
-      <InlineAnchoredOverlay onAccessibilityEscape={onAccessibilityEscape} onDismiss={onDismiss} triggerRef={triggerRef} returnFocusRef={returnFocusRef} dismissable={dismissable} dismissOnTab={dismissOnTab} combobox={combobox} inlineStyle={inlineStyle} cardStyle={cardStyle} opaque={opaque} dense={dense} onCardMount={opening} ownsScroll={ownsScroll} decoration={decoration}>
+      <InlineAnchoredOverlay onAccessibilityEscape={onAccessibilityEscape} onDismiss={onDismiss} triggerRef={triggerRef} returnFocusRef={returnFocusRef} dismissable={dismissable} dismissOnTab={dismissOnTab} combobox={combobox} preserveFocus={preserveFocus} panelEvents={panelEvents} inlineStyle={inlineStyle} cardStyle={cardStyle} opaque={opaque} dense={dense} onCardMount={opening} ownsScroll={ownsScroll} decoration={decoration}>
         {children}
       </InlineAnchoredOverlay>
     ) : null;
@@ -374,6 +380,8 @@ export function AnchoredOverlay({
       dismissOnTab={dismissOnTab}
       modal={dismissable && !combobox}
       combobox={combobox}
+      preserveFocus={preserveFocus}
+      panelEvents={panelEvents}
       returnFocusRef={returnFocusRef}
       sheetStyle={sheetStyle}
       decoration={decoration}
@@ -393,7 +401,7 @@ export function AnchoredOverlay({
  * TalkBack back to the trigger (or on to a field the close handed the input focus to).
  * `shown` is the instant the card is revealed and focusable.
  */
-function useCardFocus({ shown, cardRef, triggerRef, returnFocusRef, dismissOnTab, onDismiss, modal, combobox, sheet = false }: {
+function useCardFocus({ shown, cardRef, triggerRef, returnFocusRef, dismissOnTab, onDismiss, modal, combobox, preserveFocus, sheet = false }: {
   /** The card is presented as a sheet: keyboard focus stays inside it while it is shown. */
   sheet?: boolean;
   shown: boolean;
@@ -405,12 +413,13 @@ function useCardFocus({ shown, cardRef, triggerRef, returnFocusRef, dismissOnTab
   modal: boolean;
   /** A combobox's field owns focus (refocusing it would reopen the list): no restore. */
   combobox: boolean;
+  preserveFocus: boolean;
 }) {
   // The control the card opened from: its run follows that control's stops (a PhoneInput's
   // country list follows the country segment, not the number field its anchor box also
   // holds), and focus goes back to it.
   const returnTo = returnFocusRef ?? triggerRef;
-  useAnchoredCardFocus({ shown, cardRef, triggerRef: returnTo, returnRef: returnTo, onLeave: dismissOnTab ? onDismiss : undefined, restore: !combobox, trap: sheet });
+  useAnchoredCardFocus({ shown, cardRef, triggerRef: returnTo, returnRef: returnTo, onLeave: dismissOnTab ? onDismiss : undefined, restore: !combobox && !preserveFocus, trap: sheet });
   // Whether the card was ever shown, and whether it was modal then, for the close below,
   // and the text field that held the input focus when it was revealed.
   const wasShown = useRef(false);
@@ -439,7 +448,7 @@ function useCardFocus({ shown, cardRef, triggerRef, returnFocusRef, dismissOnTab
 // the portal layer (absolute anchor under the trigger, no backdrop), so it is already
 // in the tab order after its trigger. Entrance carries the absolute anchor position and
 // is never held here.
-function InlineAnchoredOverlay({ onAccessibilityEscape, onDismiss, triggerRef, returnFocusRef, dismissable, dismissOnTab, combobox, inlineStyle, cardStyle, opaque, dense, onCardMount, ownsScroll, decoration, children }: {
+function InlineAnchoredOverlay({ onAccessibilityEscape, onDismiss, triggerRef, returnFocusRef, dismissable, dismissOnTab, combobox, preserveFocus, panelEvents, inlineStyle, cardStyle, opaque, dense, onCardMount, ownsScroll, decoration, children }: {
   onAccessibilityEscape?: ViewProps["onAccessibilityEscape"];
   onDismiss: () => void;
   triggerRef: RefObject<View | null>;
@@ -447,6 +456,8 @@ function InlineAnchoredOverlay({ onAccessibilityEscape, onDismiss, triggerRef, r
   dismissable: boolean;
   dismissOnTab: boolean;
   combobox: boolean;
+  preserveFocus: boolean;
+  panelEvents?: AnchoredOverlayProps["panelEvents"];
   inlineStyle?: StyleProp<ViewStyle>;
   cardStyle?: StyleProp<ViewStyle>;
   opaque: boolean;
@@ -460,9 +471,9 @@ function InlineAnchoredOverlay({ onAccessibilityEscape, onDismiss, triggerRef, r
   // Shown at once unless an enclosing Entrance still holds it. No layer to hide a page
   // in: an unhosted card is never modal.
   const shown = useContext(EntranceReadinessContext);
-  useCardFocus({ shown, cardRef, triggerRef, returnFocusRef, dismissOnTab: dismissOnTab && dismissable, onDismiss, modal: false, combobox });
+  useCardFocus({ shown, cardRef, triggerRef, returnFocusRef, dismissOnTab: dismissOnTab && dismissable, onDismiss, modal: false, combobox, preserveFocus });
   return (
-    <Entrance ref={cardRef} style={inlineStyle}>
+    <Entrance ref={cardRef} panelEvents={panelEvents} style={inlineStyle}>
       <OverlayCard onAccessibilityEscape={onAccessibilityEscape} cardStyle={cardStyle} opaque={opaque} dense={dense} onMount={onCardMount} ownsScroll={ownsScroll} rows={dismissOnTab} decoration={decoration}>{children}</OverlayCard>
     </Entrance>
   );
@@ -576,6 +587,8 @@ interface HostedProps {
   /** Modal to VoiceOver and TalkBack while open: it can close and is no combobox's popup. */
   modal: boolean;
   combobox: boolean;
+  preserveFocus: boolean;
+  panelEvents?: AnchoredOverlayProps["panelEvents"];
   returnFocusRef?: RefObject<View | null>;
   sheetStyle?: StyleProp<ViewStyle>;
   children: ReactNode;
@@ -730,7 +743,7 @@ function swapsLeftAndRight(): boolean {
   return !!constants.doLeftAndRightSwapInRTL && constants.isRTL;
 }
 
-function HostedAnchoredOverlay({ host, frame, onDismiss, onAccessibilityEscape, triggerRef, gap, cardStyle, dismissable, cardWidth, centered, above, besideStart, besideEnd, alignEnd, rtl, opaque, dense, onCardMount, ownsScroll, dismissOnTab, modal, combobox, returnFocusRef, sheetStyle, children, decoration }: HostedProps) {
+function HostedAnchoredOverlay({ host, frame, onDismiss, onAccessibilityEscape, triggerRef, gap, cardStyle, dismissable, cardWidth, centered, above, besideStart, besideEnd, alignEnd, rtl, opaque, dense, onCardMount, ownsScroll, dismissOnTab, modal, combobox, preserveFocus, panelEvents, returnFocusRef, sheetStyle, children, decoration }: HostedProps) {
   // A card that offers a sheet and can close is one at the phone form factor (the
   // owner's AO-6 decision; the window read is bucket-granular, and only while open).
   const sheet = useFormFactor() === "phone" && sheetStyle != null && dismissable;
@@ -1042,7 +1055,7 @@ function HostedAnchoredOverlay({ host, frame, onDismiss, onAccessibilityEscape, 
   useEffect(() => (holdsModal ? layer.holdModal?.(modalId) : undefined), [holdsModal, layer, modalId]);
   const subscribeModal = useCallback((listener: () => void) => layer.subscribeModal?.(listener) ?? (() => {}), [layer]);
   const topModal = useSyncExternalStore(subscribeModal, () => layer.topModal?.() ?? null, () => null);
-  useCardFocus({ shown, cardRef, triggerRef, returnFocusRef, dismissOnTab: dismissOnTab && dismissable, onDismiss, modal, combobox, sheet });
+  useCardFocus({ shown, cardRef, triggerRef, returnFocusRef, dismissOnTab: dismissOnTab && dismissable, onDismiss, modal, combobox, preserveFocus, sheet });
   // In the frame's own outlet a card anchored by one edge may grow to the frame's far
   // edge; in the layer's outlet that room is the layer's, so it is handed the frame's.
   // Either way it never grows past the band's room.
@@ -1079,6 +1092,7 @@ function HostedAnchoredOverlay({ host, frame, onDismiss, onAccessibilityEscape, 
               <OverlayScrollContext.Provider value={report}>
                 <Entrance
                   ref={cardRef}
+                  panelEvents={panelEvents}
                   ready={measured}
                   accessibilityViewIsModal={holdsModal && topModal === modalId}
                   obscured={holdsModal && topModal != null && topModal !== modalId}

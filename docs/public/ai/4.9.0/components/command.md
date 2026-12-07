@@ -3,7 +3,7 @@
 Package: @nannier/canvas
 Version: 4.9.0
 Status: source-snapshot (not proof of an npm release)
-Source SHA-256: 35f25b7683e35547fe24ff2c7541500550d72c13c76950cfc9c2f1e3e53ee906
+Source SHA-256: 510dbbf312911bebccf1b0c3797fe2ebf5192e1111bd806d77dbf2a63ab93d7d
 
 Source: `src/organisms/command/command.md`
 Human reference: https://canvas.nannier.com/components/command
@@ -137,6 +137,19 @@ actions match), and groups left with no match drop out.
     ] }
   ]}
 />
+```
+
+### Chosen row and trailing control
+
+Set `checked` on the chosen row. A trailing control sits beside the option and handles its own press.
+
+```tsx
+<Stateful initial="">
+  {(playing, setPlaying) => <Command embedded open groups={[{ items: ["Sage", "Nova"].map(label => ({
+    id: label, label, checked: label === "Nova",
+    trailing: <Button ghost compactIcon circle accessibilityLabel={(playing === label ? "Pause " : "Play ") + label} onPress={() => setPlaying(playing === label ? "" : label)} iconLeft={<Icon play={playing !== label} pause={playing === label} decorative />} />,
+  })) }]} />}
+</Stateful>
 ```
 
 ## Do & Don't

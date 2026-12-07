@@ -3,7 +3,7 @@
 Package: @nannier/canvas
 Version: 4.9.0
 Status: source-snapshot (not proof of an npm release)
-Source SHA-256: 35f25b7683e35547fe24ff2c7541500550d72c13c76950cfc9c2f1e3e53ee906
+Source SHA-256: 510dbbf312911bebccf1b0c3797fe2ebf5192e1111bd806d77dbf2a63ab93d7d
 
 Source: `src/atoms/popover/popover.md`
 Human reference: https://canvas.nannier.com/components/popover
@@ -119,6 +119,36 @@ what it belongs to and points down at it, with `bottom` below it and points up, 
 </Stateful>
 ```
 
+### On hover
+
+```tsx
+<Popover opensOnHover trigger="Plan limits" title="Plan limits" description="Five projects and three seats on the free plan." />
+```
+
+### Element trigger
+
+```tsx
+<Stateful initial={false}>
+  {(open, setOpen) => (
+    <Popover opensOnHover open={open} onOpenChange={setOpen} title="Ada Lovelace"
+      description="Wrote the first published program."
+      trigger={<Chip onPress={() => { if (!open) setOpen(true); }}>Ada</Chip>} />
+  )}
+</Stateful>
+```
+
+### Dense
+
+Use the dense glass layer behind short option lists.
+
+```tsx
+<Stateful initial={false}>
+  {(open, setOpen) => <Popover compact dense open={open} onOpenChange={setOpen} trigger="Choose a voice" accessibilityLabel="Voices">
+    <Command embedded open groups={[{ items: [{ label: "Sage" }, { label: "Nova" }] }]} onSelect={() => setOpen(false)} />
+  </Popover>}
+</Stateful>
+```
+
 ## Do & Don't
 
 ### Compact content
@@ -191,7 +221,7 @@ what it belongs to and points down at it, with `bottom` below it and points up, 
 
 ## Accessibility
 
-The trigger is a button that announces its popup as a dialog and whether it is expanded. Opening the card moves keyboard focus into the panel, once its placement has settled: a dialog named by its title (by the trigger's label when it has none) and described by its supporting line. A card pinned open (a controlled `open` with no change handler) is part of the page and takes no focus as it appears.
+The trigger is a button that announces its popup as a dialog and whether it is expanded. Opening the card moves keyboard focus into the panel, once its placement has settled: a dialog named by its title (by the trigger's label when it has none) and described by its supporting line. A card pinned open (a controlled `open` with no change handler) is part of the page and takes no focus as it appears. A hover or focus preview leaves focus in place without a backdrop. It stays open while the pointer or focus is on the trigger or card, and closes on Escape. An element trigger keeps its own role and name.
 
 With a keyboard, Tab moves through the panel's controls as if the card sat right after its trigger, then on to the control after the trigger, and the card stays open: the anchored popover is non-modal on the web. Shift+Tab from the panel returns to the trigger, and Tab from the trigger re-enters the card. Escape closes it, and focus goes back to whatever opened it.
 
@@ -206,6 +236,7 @@ Touch closes it with a tap anywhere outside it, and on phones a tap on the scrim
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
+| dense | boolean \| undefined | no | false | Use the dense glass layer for option lists, with the same spacing. |
 | anchorRef | RefObject<View \| null> \| undefined | no |  | An existing trigger to anchor against; omits the built-in trigger and wrapper. |
 | accessibilityLabel | string \| undefined | no |  | Explicit name for a panel with custom content. |
 | compact | boolean \| undefined | no | false | Compact web application panel with an outside hairline and scrolling content. |
@@ -214,7 +245,8 @@ Touch closes it with a tap anywhere outside it, and on phones a tap on the scrim
 | alignEnd | boolean \| undefined | no | false | Align the trailing edge of the card to its trigger. |
 | panelWidth | number \| undefined | no |  | Floating card width, clamped inside the overlay outlet. |
 | maxHeight | number \| undefined | no |  | Maximum height of the floating card; its compact contents scroll within it. |
-| trigger | string \| undefined | no |  | Label for the trigger button. |
+| trigger | string \| ReactElement<unknown, string \| React.JSXElementConstructor<any>> \| undefined | no |  | Label for the built-in button or an element that keeps its own press handler and accessible name. |
+| opensOnHover | boolean \| undefined | no | false | Preview on hover or keyboard focus where the pointer can hover. Pressed-open cards keep their usual presentation. |
 | title | string \| undefined | no |  | Heading shown at the top of the floating card. |
 | description | string \| undefined | no |  | Supporting line beneath the title. |
 | children | ReactNode | no |  | Custom panel content (an input, a form row, any node), rendered in the card body between the description and the action row. Composes with the data-driven props. |

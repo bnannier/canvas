@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type ComponentType } from "react";
-import { PanResponder, type GestureResponderEvent, type LayoutChangeEvent } from "react-native";
+import { AccessibilityInfo, PanResponder, type GestureResponderEvent, type LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Defs, G, Path, Pattern, Rect } from "react-native-svg";
 import {
   View,
@@ -12,6 +12,7 @@ import {
 import { useComposedRefs } from "../../style/use-composed-refs.js";
 import { AnatomyScope, useAnatomyPart } from "../../style/anatomy.js";
 import {
+  panViewCameraBy,
   IDENTITY_CAMERA,
   PAN_SLOP,
   VIEW_CAMERA_GESTURE_IDLE,
@@ -38,6 +39,11 @@ import {
   FLOW_ZOOM_STEP,
   fitFlowCamera,
   flowArrowHead,
+  flowNodeStatus,
+  flowEdgeStatus,
+  flowPanKey,
+  flowAnnouncement,
+  type FlowRequest,
   flowCanConnect,
   flowEdgeAt,
   flowEdgeGeometry,
@@ -53,6 +59,9 @@ import {
   type FlowPoint,
   type FlowSelection,
 } from "./flow-editor.logic.js";
+import { RunningText } from "../../molecules/trace/trace.running.js";
+import { EdgeRunDot } from "./flow-editor.running.js";
+import { announcesDirectly } from "./flow-editor.accessibility.js";
 import { FLOW_PORT_OFFSET, type FlowEditorSkin } from "./flow-editor.styles.js";
 
 // Shared FlowEditor shell. A node-graph editor: cards placed freely on a pannable, zoomable
@@ -102,6 +111,8 @@ export interface FlowEditorProps {
   onDelete?: (selection: FlowSelection) => void;
   /** Show the graph without editing: no toolbar edits, drags or ports; pan, zoom and selection stay. */
   readOnly?: boolean;
+  /** Show zoom and Fit controls on a read-only canvas. */
+  showZoom?: boolean;
   /** Place cards exactly where they are dropped instead of on the grid. */
   freePlacement?: boolean;
   /** E2E hook forwarded to the root element. */
@@ -263,14 +274,52 @@ export function createFlowEditor(skin: FlowEditorSkin, parts: FlowEditorParts) {
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [hasNodes]);
     const viewCentre = () => viewCameraToContent(camera, size.width / 2, size.height / 2);
-    const addAt = (id: string, point: FlowPoint) => props.onAddNode?.(id, place(flowFreeSpot(nodes, point)));
+    const pending = useRef<{ request: FlowRequest; before: { nodes: FlowNode[]; edges: FlowEdge[] } } | null>(null);
+    const [announcement, setAnnouncement] = useState({ text: "", sequence: 0 });
+    const remember = (request: FlowRequest) => { pending.current = { request, before: { nodes, edges } }; };
+    useEffect(() => {
+      const edit = pending.current;
+      if (!edit) return;
+      pending.current = null;
+      const text = flowAnnouncement(edit.request, edit.before, { nodes, edges });
+      if (!text) return;
+      setAnnouncement(previous => ({ text, sequence: previous.sequence + 1 }));
+      if (announcesDirectly) AccessibilityInfo.announceForAccessibility(text);
+    }, [nodes, edges]);
+    const addAt = (id: string, point: FlowPoint) => {
+      if (!props.onAddNode) return;
+      remember({ kind: "add" });
+      props.onAddNode(id, place(flowFreeSpot(nodes, point)));
+    };
+    const deleteItem = (item: FlowSelection) => {
+      if (!props.onDelete || readOnly) return;
+      remember({ kind: "delete", selection: item });
+      props.onDelete(item);
+    };
+    const moveNode = (id: string, point: FlowPoint, key?: string) => {
+      if (!props.onMoveNode || readOnly) return;
+      remember({ kind: "move", id, key });
+      props.onMoveNode(id, point);
+    };
+    const connect = (from: string, to: string) => {
+      if (!props.onConnect || readOnly || !flowCanConnect(nodes, edges, from, to)) return;
+      remember({ kind: "connect", from, to });
+      props.onConnect(from, to);
+    };
     const remove = () => {
-      if (selection && !readOnly) props.onDelete?.(selection);
+      if (selection) deleteItem(selection);
     };
     const canvasKeys = (event: { key: string; defaultPrevented?: boolean; preventDefault: () => void }) => {
       // A focused node owns its handled key; it must not delete the canvas selection too.
       if (event.defaultPrevented) return;
-      if (event.key === "+" || event.key === "=") zoom(FLOW_ZOOM_STEP);
+      const pan = flowPanKey(event.key);
+      if (pan) {
+        userCamera.current = true;
+        const current = live.current.camera;
+        const step = FLOW_GRID * current.k;
+        setCamera(panViewCameraBy(current, pan.dx * step, pan.dy * step, FLOW_CAMERA_LIMITS));
+      } else if (event.key === "Escape") select(null);
+      else if (event.key === "+" || event.key === "=") zoom(FLOW_ZOOM_STEP);
       else if (event.key === "-" || event.key === "_") zoom(1 / FLOW_ZOOM_STEP);
       else if (event.key === "0") fit();
       else if ((event.key === "Delete" || event.key === "Backspace") && selection) remove();
@@ -285,31 +334,33 @@ export function createFlowEditor(skin: FlowEditorSkin, parts: FlowEditorParts) {
     for (const edge of edges) {
       const from = byId.get(edge.from), to = byId.get(edge.to);
       if (!from || !to) continue;
-      const connection = `${from.label} to ${to.label}${edge.label ? `, label: ${edge.label}` : ""}${edge.rework ? ", rework" : ""}`;
+      const state = flowEdgeStatus(edge);
+      const connection = `${from.label} to ${to.label}${edge.label ? `, label: ${edge.label}` : ""}${edge.rework ? ", rework" : ""}${state ? `, ${state}` : ""}`;
       relationships.get(from.id)!.outgoing.push(connection);
       relationships.get(to.id)!.incoming.push(connection);
     }
     const nodeName = (node: FlowNode) => {
       const { incoming, outgoing } = relationships.get(node.id)!;
-      return `${node.label}${node.description ? `, ${node.description}` : ""}${node.agent ? `, ${node.agent}` : ""}${node.attention ? `, needs attention: ${node.attention}` : ""}. Incoming: ${incoming.join("; ") || "none"}. Outgoing: ${outgoing.join("; ") || "none"}.`;
+      return `${node.label}${node.detail != null ? `, ${node.detail}` : ""}${node.description ? `, ${node.description}` : ""}${node.agent ? `, ${node.agent}` : ""}${node.attention ? `, needs attention: ${node.attention}` : ""}. Incoming: ${incoming.join("; ") || "none"}. Outgoing: ${outgoing.join("; ") || "none"}.`;
     };
     const shown = (n: FlowNode): FlowNode => (drag?.id === n.id ? { ...n, ...drag.point } : n);
     const visible = (() => {
       const a = viewCameraToContent(camera, 0, 0), b = viewCameraToContent(camera, size.width, size.height);
       return { x: Math.floor(a.x / FLOW_GRID) * FLOW_GRID - FLOW_GRID, y: Math.floor(a.y / FLOW_GRID) * FLOW_GRID - FLOW_GRID, width: b.x - a.x + 3 * FLOW_GRID, height: b.y - a.y + 3 * FLOW_GRID };
     })();
-    const nodeOptions = nodes.map((n) => ({ value: n.id, label: n.label }));
+    const option = (n: FlowNode) => ({ value: n.id, label: n.label });
     // The toolbar pair joins two cards, or, when they are joined already, removes that edge:
     // the keyboard path to an edge, which is drawn, not focusable.
     const pairEdge = edges.find((e) => e.from === connectFrom && e.to === connectTo);
-    const edgeStyle = (selected: boolean) => skin.edge(t, selected);
+    const edgeStyle = (selected: boolean) => skin.edge(t, selected, false);
     const marked = toolbarPart || canvasPart || nodePart || portPart || edgePart || edgeLabelPart ? anatomyMarks(nodes.map(shown), edges, camera) : null;
 
     return (
       <AnatomyScope>
       <View style={skin.root} testID={testID}>
-        {!readOnly ? (
+        {!readOnly || props.showZoom ? (
           <View ref={toolbarPart?.ref} onLayout={toolbarPart?.onLayout} style={skin.toolbar} testID={testID ? `${testID}-toolbar` : undefined}>
+            {!readOnly && <>
             {palette.map((item) => (
               <PaletteEntry key={item.id} item={item} onPress={() => addAt(item.id, viewCentre())}
                 onDrag={(point) => setAdding(point ? { id: item.id, point } : null)}
@@ -319,14 +370,15 @@ export function createFlowEditor(skin: FlowEditorSkin, parts: FlowEditorParts) {
                 }}
                 viewportOrigin={() => viewportOrigin.current} />
             ))}
-            <View style={skin.connectField}><Select small inline label="From" accessibilityLabel="Connect from" placeholder="Card" options={nodeOptions} value={connectFrom} onSelect={setConnectFrom} /></View>
-            <View style={skin.connectField}><Select small inline label="To" accessibilityLabel="Connect to" placeholder="Card" options={nodeOptions} value={connectTo} onSelect={setConnectTo} /></View>
+            <View style={skin.connectField}><Select small inline label="From" accessibilityLabel="Connect from" placeholder="Card" options={nodes.filter(n => !n.exit).map(option)} value={connectFrom} onSelect={setConnectFrom} /></View>
+            <View style={skin.connectField}><Select small inline label="To" accessibilityLabel="Connect to" placeholder="Card" options={nodes.filter(n => !n.entry).map(option)} value={connectTo} onSelect={setConnectTo} /></View>
             {pairEdge ? (
-              <Button small outline onPress={() => props.onDelete?.({ kind: "edge", id: pairEdge.id })}>Disconnect</Button>
+              <Button small outline onPress={() => deleteItem({ kind: "edge", id: pairEdge.id })}>Disconnect</Button>
             ) : (
-              <Button small outline disabled={!flowCanConnect(nodes, edges, connectFrom, connectTo)} onPress={() => props.onConnect?.(connectFrom, connectTo)}>Connect</Button>
+              <Button small outline disabled={!flowCanConnect(nodes, edges, connectFrom, connectTo)} onPress={() => connect(connectFrom, connectTo)}>Connect</Button>
             )}
             <Button small outline disabled={!selection} onPress={remove}>Delete</Button>
+            </>}
             <Button small ghost accessibilityLabel="Zoom out" onPress={() => zoom(1 / FLOW_ZOOM_STEP)}>−</Button>
             <Button small ghost accessibilityLabel="Zoom in" onPress={() => zoom(FLOW_ZOOM_STEP)}>+</Button>
             <Button small ghost onPress={fit}>Fit</Button>
@@ -337,7 +389,7 @@ export function createFlowEditor(skin: FlowEditorSkin, parts: FlowEditorParts) {
           style={[skin.viewport(t), GESTURE_SURFACE]}
           onLayout={(event) => { onLayout(event); measureOrigin(); canvasPart?.onLayout(); }}
           accessibilityLabel={label}
-          accessibilityHint="Drag to pan, pinch or use the wheel to zoom, plus and minus keys zoom, 0 fits the graph."
+          accessibilityHint="Drag to pan, pinch or use the wheel to zoom. Arrow keys pan, plus and minus zoom, 0 fits the graph, Escape clears the selection."
           {...({ focusable: true, onKeyDown: canvasKeys } as object)}
           {...background.panHandlers}
           testID={testID ? `${testID}-canvas` : undefined}
@@ -360,11 +412,11 @@ export function createFlowEditor(skin: FlowEditorSkin, parts: FlowEditorParts) {
                   if (!from || !to) return null;
                   const g = flowEdgeGeometry(shown(from), shown(to));
                   const isSelected = selection?.kind === "edge" && selection.id === edge.id;
-                  const s = edgeStyle(isSelected);
+                  const s = skin.edge(t, isSelected, flowEdgeStatus(edge) === "pending");
                   const head = flowArrowHead(g.tip, g.angle);
                   return (
                     <G key={edge.id}>
-                      <Path d={g.d} stroke={s.stroke} strokeWidth={s.width} strokeDasharray={edge.rework ? "6 4" : undefined} fill="none" pointerEvents="none" />
+                      <Path d={g.d} stroke={s.stroke} strokeWidth={s.width} strokeDasharray={s.dash ?? (edge.rework ? "6 4" : undefined)} fill="none" pointerEvents="none" />
                       <Path d={head} fill={s.stroke} pointerEvents="none" />
                     </G>
                   );
@@ -379,6 +431,12 @@ export function createFlowEditor(skin: FlowEditorSkin, parts: FlowEditorParts) {
               </G>
             </Svg>
           </View>
+          {edges.map(edge => {
+            if (flowEdgeStatus(edge) !== "running" || edge.from === drag?.id || edge.to === drag?.id) return null;
+            const from = byId.get(edge.from), to = byId.get(edge.to);
+            return from && to ? <EdgeRunDot key={edge.id} from={from} to={to} labelled={!!edge.label} camera={camera} skin={skin}
+              testID={testID ? `${testID}-run-${edge.id}` : undefined} /> : null;
+          })}
           {edges.map((edge) => {
             // A label is a capsule over its edge's midpoint, a View like the cards (a capsule
             // corner is the pill, which an SVG rect cannot draw), placed and scaled by the camera.
@@ -411,25 +469,29 @@ export function createFlowEditor(skin: FlowEditorSkin, parts: FlowEditorParts) {
               onDrop={(point) => {
                 setDrag(null);
                 const next = place(point);
-                if (next.x !== node.x || next.y !== node.y) props.onMoveNode?.(node.id, next);
+                if (next.x !== node.x || next.y !== node.y) moveNode(node.id, next);
               }}
               onMoveKey={(key) => {
                 const next = flowKeyMove(node, key);
                 if (!next) return false;
-                props.onMoveNode?.(node.id, next);
+                moveNode(node.id, next, key);
                 return true;
               }}
-              onDelete={() => { if (!readOnly) props.onDelete?.({ kind: "node", id: node.id }); }}
+              onDelete={() => deleteItem({ kind: "node", id: node.id })}
               onLink={(point) => setLink(point ? { from: node.id, point } : null)}
               onLinkDrop={(point) => {
                 setLink(null);
                 const target = flowNodeAt(nodes, point);
-                if (target && flowCanConnect(nodes, edges, node.id, target.id)) props.onConnect?.(node.id, target.id);
+                if (target) connect(node.id, target.id);
               }}
               readOnly={readOnly}
               testID={testID ? `${testID}-node-${node.id}` : undefined}
             />
           ))}
+          <View style={skin.liveRegion} pointerEvents="none" accessibilityLiveRegion="polite" aria-live="polite"
+            testID={testID ? `${testID}-announcement` : undefined}>
+            <Text key={announcement.sequence} style={skin.liveText}>{announcement.text}</Text>
+          </View>
           {adding ? (
             <View pointerEvents="none" style={[skin.node(t, true), skin.ghost, { transform: [{ translateX: adding.point.x - FLOW_NODE_WIDTH / 2 }, { translateY: adding.point.y - FLOW_NODE_HEIGHT / 2 }, { scale: camera.k }] }]}>
               <Text style={skin.nodeLabel(t)} numberOfLines={1}>{palette.find((p) => p.id === adding.id)?.label}</Text>
@@ -511,6 +573,8 @@ export function createFlowEditor(skin: FlowEditorSkin, parts: FlowEditorParts) {
       [],
     );
     const { node, camera, selected } = p;
+    const status = flowNodeStatus(node);
+    const busy = status === "running" || undefined;
     const keys = (event: { key: string; preventDefault: () => void }) => {
       if (event.key === "Enter" || event.key === " ") { p.onSelect(); event.preventDefault(); return; }
       if (p.readOnly) return;
@@ -529,7 +593,8 @@ export function createFlowEditor(skin: FlowEditorSkin, parts: FlowEditorParts) {
         accessibilityRole="button"
         accessibilityLabel={p.accessibilityLabel}
         aria-label={p.accessibilityLabel}
-        accessibilityState={{ selected }}
+        accessibilityState={{ selected, busy }}
+        aria-busy={busy}
         aria-pressed={selected}
         accessibilityActions={[{ name: "activate" }, ...actions]}
         onAccessibilityAction={(event) => {
@@ -543,20 +608,25 @@ export function createFlowEditor(skin: FlowEditorSkin, parts: FlowEditorParts) {
         {...card.panHandlers}
         testID={p.testID}
       >
-        <Text style={skin.nodeLabel(t)} numberOfLines={1}>{node.label}</Text>
+        <View style={[skin.nodeTitleRow, node.attention && skin.nodeTitleRowAttention]}>
+          <RunningText running={!!busy} style={skin.nodeTitleCell}>
+            <Text style={skin.nodeLabel(t, status)} numberOfLines={1}>{node.label}</Text>
+          </RunningText>
+          {node.detail != null && <Text style={skin.nodeDetail(t)} numberOfLines={1}>{node.detail}</Text>}
+        </View>
         {node.description ? <Text style={skin.nodeDescription(t)} numberOfLines={1}>{node.description}</Text> : null}
         {node.agent ? <Text style={skin.nodeAgent(t)} numberOfLines={1}>{node.agent}</Text> : null}
         {node.attention ? <View pointerEvents="none" style={skin.nodeAttention(t)} testID={p.testID ? `${p.testID}-attention` : undefined} /> : null}
         {!p.readOnly ? (
           <>
-            <View pointerEvents="none" style={[skin.port(t, false), { left: FLOW_PORT_OFFSET.in }]} />
-            <View
+            {!node.entry && <View pointerEvents="none" style={[skin.port(t, false), { left: FLOW_PORT_OFFSET.in }]} testID={p.testID ? `${p.testID}-input` : undefined} />}
+            {!node.exit && <View
               style={[skin.port(t, p.linking), { left: FLOW_PORT_OFFSET.out }]}
               hitSlop={12}
               accessible={false}
               {...port.panHandlers}
               testID={p.testID ? `${p.testID}-port` : undefined}
-            />
+            />}
           </>
         ) : null}
       </View>

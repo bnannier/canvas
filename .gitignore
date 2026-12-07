@@ -44,6 +44,15 @@ tools/audit/fixtures/**/*.tgz
 # Playwright reports and traces can embed screenshots, so ignore whole outputs.
 playwright-report/
 test-results/
+# The kit component and its generated examples share Playwright’s output name.
+!/src/molecules/test-results/
+/src/molecules/test-results/*
+!/src/molecules/test-results/test-results*.ts
+!/src/molecules/test-results/test-results*.tsx
+!/src/molecules/test-results/test-results.md
+!/docs/src/core/examples/molecules/test-results/
+/docs/src/core/examples/molecules/test-results/*
+!/docs/src/core/examples/molecules/test-results/*.tsx
 blob-report/
 
 # lookout's per-checkout state: screenshots, the judge's verdict cache, the

@@ -42,12 +42,19 @@ function useReduceMotion(): boolean {
 // ./scope.ts, which types it for the example scope.
 export function Stateful<T>({
   initial,
+  resetAfter,
   children,
 }: {
   initial: T;
+  resetAfter?: number;
   children: (value: T, set: (next: T) => void) => ReactNode;
 }): ReactNode {
   const [value, setValue] = useState<T>(initial);
+  useEffect(() => {
+    if (resetAfter === undefined || Object.is(value, initial)) return;
+    const timer = setTimeout(() => setValue(initial), resetAfter);
+    return () => clearTimeout(timer);
+  }, [value, initial, resetAfter]);
   return <>{children(value, setValue)}</>;
 }
 

@@ -83,6 +83,12 @@ const CASES: SkinCase[] = [
       items: [{ label: "Profile" }, { label: "Sign out", destructive: true }],
     },
   },
+  { name: "Message", dir: "molecules/message", file: "message", props: { author: "Oliver", description: "Read", copyValue: "Hello" }, children: "Hello" },
+  { name: "MessageGroup", dir: "molecules/message", file: "message", children: mod => createElement(mod.Message as never, {}, "Hi") },
+  { name: "Bubble", dir: "atoms/bubble", file: "bubble", children: "Hello" },
+  { name: "BubbleGroup", dir: "atoms/bubble", file: "bubble", children: (mod) => [
+    createElement(mod.Bubble as never, { key: "a" }, "Hi"), createElement(mod.Bubble as never, { key: "b" }, "Hello"),
+  ] },
   { name: "Badge", dir: "atoms/badge", file: "badge", children: "New" },
   {
     // Layout-only and re-exported unchanged, but it is the platform entry's export, so a
@@ -101,6 +107,9 @@ const CASES: SkinCase[] = [
   { name: "ButtonGroup", dir: "atoms/button-group", file: "button-group", props: { items: ["Day", "Week", "Month"], active: 0 } },
   { name: "Button", dir: "atoms/button", file: "button", children: "Save" },
   { name: "Checkbox", dir: "atoms/checkbox", file: "checkbox", props: { checked: false, description: "Secondary line" }, children: "Accept" },
+  { name: "Suggestions", dir: "molecules/suggestions", file: "suggestions", props: { label: "Prompts", onSelect: noop },
+    children: mod => [createElement(mod.Suggestion as never, { key: "a" }, "Draft a reply"), createElement(mod.Suggestion as never, { key: "b" }, "Explain the error")] },
+  { name: "Suggestion", dir: "molecules/suggestions", file: "suggestions", children: "Draft a reply" },
   { name: "Chip", dir: "atoms/chip", file: "chip", children: "Filter" },
   {
     // Re-exported unchanged on every platform, but each entry's own export, so a dropped
@@ -116,6 +125,9 @@ const CASES: SkinCase[] = [
   },
   { name: "Autocomplete", dir: "atoms/autocomplete", file: "autocomplete", props: { options: ["Apple", "Banana"], open: true, label: "Fruit", required: true } },
   { name: "Divider", dir: "atoms/divider", file: "divider" },
+  { name: "OpenInChat", dir: "molecules/open-in-chat", file: "open-in-chat", props: { prompt: "Hello" } },
+  { name: "ModelSelector", dir: "molecules/model-selector", file: "model-selector", props: { options: [{ value: "a", label: "Alpha" }, { value: "b", label: "Beta" }] } },
+  { name: "ContextMeter", dir: "molecules/context-meter", file: "context-meter", props: { used: 10660, limit: 128000 } },
   { name: "Dropdown", dir: "atoms/dropdown", file: "dropdown", props: { label: "Menu", items: [{ label: "One" }, { label: "Two" }] } },
   { name: "Emblem", dir: "atoms/emblem", file: "emblem", props: { label: "AB", primary: true } },
   { name: "Icon", dir: "atoms/icon", file: "icon", props: { check: true } },
@@ -144,6 +156,9 @@ const CASES: SkinCase[] = [
   { name: "Stepper", dir: "atoms/stepper", file: "stepper", props: { value: 3, min: 0, max: 10, onChange: noop } },
   { name: "Pagination", dir: "atoms/pagination", file: "pagination", props: { page: 1, total: 5, onChange: noop } },
   // `inline` renders the popover card body directly (no trigger click needed).
+  { name: "InlineCitation", dir: "molecules/inline-citation", file: "inline-citation", props: { href: "https://react.dev", title: "React" } },
+  { name: "MicSelector", dir: "organisms/mic-selector", file: "mic-selector", props: { defaultOpen: true, askPermission: true, level: 0.4, devices: [{ deviceId: "a", label: "Studio (046d:0ab7)" }, { deviceId: "b", label: "" }] } },
+  { name: "VoiceSelector", dir: "organisms/voice-selector", file: "voice-selector", props: { defaultOpen: true, defaultValue: "a", voices: [{ value: "a", label: "Alloy" }, { value: "b", label: "Nova" }], onPreview: () => {} } },
   { name: "Popover", dir: "atoms/popover", file: "popover", props: { inline: true, title: "Title", description: "Body", actionLabel: "OK" } },
   { name: "Progress", dir: "atoms/progress", file: "progress", props: { value: 0.6 } },
   { name: "QRCode", dir: "atoms/qrcode", file: "qrcode", props: { value: "https://example.com" } },
@@ -165,6 +180,7 @@ const CASES: SkinCase[] = [
   { name: "Skeleton", dir: "atoms/skeleton", file: "skeleton" },
   { name: "Slider", dir: "atoms/slider", file: "slider", props: { value: 40, min: 0, max: 100 } },
   { name: "Sparkline", dir: "charts/sparkline", file: "sparkline", props: { values: [1, 3, 2, 5, 4, 6] } },
+  { name: "Persona", dir: "atoms/persona", file: "persona", props: { listening: true }, children: "Listening" },
   { name: "Spinner", dir: "atoms/spinner", file: "spinner" },
   // `value` + `detail` render both mono label lines alongside the block.
   { name: "Swatch", dir: "atoms/swatch", file: "swatch", props: { color: "#4f39f6", value: "--primary", detail: "oklch(0.511 0.262 276.966)" }, children: "primary" },
@@ -213,6 +229,7 @@ const CASES: SkinCase[] = [
   { name: "CodeBlock", dir: "molecules/code-block", file: "code-block", props: { code: "const x = 1;\nconsole.log(x);", language: "ts" } },
   // `card` + `description` exercise the card-surface and stacked-label skin
   // fields with an open panel on both native skins.
+  { name: "Commit", dir: "molecules/commit", file: "commit", props: { message: "Fix routing", hash: "123456789", copy: true, defaultOpen: true, files: [{ path: "router.ts", modified: true, additions: 2 }] } },
   { name: "Collapsible", dir: "molecules/collapsible", file: "collapsible", props: { title: "More", description: "Secondary line", card: true, defaultOpen: true }, children: "Panel body" },
   { name: "DescriptionList", dir: "molecules/description-lists", file: "description-lists", props: { items: [{ term: "Name", value: "Ada" }, { term: "Role", value: "Engineer" }] } },
   { name: "EmptyState", dir: "molecules/empty-state", file: "empty-state", props: { icon: "∅", title: "No results", description: "Try a different search.", actionLabel: "Reset" } },
@@ -238,6 +255,46 @@ const CASES: SkinCase[] = [
     },
   },
   { name: "Stats", dir: "molecules/stats", file: "stats", props: { items: [{ label: "Total users", value: "12,847", delta: "+12.5%" }, { label: "Revenue", value: "$48.2k" }] } },
+  {
+    name: "Trace",
+    dir: "molecules/trace",
+    file: "trace",
+    props: { label: "Agent steps" },
+    children: (mod) => createElement(mod.TraceLine as never, { title: "Searched the codebase" }),
+  },
+  { name: "Attachment", dir: "molecules/attachment", file: "attachment", props: { name: "report.pdf", uploading: true, progress: 0.4, onRemove: () => {} } },
+  { name: "AttachmentGroup", dir: "molecules/attachment", file: "attachment", props: { label: "Files" }, children: mod => ["a.pdf", "b.csv"].map(name => createElement(mod.Attachment as never, { key: name, name })) },
+  { name: "MessageScroller", dir: "organisms/message-scroller", file: "message-scroller", props: { label: "Messages", follows: true, showJump: true }, children: (mod) => createElement(mod.MessageScrollerItem as never, { id: "q", anchor: true }, txt("Question")) },
+  { name: "MessageScrollerItem", dir: "organisms/message-scroller", file: "message-scroller", props: { id: "lone" }, children: txt("Lone row") },
+  { name: "WebPreview", dir: "organisms/web-preview", file: "web-preview", props: { defaultUrl: "https://example.com", console: true, logs: [{ message: "ready" }] } },
+  { name: "Sandbox", dir: "organisms/sandbox", file: "sandbox", props: { console: true, defaultFiles: [{ name: "index.html", code: "<p>Hi</p>" }, { name: "app.js", code: "console.log(1)" }] } },
+  { name: "Terminal", dir: "molecules/terminal", file: "terminal", props: { command: "pnpm build", exitCode: 0, output: "Built in 2.1s" } },
+  { name: "StackTrace", dir: "molecules/stack-trace", file: "stack-trace", props: { message: "TypeError: x is undefined", frames: [{ text: "at f (a.ts:1:1)", name: "f", file: "a.ts", line: 1, column: 1 }] } },
+  { name: "FileTree", dir: "molecules/file-tree", file: "file-tree", props: { label: "Files", nodes: [{ path: "app", name: "app", children: [{ path: "app/index.ts", name: "index.ts", modified: true }] }] } },
+  { name: "TestResults", dir: "molecules/test-results", file: "test-results", props: { suites: [{ name: "a.test.ts", tests: [{ name: "works" }, { name: "fails", failed: true, message: "expected 1" }] }] } },
+  { name: "Artifact", dir: "organisms/artifact", file: "artifact", props: { title: "Notes", copyValue: "Ready", actions: [{ icon: "download", label: "Download" }], onClose: () => {} } },
+  { name: "SchemaDisplay", dir: "organisms/schema-display", file: "schema-display", props: { method: "GET", path: "/items/{id}", parameters: [{ name: "id", type: "string", required: true }] } },
+  { name: "AgentCard", dir: "organisms/agent-card", file: "agent-card", props: { title: "Agent", instructions: "Help.", tools: [{ name: "search_web", schema: { type: "object" } }] } },
+  { name: "SandboxRun", dir: "organisms/sandbox-run", file: "sandbox-run", props: { title: "analyze.py", running: true, code: "print(1)", language: "python", output: "1", files: ["out.csv"] } },
+  { name: "PackageInfo", dir: "molecules/package-info", file: "package-info", props: { title: "react", major: true, currentVersion: "18.2.0", newVersion: "19.0.0", description: "UI library", dependencies: [{ name: "scheduler", version: "^0.25.0" }] }, children: txt("Breaking changes") },
+  { name: "EnvironmentVariables", dir: "molecules/environment-variables", file: "environment-variables", props: { copy: true, items: [{ name: "A", value: "1", required: true }] } },
+  { name: "Plan", dir: "molecules/plan", file: "plan", props: { title: "Fix the failing build", steps: [{ title: "Reproduce the failure" }, { title: "Fix the type error", running: true }] } },
+  { name: "Reasoning", dir: "molecules/reasoning", file: "reasoning", props: { detail: "12s", defaultOpen: true }, children: "First thought" },
+  { name: "Subagent", dir: "molecules/subagent", file: "subagent", props: { title: "Ran the research subagent", model: "Sonnet", report: "Found the key", defaultOpen: true } },
+  { name: "ChainOfThought", dir: "molecules/chain-of-thought", file: "chain-of-thought", props: { title: "Researched in 1 step", defaultOpen: true }, children: createElement(Text, null, "Searched the docs") },
+  { name: "Queue", dir: "molecules/queue", file: "queue", props: { items: [{ title: "Read the sources" }, { title: "Add the prop", running: true }] } },
+  { name: "Task", dir: "molecules/task", file: "task", props: { title: "Found the project files", defaultOpen: true, steps: [{ title: "Read button.tsx" }] } },
+  { name: "GeneratedImage", dir: "molecules/generated-image", file: "generated-image", props: { running: true } },
+  { name: "CodeEditor", dir: "molecules/code-editor", file: "code-editor", props: { filename: "main.ts", language: "ts", numbered: true, copy: true, defaultValue: "const x = 1;" } },
+  { name: "SpeechInput", dir: "molecules/speech-input", file: "speech-input", props: { listening: true } },
+  { name: "AudioPlayer", dir: "molecules/audio-player", file: "audio-player", props: { source: { uri: "https://example.com/clip.m4a" }, showSkip: true, showMute: true } },
+  { name: "Transcription", dir: "molecules/transcription", file: "transcription", props: { segments: [{ text: "Hello there.", startSecond: 0, endSecond: 1.2 }], currentTime: 0.5 } },
+  { name: "ToolCall", dir: "molecules/tool-call", file: "tool-call", props: { title: "Ran git status", detail: "0.4s", input: { short: true }, output: "clean", defaultOpen: true } },
+  { name: "MessageBranch", dir: "molecules/message-branch", file: "message-branch", props: {}, children: ["Version one", "Version two"] },
+  { name: "Checkpoint", dir: "molecules/checkpoint", file: "checkpoint", props: { title: "Button renamed", onRestore: () => {} } },
+  { name: "Sources", dir: "molecules/sources", file: "sources", props: { defaultOpen: true, items: [{ href: "https://react.dev" }] } },
+  { name: "Confirmation", dir: "molecules/confirmation", file: "confirmation", props: { title: "Run rm -rf dist?", description: "The command runs in this project.", destructive: true } },
+  { name: "TraceLine", dir: "molecules/trace", file: "trace", props: { title: "Ran pnpm install", defaultOpen: true }, children: txt("Installed packages") },
 
   // ---- organisms ----
   { name: "ActionSheet", dir: "organisms/action-sheet", file: "action-sheet", props: { open: true, onOpenChange: noop, title: "Options", actions: [{ label: "Delete", destructive: true, onPress: noop }, { label: "Share", onPress: noop }] } },
@@ -264,8 +321,8 @@ const CASES: SkinCase[] = [
     file: "flow-editor",
     props: {
       label: "Workflow",
-      nodes: [{ id: "a", label: "Product", description: "Requirements", x: 0, y: 0 }, { id: "b", label: "Design", x: 240, y: 0 }],
-      edges: [{ id: "ab", from: "a", to: "b", label: "Ready" }],
+      nodes: [{ id: "a", label: "Product", description: "Requirements", x: 0, y: 0 }, { id: "b", label: "Design", running: true, detail: "2.1s", x: 240, y: 0 }],
+      edges: [{ id: "ab", from: "a", to: "b", running: true, label: "Ready" }],
     },
   },
   { name: "Calendar", dir: "organisms/calendar", file: "calendar", props: { month: "June 2026", selected: 10, today: 12, daysInMonth: 30, startWeekday: 1, events: [{ day: 10, title: "Standup", start: 9 }, { day: 12 }] } },
@@ -275,7 +332,7 @@ const CASES: SkinCase[] = [
   // Range mode mounts the band + endpoint treatment of every skin.
   { name: "Calendar", dir: "organisms/calendar", file: "calendar", props: { range: true, month: "June 2026", daysInMonth: 30, startWeekday: 1, defaultRangeStart: 8, defaultRangeEnd: 14 } },
   { name: "Carousel", dir: "organisms/carousel", file: "carousel", props: { index: 0, onIndexChange: noop, items: [{ key: "a", content: "A" }, { key: "b", content: "B" }, { key: "c", content: "C" }] } },
-  // Chat mounts both author treatments (a user bubble with an attachment Chip, an assistant
+  // Chat mounts both author treatments (a user bubble with an Attachment, an assistant
   // reply rendered as markdown with its provider and notice lines) over the composer with
   // its attach and send Buttons, and the pending indicator with its dots.
   {
@@ -322,7 +379,7 @@ const CASES: SkinCase[] = [
   },
   // A failed reply: the error ink on the failure label and the notice under it.
   { name: "ChatMessage", dir: "organisms/chat", file: "chat", props: { message: { id: "failed", role: "assistant", author: "Planner", provider: "OpenAI", content: "The reply could not be completed.", error: true, notice: "Your draft is preserved." } } },
-  { name: "ChatComposer", dir: "organisms/chat", file: "chat", props: { value: "", onChangeText: noop, onSend: noop, onAttach: noop, attachments: [{ id: "notes", name: "notes.txt" }], onRemoveAttachment: noop, footer: txt("Shift+Enter for a new line") } },
+  { name: "ChatComposer", dir: "organisms/chat", file: "chat", props: { value: "", onChangeText: noop, onSend: noop, onAttach: noop, attachments: [{ id: "notes", name: "notes.txt" }], onRemoveAttachment: noop, streaming: true, onStop: noop, tools: txt("Mode"), footer: txt("Shift+Enter for a new line") } },
   { name: "Markdown", dir: "organisms/chat", file: "chat", children: "# Saved scope\n\n- [ ] Criterion\n\n| Child | Status |\n| --- | --- |\n| Scoped child | Backlog |" },
   { name: "Chart", dir: "charts/chart", file: "chart", props: { title: "Signups", data: [{ label: "Mon", value: 3 }, { label: "Tue", value: 5 }, { label: "Wed", value: 2 }] } },
   { name: "StackedBar", dir: "charts/stacked-bar", file: "stacked-bar", props: { label: "Traffic sources", segments: [{ label: "Direct", value: 60 }, { label: "Search", value: 40 }] } },

@@ -62,11 +62,11 @@ describe("the seed each control takes from its skin", () => {
     expect(seedSlop(ANDROID, styleBox(selectorSize.default))).toEqual({ top: 7, bottom: 7, left: 14, right: 14 });
   });
 
-  it("the CodeBlock copy chip: its padding and border around one 16px line, 26 tall", () => {
+  it("the CodeBlock copy chip seeds its platform target from its 24 px icon button", () => {
     const box = styleBox(StyleSheet.flatten(codeBlock.copyButton(t, false, true)) as ViewStyle, codeBlock.copyText(t, false).lineHeight);
-    expect(box).toEqual({ width: 18, height: 26 });
-    expect(seedSlop(ANDROID, box)).toEqual({ top: 11, bottom: 11, left: 15, right: 15 });
-    expect(seedSlop(IOS, box)).toEqual({ top: 9, bottom: 9, left: 13, right: 13 });
+    expect(box).toEqual({ width: 24, height: 24 });
+    expect(seedSlop(ANDROID, box)).toEqual({ top: 12, bottom: 12, left: 12, right: 12 });
+    expect(seedSlop(IOS, box)).toEqual({ top: 10, bottom: 10, left: 10, right: 10 });
   });
 
   it("a Switch: its track, the least the row renders at (a label only widens or heightens it)", () => {

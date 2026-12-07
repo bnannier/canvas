@@ -290,3 +290,42 @@ describe("Chip href", () => {
     expect(screen.getByTestId("tag").style.filter).toContain("brightness");
   });
 });
+
+describe("Chip suggestion", () => {
+  it("uses the hand-off's geometry, outline and secondary ink", () => {
+    const { container } = ui(<Chip suggestion testID="prompt" onPress={() => {}}>Review</Chip>);
+    const chip = at(container, "prompt");
+    expect(chip.style.height).toBe("30px");
+    expect(chip.style.paddingInlineStart || chip.style.paddingLeft).toBe("12px");
+    expect(chip.style.backgroundColor).toMatch(/transparent|rgba\(0, 0, 0, 0(\.0+)?\)/);
+    expect(channelsOf(chip.style.borderColor)).toEqual(channelsOf(lightColors["field-border"]!));
+    const label = screen.getByText("Review");
+    expect(label.style.fontSize).toBe("12px");
+    expect(label.style.fontWeight).toBe("500");
+    expect(rgb(label.style.color)).toEqual(rgb(lightColors["muted-foreground"]));
+  });
+
+  it("lays the hover wash beneath the foreground ink", () => {
+    const { container } = ui(<InteractionOverride hovered><Chip suggestion testID="prompt" onPress={() => {}}>Review</Chip></InteractionOverride>);
+    const chip = at(container, "prompt");
+    expect(rgb(chip.style.backgroundColor)).toEqual(rgb(lightColors.secondary));
+    expect(rgb(screen.getByText("Review").style.color)).toEqual(rgb(lightColors.foreground));
+    expect(chip.style.filter).toBe("");
+  });
+
+  it("uses an inner ink tint for a suggestion hover in glass", () => {
+    const ui = render(<ThemeProvider light glass><InteractionOverride hovered><Chip suggestion onPress={() => {}}>Review</Chip></InteractionOverride></ThemeProvider>);
+    const color = channelsOf(ui.getByRole("button").style.backgroundColor);
+    expect(color?.slice(0, 3)).toEqual(rgb(lightColors.foreground));
+    expect(color?.[3]).toBeCloseTo(0.06);
+  });
+
+  it("keeps a selectable chip's original geometry and toggle semantics", () => {
+    const ui = render(<ThemeProvider><Chip selectable suggestion>Review</Chip></ThemeProvider>);
+    const button = ui.getByRole("button");
+    expect(button.style.height).toBe("28px");
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+  });
+});

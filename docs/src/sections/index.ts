@@ -7,6 +7,7 @@ import * as inputs from "./inputs";
 import * as navigation from "./navigation";
 import * as data from "./data";
 import * as charts from "./charts";
+import * as ai from "./ai";
 import * as overlays from "./overlays";
 
 // The section pages (`/<id>`, docs/src/app/(components)/[section].tsx):
@@ -29,4 +30,5 @@ export const SECTION_PAGES: Readonly<Record<SectionId, SectionPage>> = {
   data,
   charts,
   overlays,
+  ai,
 };

@@ -1,3 +1,4 @@
+import { platformShape } from "../../style/button-shape.js";
 import { primaryText } from "../../style/primary-text.js";
 import { actionFill, actionInk } from "../../style/action.js";
 import { type ViewStyle, type TextStyle } from "react-native";
@@ -44,7 +45,7 @@ export interface ButtonSkinOpts {
   extraBold?: boolean;
   utility?: boolean;
   composerSend?: boolean;
-  iconBox?: "compact" | "medium" | "large" | null;
+  iconBox?: "tiny" | "compact" | "medium" | "large" | null;
   wideIcon?: boolean;
   circle?: boolean;
   /** A standard control with fully rounded ends (a pill), 2 px wider at each side on the web. */
@@ -296,8 +297,8 @@ const IOS_CONTROL: Record<Size, Metrics> = {
 
 const BORDER = 1;
 
-// The utility icon boxes (`compactIcon`, `mediumIcon`, `largeIcon`).
-const UTILITY_BOX = { compact: 28, medium: 32, large: 34 } as const;
+// The utility icon boxes (`tinyIcon`, `compactIcon`, `mediumIcon`, `largeIcon`).
+const UTILITY_BOX = { tiny: 24, compact: 28, medium: 32, large: 34 } as const;
 
 // The hand-off's raised call to action: the accent's glow under the button.
 const RAISED_GLOW = { y: 10, blur: 26, spread: -8 };
@@ -341,7 +342,7 @@ const INLINE_ICON = 22;
  * reference link, a plain link and an inline icon are unboxed; a scope or filter trigger
  * is a bare 32-tall row that washes on hover; the utility box is a square of its own size.
  */
-function bodyContainer(t: ColorTokens, intent: Intent, o: ButtonSkinOpts, corner: number, pill: number): ViewStyle | null {
+function bodyContainer(t: ColorTokens, intent: Intent, o: ButtonSkinOpts, corner: number, pill: number, tinyIconCorner: number): ViewStyle | null {
   const body = webBodyOf(o);
   const fade = o.disabled && !restingSend(o) ? { opacity: 0.4 } : null;
   if (body === "themeChoice") {
@@ -392,7 +393,7 @@ function bodyContainer(t: ColorTokens, intent: Intent, o: ButtonSkinOpts, corner
     const look = lookOf(t, intent, o);
     return {
       ...ROW, width: box + (o.wideIcon ? 2 : 0), height: box,
-      borderRadius: o.circle ? pill : corner,
+      borderRadius: o.circle ? pill : o.iconBox === "tiny" ? tinyIconCorner : corner,
       borderWidth: BORDER, borderColor: look.border,
       backgroundColor: o.inset ? t.secondary : look.fill,
       ...fade,
@@ -476,7 +477,7 @@ function glassSafeHover(look: ViewStyle | null, theme: HoverTheme, puck: boolean
 export const webSkin: ButtonSkin = {
   surround: (o) => o.comfortable ? { paddingHorizontal: 16, paddingVertical: 7 } : {},
   container: (t, intent, size, o) =>
-    bodyContainer(t, intent, o, shape.web.control, shape.web.pill) ?? {
+    bodyContainer(t, intent, o, shape.web.control, shape.web.pill, platformShape.web.tinyIconButton) ?? {
       ...controlContainer(t, intent, size, o, WEB_CONTROL, shape.web.control, shape.web.pill, ROUNDED_PAD),
       ...(o.disabled ? { opacity: 0.4 } : null),
     },
@@ -532,7 +533,7 @@ function nativeLabel(t: ColorTokens, intent: Intent, size: Size, o: ButtonSkinOp
 // ---------- iOS (HIG / iOS 26+ Liquid Glass): capsule, semibold, dim on press ----------
 export const iosSkin: ButtonSkin = {
   container: (t, intent, size, o) => ({
-    ...(bodyContainer(t, intent, o, shape.ios.control, shape.ios.pill) ?? controlContainer(t, intent, size, o, IOS_CONTROL, shape.ios.control, shape.ios.pill)),
+    ...(bodyContainer(t, intent, o, shape.ios.control, shape.ios.pill, platformShape.ios.tinyIconButton) ?? controlContainer(t, intent, size, o, IOS_CONTROL, shape.ios.control, shape.ios.pill)),
     ...(o.dim && !restingSend(o) ? { opacity: 0.4 } : null), // iOS disabled control alpha (the hand-off's 0.4)
   }),
   // The hand-off's iOS row: 600 weight, -0.2 tracking.
@@ -561,7 +562,7 @@ export const androidSkin: ButtonSkin = {
     // The Material ripple is clipped to this pill by the shell's <RippleClip> parent, NOT here:
     // a bounded android_ripple is the pressable's own rectangular-masked background, which a
     // same-node overflow:"hidden" cannot clip (RN only path-clips CHILDREN). See ripple-clip.tsx.
-    ...(bodyContainer(t, intent, o, shape.android.control, shape.android.pill) ?? controlContainer(t, intent, size, o, CONTROL, shape.android.control, shape.android.pill)),
+    ...(bodyContainer(t, intent, o, shape.android.control, shape.android.pill, platformShape.android.tinyIconButton) ?? controlContainer(t, intent, size, o, CONTROL, shape.android.control, shape.android.pill)),
     ...(o.dim && !restingSend(o) ? { opacity: 0.38 } : null), // M3 disabled opacity
   }),
   // The hand-off's Android row: 500 weight, 0.1 tracking.
@@ -577,7 +578,7 @@ export const androidSkin: ButtonSkin = {
   ripple: androidRipple,
   // Clip the bounded ripple to the stadium (icon = circle). Same corner as `container`, so
   // the <RippleClip> parent's rounded outline matches the button's own corners at every size.
-  rippleClipShape: (_size, o) => ({ borderRadius: o.rounded ? shape.android.pill : shape.android.control }),
+  rippleClipShape: (_size, o) => ({ borderRadius: o.iconBox === "tiny" && !o.circle ? platformShape.android.tinyIconButton : o.rounded ? shape.android.pill : shape.android.control }),
   minTarget: 48, // M3 minimum touch target 48x48dp (small = 32dp, base = 40dp; extended via hitSlop)
   // Inside the ripple clip, so the badge sits within the corner rather than over it.
   count: { position: "absolute", top: 3, right: 2 },

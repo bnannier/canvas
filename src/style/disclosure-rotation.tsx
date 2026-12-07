@@ -5,7 +5,7 @@ import { HOVER_EASING, supportsNativeDriver, useReducedMotion } from "./motion.j
 
 // Original Argus disclosure: compositor transition on web, native animated driver
 // on devices, identical ease curve. This mechanism never changes the glyph.
-export function DisclosureRotation({ expanded, children }: { expanded: boolean; children: ReactNode }) {
+export function DisclosureRotation({ expanded, degrees = 180, children }: { expanded: boolean; degrees?: number; children: ReactNode }) {
   const reduced = useReducedMotion();
   const spin = useRef(new Animated.Value(expanded ? 1 : 0)).current;
   useEffect(() => {
@@ -14,6 +14,6 @@ export function DisclosureRotation({ expanded, children }: { expanded: boolean; 
     motion.start();
     return () => motion.stop();
   }, [expanded, reduced, spin]);
-  if (Platform.OS === "web") return <View style={{ transform: [{ rotate: expanded ? "180deg" : "0deg" }], transitionProperty: "transform", transitionDuration: `${reduced ? 0 : 180}ms`, transitionTimingFunction: HOVER_EASING } as ViewStyle}>{children}</View>;
-  return <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] }) }] }}>{children}</Animated.View>;
+  if (Platform.OS === "web") return <View style={{ transform: [{ rotate: expanded ? `${degrees}deg` : "0deg" }], transitionProperty: "transform", transitionDuration: `${reduced ? 0 : 180}ms`, transitionTimingFunction: HOVER_EASING } as ViewStyle}>{children}</View>;
+  return <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", `${degrees}deg`] }) }] }}>{children}</Animated.View>;
 }

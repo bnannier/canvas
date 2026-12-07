@@ -28,6 +28,7 @@ export const READING_FLOOR = { body: 12, lead: 12, small: 11, tiny: 10, caption:
 export type ReadingRole = keyof typeof READING_FLOOR;
 
 export const TEXT_ROLES: Record<string, Record<string, ReadingRole>> = {
+  "src/molecules/attachment/attachment.styles.ts": { "webSkin.notice": "small" },
   // The compact workflow sidebar's 11px mono step numerals.
   "src/organisms/steps/steps.styles.ts": { compactGlyph: "caption" },
   "src/atoms/avatar/avatar-menu.shared.tsx": { ACCOUNT_SECONDARY: "tiny" },
@@ -118,6 +119,7 @@ export const TEXT_ROLES: Record<string, Record<string, ReadingRole>> = {
   "src/charts/treemap/treemap.shared.tsx": { TILE_VALUE_TYPE: "tiny" },
 
   // Eyebrows, axis and hour labels, tab-bar labels, keycaps.
+  "src/molecules/checkpoint/checkpoint.styles.ts": { "webSkin.titleType": "caption" },
   "src/atoms/divider/divider.styles.ts": { "webSkin.labelType": "caption" },
   // An emblem's monogram is initials, as an avatar's are; a swatch's value lines are mono metadata.
   "src/atoms/emblem/emblem.styles.ts": { "monogramSize.small": "caption" },

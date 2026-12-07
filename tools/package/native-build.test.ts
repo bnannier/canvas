@@ -152,3 +152,15 @@ test("optional-peer guard derives all peers from metadata and checks AST block o
   expect(errors).toContain("directly inside a try block");
   expect(errors).toContain("static/dynamic import of optional peer new-optional-peer/private");
 });
+
+test("package declarations resolve without optional peers", () => {
+  const dir = packageFixture();
+  write(dir, "dist/index.d.ts", [
+    'import type { Clip } from "expo-clipboard";',
+    'export type Clips = Clip[];',
+    'export type Player = import("new-optional-peer/private").Player;',
+  ].join("\n"));
+  const errors = verifyPackage(dir);
+  expect(errors).toContain("dist/index.d.ts: declaration references optional peer expo-clipboard");
+  expect(errors).toContain("dist/index.d.ts: declaration references optional peer new-optional-peer/private");
+});

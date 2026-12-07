@@ -19,8 +19,6 @@ import {
   CardSeparator,
   CardTitle,
   Carousel,
-  Chat,
-  CodeBlock,
   Collapsible,
   Column,
   DataTable,
@@ -48,7 +46,6 @@ import {
   Video,
   useTheme,
   type BoardItem,
-  type ChatMessageData,
   type DataTableSort,
   type FlowSelection,
 } from "@nannier/canvas";
@@ -60,9 +57,6 @@ import {
   BOARD_COLUMNS,
   BOARD_ITEMS,
   CALENDAR_EVENTS,
-  CHAT_REPLIES,
-  CHAT_THREAD,
-  CODE_TABS,
   FLOW_EDGES,
   FLOW_NODES,
   MEMBERS,
@@ -553,30 +547,6 @@ function AccordionCard() {
 
 // ── Content & media ─────────────────────────────────────────────────────────────────
 
-const CODE_FRAMES = [
-  { tab: 0, lines: [5] },
-  { tab: 0, lines: [6] },
-  { tab: 1, lines: [2, 3] },
-  { tab: 1, lines: [4, 5] },
-];
-
-function CodeBlockCard() {
-  const { value, setValue } = useShowcaseDemo("c-code-block", CODE_FRAMES, { interval: 2100 });
-  return (
-    <ShowcaseCard id="c-code-block" caption="<CodeBlock> highlight · line emphasis · diff · folding · tabbed alternatives · copy via expo-clipboard on native">
-      <CodeBlock
-        tabs={CODE_TABS}
-        numbered
-        copy
-        active={value.tab}
-        onTabChange={(tab) => setValue({ tab, lines: CODE_FRAMES.find((frame) => frame.tab === tab)?.lines ?? [] })}
-        highlightLines={value.lines}
-        testID="section-demo-code-block"
-      />
-    </ShowcaseCard>
-  );
-}
-
 /** One of the Carousel's title slides: a mono eyebrow over its line on a brand wash. */
 function Slide({ eyebrow, title, promo }: { eyebrow: string; title: string; promo?: boolean }) {
   return promo
@@ -672,64 +642,6 @@ function CalendarCard() {
   );
 }
 
-type ChatFrame = { messages: ChatMessageData[]; pending?: boolean };
-
-const CHAT_DEMO_QUESTION: ChatMessageData = { id: 4, role: "user", content: "How does a component get its width?" };
-const CHAT_DEMO_ANSWER: ChatMessageData = { id: 5, role: "assistant", provider: "Claude", content: CHAT_REPLIES[0] };
-const CHAT_QUESTION_THREAD = [...CHAT_THREAD, CHAT_DEMO_QUESTION];
-const CHAT_COMPLETE_THREAD = [...CHAT_QUESTION_THREAD, CHAT_DEMO_ANSWER];
-const CHAT_FRAMES: ChatFrame[] = [
-  { messages: CHAT_THREAD },
-  { messages: CHAT_QUESTION_THREAD, pending: true },
-  { messages: [...CHAT_QUESTION_THREAD, { ...CHAT_DEMO_ANSWER, content: "Every component takes its width from its parent:", streaming: true }] },
-  { messages: CHAT_COMPLETE_THREAD },
-  { messages: CHAT_COMPLETE_THREAD },
-];
-
-function ChatCard() {
-  const { value, setValue, stop, active, manual } = useShowcaseDemo("c-chat", CHAT_FRAMES, { interval: 1900 });
-  const [draft, setDraft] = useState("");
-  const streaming = value.messages.some((message) => message.streaming);
-  const pending = active && value.pending;
-  const unfinished = value.pending || streaming;
-  const responding = pending || (active && streaming);
-  let messages = value.messages;
-  if (unfinished && manual) messages = CHAT_COMPLETE_THREAD;
-  else if (unfinished && !active) messages = CHAT_QUESTION_THREAD;
-  const send = (text: string) => {
-    const content = text.trim();
-    if (!content) return;
-    const thread = unfinished ? CHAT_COMPLETE_THREAD : value.messages;
-    const reply = CHAT_REPLIES[Math.floor(thread.length / 2) % CHAT_REPLIES.length]!;
-    setValue({ messages: [
-      ...thread,
-      { id: thread.length + 1, role: "user", content },
-      { id: thread.length + 2, role: "assistant", provider: "Claude", content: reply },
-    ] });
-    setDraft("");
-  };
-  return (
-    <ShowcaseCard id="c-chat" caption="<Chat> = <ChatThread> + <ChatMessage> + <ChatComposer> · replies render through <Markdown> · bubbles 18 with a 6 tail · composer 20 on glass">
-      <MediaObject
-        icon={<Emblem primary small><Icon sparkles size={16} decorative /></Emblem>}
-        title="Canvas assistant"
-        description="provider · Claude"
-        action={<Badge status success={!responding} info={responding}>{responding ? "responding" : "online"}</Badge>}
-      />
-      <Chat
-        messages={messages}
-        pending={pending}
-        value={draft}
-        onChangeText={(text) => { stop(); setDraft(text); }}
-        onSend={send}
-        placeholder="Ask about a component…"
-        onAttach={stop}
-        testID="section-demo-chat"
-      />
-    </ShowcaseCard>
-  );
-}
-
 const BOARD_FRAMES = [
   BOARD_ITEMS,
   BOARD_ITEMS.map((item) => item.id === "timeline" ? { ...item, columnId: "progress" } : item),
@@ -788,7 +700,6 @@ export function Cards() {
       </ShowcaseGroup>
       <ShowcaseGroup id="g-content">
         <ShowcaseGrid minTileWidth={340}>
-          <CodeBlockCard />
           <CarouselCard />
           <MediaCard />
         </ShowcaseGrid>
@@ -796,7 +707,6 @@ export function Cards() {
       <ShowcaseGroup id="g-workspace">
         <ShowcaseGrid minTileWidth={440}>
           <CalendarCard />
-          <ChatCard />
           <GridItem full><BoardCard /></GridItem>
           <GridItem full><FlowEditorCard /></GridItem>
         </ShowcaseGrid>

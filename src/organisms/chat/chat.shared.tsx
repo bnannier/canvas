@@ -1,26 +1,34 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode, type RefAttributes } from "react";
-import { type ScrollView as RNScrollView, type TextInput as RNTextInput, type ViewProps } from "react-native";
-import { View, Text, ScrollView, GlassSurface, useTheme, useFillStyle, useControllableState, FOCUS_RESET, LoopView, createLoopChannel, useReducedMotion, useContainerWidth, type LayoutStyle } from "../../style/index.js";
+import { Animated, Easing, type TextInput as RNTextInput } from "react-native";
+import { View, Text, GlassSurface, useTheme, useFillStyle, useControllableState, FOCUS_RESET, LoopView, createLoopChannel, useReducedMotion, useContainerWidth, type LayoutStyle } from "../../style/index.js";
 import { AnatomyPart, AnatomyScope, useAnatomyPart, type AnatomyTarget } from "../../style/anatomy.js";
-import { useScrollFocus } from "../../style/use-scroll-focus.js";
-import { useFocusFrame } from "../../style/focus-frame.js";
 import { usePinnedFocus } from "../../style/interaction-override.js";
 import { focusInto } from "../../style/accessibility-focus.js";
-import { listProps, LIST_ITEM } from "../../style/list-semantics.js";
+import { LIST_ITEM } from "../../style/list-semantics.js";
+import { ChatAttachmentAppearance } from "../../molecules/attachment/attachment.shared.js";
+import { Attachment as WebAttachment, AttachmentGroup as WebAttachmentGroup, type AttachmentProps, type AttachmentGroupProps } from "../../molecules/attachment/attachment.js";
+import { LayoutAxisProvider, ROW_AXIS } from "../../style/sizing.js";
+import { usePointerCoarse } from "../../style/pointer.js";
+import { useIsomorphicLayoutEffect } from "../../style/use-isomorphic-layout-effect.js";
 import { Button as WebButton, type ButtonProps } from "../../atoms/button/button.js";
 import { Textarea as WebTextarea, type TextareaProps } from "../../atoms/textarea/textarea.js";
-import { Spinner as WebSpinner, type SpinnerProps } from "../../atoms/spinner/spinner.js";
-import { Chip as WebChip, type ChipProps } from "../../atoms/chip/chip.js";
 import { Radio as WebRadio, RadioGroup as WebRadioGroup, type RadioProps, type RadioGroupProps } from "../../atoms/radio/radio.js";
 import { Checkbox as WebCheckbox, type CheckboxProps } from "../../atoms/checkbox/checkbox.js";
 import { FormSection as WebFormSection, type FormSectionProps } from "../../molecules/form/form.js";
 import { Switch as WebSwitch, type SwitchProps } from "../../atoms/switch/switch.js";
 import { Card as WebCard, type CardProps } from "../../molecules/card/card.js";
 import { Icon } from "../../atoms/icon/icon.js";
-import { chatSubmitsOnEnter, chatThreadRows } from "./chat.logic.js";
-import { useChatTailFollow } from "./chat-scroll.js";
+import { chatEnteringRows, chatHasBody, chatComposerControl, chatSubmitsOnEnter, chatThreadRows } from "./chat.logic.js";
 import { createMarkdown, type MarkdownParts } from "./markdown.shared.js";
 import { webSkin as markdownSkin } from "./markdown.styles.js";
+import { Message as WebMessage } from "../../molecules/message/message.js";
+import { TypingLine } from "../../molecules/message/typing-line.js";
+import { createBubble } from "../../atoms/bubble/bubble.shared.js";
+import { Trace, TraceLine } from "../../molecules/trace/trace.js";
+import { MessageScroller as WebScroller } from "../message-scroller/message-scroller.js";
+import { createMessageScroller, MessageScrollerItem } from "../message-scroller/message-scroller.shared.js";
+import { supportsNativeDriver } from "../../style/motion.js";
+import { CHAT_CARET, CHAT_RISE } from "./chat.motion.js";
 import * as s from "./chat.styles.js";
 
 /** Application-owned file metadata. Picking, uploading, and opening files belong to the app. */
@@ -73,7 +81,17 @@ interface QuestionCallbacks {
 export interface ChatMessageData {
   id: string | number;
   role: "user" | "assistant" | "system";
+  /** The message's text. Pass "" on a row that carries only `body`. */
   content: string;
+  /**
+   * Content the app renders for this row: one kit part such as a `Trace`, a `CodeBlock` or an
+   * `Attachment`. It sits in the row's column directly under `content`, outside the bubble, and
+   * spans the column. A row may carry `body` alone. Order inside a turn is the order of rows, so
+   * text, a tool call, more text and the sources are four messages with the same `role`. Chat
+   * adds no role, label or state to it: the part names itself and shows its own status. On an
+   * `activity` row it sits in the expanded panel under the markdown.
+   */
+  body?: ReactNode;
   author?: string;
   provider?: string;
   /** Application-supplied provider mark; give the image/icon an accessible provider name. */
@@ -81,6 +99,7 @@ export interface ChatMessageData {
   attachments?: readonly ChatAttachmentData[];
   /** Application-owned choices beneath the message; omit once the choice is resolved. */
   actions?: readonly { id: string; label: string; primary?: boolean }[];
+  /** Content is still arriving. The Responding line stays busy and text replies outside terminal mode show a caret until a body is supplied. */
   streaming?: boolean;
   /** Optional structured question form beneath assistant content. */
   questions?: readonly ChatQuestionData[];
@@ -160,6 +179,16 @@ export interface ChatComposerProps {
   placeholder?: string;
   composerLabel?: string;
   sendLabel?: string;
+  /** Accessible name for the stop control. Defaults to "Stop response". */
+  stopLabel?: string;
+  /** A response is streaming. Sending is blocked while edits and file staging remain available. */
+  streaming?: boolean;
+  /** Cancel the current response. Replaces Send while pending or streaming. */
+  onStop?: () => void;
+  /** Compact controls beside the attach action, or under a terminal prompt. */
+  tools?: ReactNode;
+  /** Send on unmodified Enter with a fine pointer and hardware keyboard. Shift+Enter adds a line. */
+  sendsOnEnter?: boolean;
   /** Block only sending, keeping the draft, attachments, and message choices interactive. */
   sendDisabled?: boolean;
   /** Optional application input limit; enforced by the native text field. */
@@ -207,10 +236,14 @@ interface MessageAnatomy {
 }
 
 interface ChatParts extends MarkdownParts {
+  Attachment: ComponentType<AttachmentProps>;
+  AttachmentGroup: ComponentType<AttachmentGroupProps>;
   Button: ComponentType<ButtonProps>;
   Textarea: ComponentType<TextareaProps & RefAttributes<RNTextInput>>;
-  Spinner: ComponentType<SpinnerProps>;
-  Chip: ComponentType<ChipProps>;
+  Message: typeof WebMessage;
+  MessageScroller: typeof WebScroller;
+  AssistantScroller: typeof WebScroller;
+  TerminalScroller: typeof WebScroller;
   Radio: ComponentType<RadioProps>;
   RadioGroup: ComponentType<RadioGroupProps>;
   Checkbox: ComponentType<CheckboxProps>;
@@ -219,51 +252,59 @@ interface ChatParts extends MarkdownParts {
   Card: ComponentType<CardProps>;
 }
 
-export function createChat(skin: s.ChatSkin, { Button = WebButton, Textarea = WebTextarea, Spinner = WebSpinner, Chip = WebChip, Radio = WebRadio, RadioGroup = WebRadioGroup, Checkbox = WebCheckbox, FormSection = WebFormSection, Switch = WebSwitch, Card = WebCard, DataTable, Divider }: Partial<ChatParts> = {}) {
+function bodyNode(body: ReactNode) {
+  return typeof body === "string" || typeof body === "number" ? <Text>{body}</Text> : body;
+}
+
+const caretBlink = createLoopChannel({ period: CHAT_CARET.period });
+const caretTrack = { ...CHAT_CARET, channel: caretBlink };
+let blinkingCarets = 0;
+
+function Caret({ lineHeight }: { lineHeight: number }) {
+  const reduced = useReducedMotion();
+  const { tokens } = useTheme();
+  useEffect(() => {
+    if (reduced) return;
+    if (++blinkingCarets === 1) caretBlink.play();
+    return () => { if (--blinkingCarets === 0) caretBlink.stop(); };
+  }, [reduced]);
+  return <View testID="chat-caret" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={s.caretLine(lineHeight)}>
+    {reduced ? <View style={s.caret(tokens)} /> : <LoopView style={s.caret(tokens)} opacity={caretTrack} />}
+  </View>;
+}
+
+function RowEntrance({ enter, children }: { enter: boolean; children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const [progress] = useState(() => enter && !reduced ? new Animated.Value(0) : null);
+  useIsomorphicLayoutEffect(() => {
+    if (!progress) return;
+    if (reduced) { progress.setValue(1); return; }
+    const animation = Animated.timing(progress, { toValue: 1, duration: CHAT_RISE.duration, easing: Easing.bezier(...CHAT_RISE.curve), useNativeDriver: supportsNativeDriver });
+    animation.start();
+    return () => animation.stop();
+  }, [progress, reduced]);
+  if (!progress) return <View>{children}</View>;
+  return <Animated.View testID="chat-entering-row" style={reduced ? undefined : { opacity: progress, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [CHAT_RISE.travel, 0] }) }] }}>{children}</Animated.View>;
+}
+
+/** Both layout-specific scrollports share their geometry across platforms, with the platform button injected. */
+export function createChatScrollers(Button = WebButton) {
+  return {
+    AssistantScroller: createMessageScroller(s.assistantScrollerSkin, { Button }),
+    TerminalScroller: createMessageScroller(s.terminalScrollerSkin, { Button }),
+  };
+}
+
+export function createChat(skin: s.ChatSkin, parts: Partial<ChatParts> = {}) {
+  const Textarea = parts.Textarea ?? WebTextarea;
+  const { Attachment = WebAttachment, AttachmentGroup = WebAttachmentGroup, Button = WebButton, Message = WebMessage, MessageScroller = WebScroller, AssistantScroller = createMessageScroller(s.assistantScrollerSkin), TerminalScroller = createMessageScroller(s.terminalScrollerSkin), Radio = WebRadio, RadioGroup = WebRadioGroup, Checkbox = WebCheckbox, FormSection = WebFormSection, Switch = WebSwitch, Card = WebCard, DataTable, Divider } = parts;
   const Markdown = createMarkdown(markdownSkin, { Checkbox, DataTable, Divider }, false);
   // An `assistant` reply reads at that layout's body size (15 / 21), not the document's 14,
   // with list items on the line rhythm and paragraphs 12 apart.
   const AssistantMarkdown = createMarkdown({ ...markdownSkin, body: (tokens) => skin.assistantBody(tokens), spacing: s.REPLY_SPACING }, { Checkbox, DataTable, Divider }, false);
 
-  function Thinking({ label, icon, terminal }: { label: string; icon?: ReactNode; terminal?: boolean }) {
-    const { tokens } = useTheme();
-    const reduced = useReducedMotion();
-    const channel = useRef<ReturnType<typeof createLoopChannel> | null>(null);
-    channel.current ??= createLoopChannel({ period: 1200 });
-    const pulse = channel.current;
-    useEffect(() => {
-      if (reduced) { pulse.park(0.4); return; }
-      pulse.play();
-      return () => pulse.stop();
-    }, [pulse, reduced]);
-    return <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityState={{ busy: true }} aria-busy style={s.thinking}>
-      {icon ? <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{icon}</View> : null}
-      <View style={s.dots} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {[0, 1, 2].map((index) => <LoopView key={index} style={s.dot(tokens)} opacity={{ channel: pulse, inputRange: [0, 0.25, 0.5, 1], outputRange: [0.35, 1, 0.35, 0.35], offset: index / 6 }} />)}
-      </View>
-      <Text style={terminal ? s.terminalMuted(tokens) : s.thinkingLabel(tokens)}>{label}</Text>
-    </View>;
-  }
-
-  function Attachments({ attachments, onOpen, onRemove, disabled, compact }: { compact?: boolean; attachments?: readonly ChatAttachmentData[]; onOpen?: (attachment: ChatAttachmentData) => void; onRemove?: (id: string) => void; disabled?: boolean }) {
-    const { tokens } = useTheme();
-    if (!attachments?.length) return null;
-    return <View style={[s.attachments, compact ? s.messageAttachments : null]}>{attachments.map((attachment) => (
-      <View key={attachment.id} style={s.attachment}>
-        <Chip
-          icon={<Icon paperclip decorative size={14} />}
-          destructive={attachment.error}
-          onPress={onOpen && !attachment.uploading && !attachment.error ? () => onOpen(attachment) : undefined}
-          onRemove={onRemove ? () => onRemove(attachment.id) : undefined}
-          accessibilityLabel={onOpen ? `Open ${attachment.name}` : attachment.name}
-          disabled={disabled}
-        >{attachment.name}</Chip>
-        {attachment.uploading ? <Spinner small muted>Uploading {attachment.name}…</Spinner> : null}
-        {attachment.error ? <Text accessibilityLiveRegion="polite" style={skin.muted(tokens, true)}>Upload failed</Text> : null}
-        {attachment.notice ? <Text style={skin.muted(tokens, attachment.error)}>{attachment.notice}</Text> : null}
-      </View>
-    ))}</View>;
-  }
+  const ThreadBubble = createBubble(s.threadBubbleSkin);
+  const DeskBubble = createBubble({ ...s.threadBubbleSkin, box: skin.assistantMessage, body: skin.assistantBody, tint: tokens => tokens.muted });
 
   function Questions({ message, disabled, pending, terminal, assistant, onQuestionAnswerChange, onSubmitQuestionAnswers, onQuestionIndexChange }: ChatMessageProps) {
     const stack = assistant ? s.assistantQuestionStack : s.questionStack;
@@ -409,50 +450,47 @@ export function createChat(skin: s.ChatSkin, { Button = WebButton, Textarea = We
   }
 
   function ChatMessage(props: ChatMessageProps) {
-    return <MessageRow {...props} />;
+    return <MessageRow {...props} alone />;
   }
 
-  function ActivityRow({ message, terminal, assistant, testID, nested }: Pick<ChatMessageProps, "message" | "terminal" | "assistant" | "testID"> & { nested?: boolean }) {
+  type RowProps = ChatMessageProps & { anatomy?: MessageAnatomy; alone?: boolean };
+
+  function ActivityLine({ message, assistant, terminal, alone, testID }: RowProps) {
     const { tokens } = useTheme();
-    const Details = assistant ? AssistantMarkdown : Markdown;
     const [open, setOpen] = useState(false);
     const summary = [message.author ?? "Activity", message.notice].filter(Boolean).join(" · ");
-    const ink = tokens["subtle-foreground"] ?? tokens["muted-foreground"];
-    return (
-      <View {...(nested ? null : LIST_ITEM)} testID={testID} style={nested ? s.activityNested : assistant ? s.assistantActivity : s.activity}>
-        <Button plainLink start accessibilityLabel={`${summary}, ${open ? "hide" : "show"} details`} {...({ "aria-expanded": open } as object)} disabled={!message.content}
-          iconRight={message.content ? <Icon {...(open ? { chevronDown: true } : { chevronRight: true })} color={ink} size={12} /> : undefined} onPress={() => setOpen((value) => !value)}>
-          <Text style={terminal ? s.terminalMuted(tokens) : assistant ? s.assistantActivityLabel(tokens) : s.activityLabel(tokens)}>{summary}</Text>
+    const label = `${summary}, ${open ? "hide" : "show"} details`;
+    const Details = assistant && !terminal ? AssistantMarkdown : Markdown;
+    const details = message.content || chatHasBody(message) ? <>
+      {!!message.content && <Details compact terminal={terminal}>{message.content}</Details>}
+      {bodyNode(message.body)}
+    </> : undefined;
+    return <View {...(alone && LIST_ITEM)} style={assistant && !terminal ? s.assistantActivity : undefined} testID={testID}>
+      {terminal ? <View style={s.activity}>
+        <Button plainLink start accessibilityLabel={label} {...({ "aria-expanded": open } as object)} disabled={!details}
+          iconRight={details && <Icon {...(open ? { chevronDown: true } : { chevronRight: true })} color={tokens["subtle-foreground"]} size={12} />} onPress={() => setOpen(!open)}>
+          <Text style={s.terminalMuted(tokens)}>{summary}</Text>
         </Button>
-        {open && message.content ? <View style={s.activityBody(tokens)}><Details compact terminal={terminal}>{message.content}</Details></View> : null}
-      </View>
-    );
+        {open && details && <View style={s.activityBody(tokens)}>{details}</View>}
+      </View> : <TraceLine title={summary} accessibilityLabel={details ? label : undefined} open={open} onOpenChange={setOpen}>{details}</TraceLine>}
+    </View>;
   }
 
-  /** Several activity lines folded into one: their summaries on one line, each line's own
-   * row (and details) behind it. */
-  function ActivityGroup({ items, assistant }: { items: readonly ChatMessageData[]; assistant?: boolean }) {
-    const { tokens } = useTheme();
+  function ActivityRun({ items, assistant }: { items: readonly ChatMessageData[]; assistant: boolean }) {
     const [open, setOpen] = useState(false);
-    const summary = items.map((item) => item.author ?? "Activity").join(", ");
-    const ink = tokens["subtle-foreground"] ?? tokens["muted-foreground"];
-    return (
-      <View {...LIST_ITEM} style={assistant ? s.assistantActivity : s.activity}>
-        <Button plainLink start accessibilityLabel={`${items.length} steps: ${summary}, ${open ? "hide" : "show"} details`} {...({ "aria-expanded": open } as object)}
-          iconRight={<Icon {...(open ? { chevronDown: true } : { chevronRight: true })} color={ink} size={12} />} onPress={() => setOpen((value) => !value)}>
-          <Text numberOfLines={1} style={assistant ? s.assistantActivityLabel(tokens) : s.activityLabel(tokens)}>{summary}</Text>
-        </Button>
-        {open ? <View style={[s.activityBody(tokens), s.activityGroupBody]}>{items.map((item) => <ActivityRow key={item.id} message={item} assistant={assistant} nested />)}</View> : null}
-      </View>
-    );
+    const summary = items.map(item => item.author ?? "Activity").join(", ");
+    return <View style={assistant ? s.assistantActivity : undefined}>
+      <TraceLine title={summary} open={open} onOpenChange={setOpen} accessibilityLabel={`${items.length} steps: ${summary}, ${open ? "hide" : "show"} details`}>
+        <Trace>{items.map(message => <ActivityLine key={message.id} message={message} assistant={assistant} />)}</Trace>
+      </TraceLine>
+    </View>;
   }
 
-  function MessageRow({ message, plain, terminal, assistant, onOpenAttachment, onAction, testID, anatomy, ...questionProps }: ChatMessageProps & { anatomy?: MessageAnatomy }) {
-    if (message.activity) return <ActivityRow message={message} terminal={terminal} assistant={assistant} testID={testID} />;
-    return <SpokenRow message={message} plain={plain} terminal={terminal} assistant={assistant} onOpenAttachment={onOpenAttachment} onAction={onAction} testID={testID} anatomy={anatomy} {...questionProps} />;
+  function MessageRow(props: RowProps) {
+    return props.message.activity ? <ActivityLine {...props} /> : <SpokenRow {...props} />;
   }
 
-  function SpokenRow({ message, plain, terminal, assistant, onOpenAttachment, onAction, testID, anatomy, ...questionProps }: ChatMessageProps & { anatomy?: MessageAnatomy }) {
+  function SpokenRow({ message, plain, terminal, assistant, onOpenAttachment, onAction, testID, anatomy, alone, ...questionProps }: RowProps) {
     const { tokens } = useTheme();
     const fill = useFillStyle("ChatMessage");
     const actionsDisabled = !!(questionProps.disabled || questionProps.pending || message.streaming || !onAction);
@@ -462,40 +500,47 @@ export function createChat(skin: s.ChatSkin, { Button = WebButton, Textarea = We
     const body = terminal ? s.terminalBody(tokens) : desk ? skin.assistantBody(tokens) : skin.body(tokens);
     const Reply = desk ? AssistantMarkdown : Markdown;
     const content = user || plain ? <Text selectable style={body}>{message.content}</Text> : <Reply compact terminal={terminal}>{message.content}</Reply>;
-    const bubble = user && !terminal
-      ? <GlassSurface layer="content" tint={desk ? tokens.muted : tokens["primary-soft"]} style={desk ? skin.assistantMessage(tokens) : skin.message(tokens, true)}>{content}</GlassSurface>
-      : content;
-    // As the hand-off's message renderer does (`!me&&(m.author||m.provider)`), a reply carries
-    // an author line only when the app names its author or provider (several AIs in one
-    // conversation), and the person's own turns carry none. `assistant` labels any named
-    // turn, the person's own included, as the desktop window does; the terminal always
-    // labels turns.
+    const Bubble = desk ? DeskBubble : ThreadBubble;
     const named = !!message.author || !!message.provider || message.providerIcon != null;
-    const identified = terminal || (named && (desk || !user));
-    return (
-      <View {...LIST_ITEM} testID={testID} style={[fill, s.messageRow, terminal ? null : user ? (desk ? s.assistantUserRow : s.userRow) : (desk ? s.assistantAssistantRow : s.assistantRow)]}>
-        <View style={[s.messageContent, terminal ? s.terminalMessage : user ? s.userContent : null, message.questions?.length ? s.questionContent : null]}>
-          {identified ? <View style={s.identity}>
-            {message.providerIcon != null && !terminal ? <AnatomyPart part={anatomy?.avatar}>{message.providerIcon}</AnatomyPart> : null}
-            <Text style={terminal ? s.terminalLabel(tokens) : skin.label(tokens)}>{terminal ? `${user ? "❯" : message.role === "system" ? "·" : "●"} ${author}` : author}</Text>
-            {message.provider ? <Text style={terminal ? s.terminalMuted(tokens) : skin.muted(tokens)}>{message.provider}</Text> : null}
-          </View> : null}
-          {message.content ? <AnatomyPart part={anatomy?.body}>{bubble}</AnatomyPart> : null}
-          {message.role === "assistant" && message.questions?.length ? <Questions key={message.id} message={message} terminal={terminal} assistant={desk} {...questionProps} /> : null}
-          {!terminal && !desk && message.notice ? <GlassSurface static layer="content" tint={tokens["warning-soft"]} style={s.notice(tokens)}><Icon circleAlert decorative size={14} color={tokens.warning} /><Text style={s.noticeText(tokens)}>{message.notice}</Text></GlassSurface> : null}
-          {!terminal && !desk ? <Attachments attachments={message.attachments} onOpen={onOpenAttachment} compact /> : null}
-          {message.actions?.length ? <View style={!terminal && !desk ? s.messageActions : s.questionButtons}>
-            {message.actions.map((action) => <Button key={action.id} small primary={action.primary} outline={(terminal || desk) && !action.primary} secondary={!terminal && !desk && !action.primary} disabled={actionsDisabled} onPress={() => {
-              if (!actionsDisabled) onAction?.(message.id, action.id);
-            }}>{action.label}</Button>)}
-          </View> : null}
-          {terminal || desk ? <Attachments attachments={message.attachments} onOpen={onOpenAttachment} /> : null}
-          {message.streaming ? <Thinking label="Responding…" terminal={terminal} /> : null}
-          {message.error ? <Text accessibilityLiveRegion="polite" style={terminal ? s.terminalMuted(tokens, true) : skin.muted(tokens, true)}>Reply failed</Text> : null}
-          {(terminal || desk) && message.notice ? <Text style={terminal ? s.terminalMuted(tokens, message.error) : skin.muted(tokens, message.error)}>{message.notice}</Text> : null}
-        </View>
-      </View>
-    );
+    const hasBody = chatHasBody(message);
+    const identified = terminal ? named || !!message.content || !hasBody : named && (desk || !user);
+    const files = message.attachments?.length ? <ChatAttachmentAppearance.Provider value><AttachmentGroup tiny wraps end={user}>
+      {message.attachments.map(attachment => {
+        const { id, ...file } = attachment;
+        return <Attachment key={id} {...file} onPress={onOpenAttachment && !file.error && !file.uploading ? () => onOpenAttachment(attachment) : undefined} />;
+      })}
+    </AttachmentGroup></ChatAttachmentAppearance.Provider> : null;
+    // The v4 identity line shares the content width, including long provider names and notices.
+    const column = <View style={[s.messageContent, terminal ? s.terminalMessage : user ? [s.userContent, s.stretchContent] : s.hugContent,
+      (hasBody || message.questions?.length) ? s.stretchContent : null]}>
+      {identified && <View style={s.identity}>
+        {!terminal && message.providerIcon != null && <AnatomyPart part={anatomy?.avatar}>{message.providerIcon}</AnatomyPart>}
+        <Text style={terminal ? s.terminalLabel(tokens) : skin.label(tokens)}>{terminal ? `${user ? "❯" : message.role === "system" ? "·" : "●"} ${author}` : author}</Text>
+        {message.provider ? <Text style={terminal ? s.terminalMuted(tokens) : skin.muted(tokens)}>{message.provider}</Text> : null}
+      </View>}
+      {message.content ? <AnatomyPart part={anatomy?.body}><View>
+        {user && !terminal ? <Bubble secondary={desk}>{message.content}</Bubble> : content}
+        {message.streaming && !terminal && !hasBody ? <Caret lineHeight={desk ? 21 : 21.7} /> : null}
+      </View></AnatomyPart> : null}
+      {hasBody && bodyNode(message.body)}
+      {message.role === "assistant" && message.questions?.length ? <Questions key={message.id} message={message} terminal={terminal} assistant={desk} {...questionProps} /> : null}
+      {!terminal && !desk && message.notice ? <GlassSurface static layer="content" tint={tokens["warning-soft"]} style={s.notice(tokens)}><Icon circleAlert decorative size={14} color={tokens.warning} /><Text style={s.noticeText(tokens)}>{message.notice}</Text></GlassSurface> : null}
+      {!terminal && !desk ? files : null}
+      {message.actions?.length ? <View style={!terminal && !desk ? s.messageActions : s.questionButtons}>
+        {message.actions.map((action) => <Button key={action.id} small primary={action.primary} outline={(terminal || desk) && !action.primary} secondary={!terminal && !desk && !action.primary} disabled={actionsDisabled} onPress={() => {
+          if (!actionsDisabled) onAction?.(message.id, action.id);
+        }}>{action.label}</Button>)}
+      </View> : null}
+      {terminal || desk ? files : null}
+      {message.streaming ? <TypingLine skin={s.chatTypingSkin} label="Responding…" labelStyle={terminal ? s.terminalMuted(tokens) : undefined} /> : null}
+      {message.error ? <Text accessibilityLiveRegion="polite" style={terminal ? s.terminalMuted(tokens, true) : skin.muted(tokens, true)}>Reply failed</Text> : null}
+      {(terminal || desk) && message.notice ? <Text style={terminal ? s.terminalMuted(tokens, message.error) : skin.muted(tokens, message.error)}>{message.notice}</Text> : null}
+    </View>;
+    return <View {...(alone && LIST_ITEM)} testID={testID} style={[fill, s.messageRow, terminal ? null : user ? (desk ? s.assistantUserRow : s.userRow) : (desk ? s.assistantAssistantRow : s.assistantRow)]}>
+      {terminal ? column : <Message compact end={user}>
+        {column}
+      </Message>}
+    </View>;
   }
 
   // A standalone thread or composer is framed like the conversation; inside Chat the frame is
@@ -507,13 +552,6 @@ export function createChat(skin: s.ChatSkin, { Button = WebButton, Textarea = We
   function Thread({ messages, pending, pendingLabel = "Assistant is thinking…", pendingIcon, label = "Conversation", emptyState, plain, terminal, flush, assistant, onOpenAttachment, testID, style, disabled, onAction, onQuestionAnswerChange, onSubmitQuestionAnswers, onQuestionIndexChange, framed }: ChatThreadProps & { framed: boolean }) {
     const { tokens } = useTheme();
     const fill = useFillStyle("ChatThread");
-    const scroll = useRef<RNScrollView>(null);
-    const tail = useChatTailFollow(scroll);
-    const { requestFollow } = tail;
-    useEffect(() => { requestFollow(); }, [messages, pending, pendingLabel, pendingIcon, requestFollow]);
-    const scrollFocus = useScrollFocus("vertical");
-    const frame = useFocusFrame();
-    const { ref: frameRef, ...frameTarget } = frame.target;
     const streaming = messages.some((message) => message.streaming);
     const desk = !!assistant && !terminal;
     const width = useContainerWidth();
@@ -522,52 +560,32 @@ export function createChat(skin: s.ChatSkin, { Button = WebButton, Textarea = We
     const parts = useContext(ChatAnatomyContext);
     // A part drawn by many messages goes to the first one that draws it.
     const firstUser = parts ? messages.findIndex((message) => message.role === "user" && message.content) : -1;
-    const firstAssistant = parts ? messages.findIndex((message) => message.role !== "user" && message.content) : -1;
+    const firstAssistant = parts ? messages.findIndex((message) => message.role !== "user" && !message.activity && message.content) : -1;
     const firstAvatar = parts ? messages.findIndex((message) => message.providerIcon != null) : -1;
     const anatomyOf = (message: ChatMessageData, index: number): MessageAnatomy | undefined =>
       parts ? { body: index === (message.role === "user" ? firstUser : firstAssistant) ? (message.role === "user" ? parts.user : parts.assistant) : undefined, avatar: index === firstAvatar ? parts.avatar : undefined } : undefined;
+    const Scroller = terminal ? TerminalScroller : desk ? AssistantScroller : MessageScroller;
+    const gutter = desk ? (narrow ? s.assistantNarrowContentGutter : s.assistantRowGutter) : undefined;
+    const rows = chatThreadRows(messages, terminal);
+    const keys = rows.map(row => row.message.id);
+    const previous = useRef<typeof keys | null>(null);
+    const entering = chatEnteringRows(previous.current, keys);
+    useIsomorphicLayoutEffect(() => { previous.current = keys; });
     return (
-      <Frame layer="content" style={[fill, s.thread, framed && !terminal ? s.frame(tokens) : null, framed && flush ? s.flush : null, style]} testID={testID}>
-        <ScrollView
-          {...frameTarget}
-          ref={(node) => { scroll.current = node; frameRef(node); }}
-          style={[s.thread, FOCUS_RESET]}
-          contentContainerStyle={terminal ? s.terminalContent : desk ? [s.assistantContent, narrow ? s.assistantNarrowContentGutter : null] : s.content}
-          keyboardShouldPersistTaps="handled"
-          nestedScrollEnabled
-          accessibilityLabel={label}
-          {...({ "aria-label": label } as ViewProps)}
-          tabIndex={scrollFocus.tabIndex}
-          onLayout={(event) => {
-            scrollFocus.onLayout(event);
-            width.onLayout(event);
-            tail.onLayout(event.nativeEvent.layout.height);
-          }}
-          onContentSizeChange={(width, height) => {
-            scrollFocus.onContentSizeChange(width, height);
-            tail.onContentSizeChange(height);
-          }}
-          onScroll={({ nativeEvent }) => {
-            tail.onScroll(nativeEvent.contentOffset.y, nativeEvent.layoutMeasurement.height, nativeEvent.contentSize.height);
-          }}
-          scrollEventThrottle={32}
-        >
-          {!messages.length && !pending ? <View style={s.empty}>{emptyState}</View> : null}
-          <View {...listProps({ label })} style={terminal ? s.terminalBlocks : desk ? s.assistantBlocks : s.blocks}>
-            {chatThreadRows(messages, terminal).map(({ message, index, items }) => {
-              // Consecutive activity folds into one line, as a desktop assistant folds its tool use;
-              // the run is drawn once, at its first message.
-              const row = items ? <ActivityGroup key={message.id} items={items} assistant={desk} />
-                : <MessageRow key={message.id} anatomy={anatomyOf(message, index)} message={message} plain={plain} terminal={terminal} assistant={desk} onOpenAttachment={onOpenAttachment} onAction={onAction} disabled={disabled} pending={pending || streaming} onQuestionAnswerChange={onQuestionAnswerChange} onSubmitQuestionAnswers={onSubmitQuestionAnswers} onQuestionIndexChange={onQuestionIndexChange} />;
-              if (!desk || index === 0) return row;
-              // A turn that changes speaker opens wider than the next block of the same turn.
-              const turn = (message.role === "user") !== (messages[index - 1].role === "user");
-              return <View key={message.id} style={{ marginTop: turn ? s.TURN_GAP : s.BLOCK_GAP }}>{row}</View>;
-            })}
-          </View>
-          {pending && !streaming ? <View style={[s.pending, desk && messages.length ? { marginTop: s.TURN_GAP } : null]}><Thinking label={pendingLabel} icon={pendingIcon} terminal={terminal} /></View> : null}
-        </ScrollView>
-        {frame.innerRing()}
+      <Frame layer="content" onLayout={width.onLayout} style={[fill, s.thread, framed && !terminal ? s.frame(tokens) : null, framed && flush ? s.flush : null, style]} testID={testID}>
+        <Scroller follows list label={label} streaming={streaming}>
+          {!messages.length && !pending ? <View style={[s.empty, gutter]}>{emptyState}</View> : null}
+          {rows.map(({ message, index, items }) => {
+            const turn = index > 0 && (message.role === "user") !== (messages[index - 1].role === "user");
+            return <MessageScrollerItem key={message.id} id={String(message.id)} style={{ ...gutter, ...(desk && index > 0 && { marginTop: turn ? s.TURN_GAP : s.BLOCK_GAP }) }}>
+              <RowEntrance enter={entering.has(message.id)}>
+                {items ? <ActivityRun items={items} assistant={desk} />
+                  : <MessageRow anatomy={anatomyOf(message, index)} message={message} plain={plain} terminal={terminal} assistant={desk} onOpenAttachment={onOpenAttachment} onAction={onAction} disabled={disabled} pending={pending || streaming} onQuestionAnswerChange={onQuestionAnswerChange} onSubmitQuestionAnswers={onSubmitQuestionAnswers} onQuestionIndexChange={onQuestionIndexChange} />}
+              </RowEntrance>
+            </MessageScrollerItem>;
+          })}
+          {pending && !streaming ? <View style={[s.pending, gutter, desk && messages.length ? { marginTop: s.TURN_GAP } : null]}><TypingLine skin={s.chatTypingSkin} label={pendingLabel} icon={pendingIcon} labelStyle={terminal ? s.terminalMuted(tokens) : undefined} /></View> : null}
+        </Scroller>
       </Frame>
     );
   }
@@ -576,7 +594,7 @@ export function createChat(skin: s.ChatSkin, { Button = WebButton, Textarea = We
     return <Composer {...props} framed />;
   }
 
-  function Composer({ value, onChangeText, onSend, terminal, autoFocus, placeholder = "Message the assistant…", composerLabel = "Message", sendLabel = "Send message", maxLength, disabled, sendDisabled, pending, onAttach, attachments, onRemoveAttachment, attaching, footer, meta, assistant, testID, framed, flush }: ChatComposerProps & { framed: boolean; flush?: boolean }) {
+  function Composer({ value, onChangeText, onSend, terminal, autoFocus, placeholder = "Message the assistant…", composerLabel = "Message", sendLabel = "Send message", stopLabel = "Stop response", streaming, onStop, sendsOnEnter, tools, maxLength, disabled, sendDisabled, pending, onAttach, attachments, onRemoveAttachment, attaching, footer, meta, assistant, testID, framed, flush }: ChatComposerProps & { framed: boolean; flush?: boolean }) {
     const { tokens } = useTheme();
     const editor = useRef<RNTextInput>(null);
     const [focusedState, setFocused] = useState(false);
@@ -584,7 +602,13 @@ export function createChat(skin: s.ChatSkin, { Button = WebButton, Textarea = We
     const focused = usePinnedFocus(!disabled) || focusedState;
     const fill = useFillStyle("ChatComposer");
     const filesPending = attaching || attachments?.some((attachment) => attachment.uploading || attachment.error);
-    const canSend = !disabled && !sendDisabled && !pending && !filesPending && (value.trim().length > 0 || !!attachments?.length);
+    const { stops, canSend } = chatComposerControl({ disabled, sendDisabled, pending, streaming, stoppable: !!onStop, filesPending, hasDraft: !!(value.trim() || attachments?.length) });
+    const controlDisabled = !stops && !canSend;
+    const controlFocused = useRef(false);
+    const coarse = usePointerCoarse();
+    useIsomorphicLayoutEffect(() => {
+      if (controlFocused.current && controlDisabled && !disabled) editor.current?.focus();
+    }, [controlDisabled, disabled]);
     const part = useContext(ChatAnatomyContext)?.composer;
     const desk = !!assistant && !terminal;
     const width = useContainerWidth();
@@ -595,27 +619,51 @@ export function createChat(skin: s.ChatSkin, { Button = WebButton, Textarea = We
       if (terminal) editor.current?.focus();
     };
     const onKeyPress: TextareaProps["onKeyPress"] = (event) => {
-      if (!terminal || !chatSubmitsOnEnter(event)) return;
+      if (!(terminal || (sendsOnEnter && !coarse)) || !chatSubmitsOnEnter(event)) return;
       // RNW keyboard events are cancelable; soft-keyboard native events keep newline.
       event.preventDefault();
       send();
     };
     const Surface = terminal ? View : GlassSurface;
+    const staged = attachments?.length ? (
+      <ChatAttachmentAppearance.Provider value>
+        <AttachmentGroup tiny wraps label="Attached files">
+          {attachments.map(({ id, ...file }) => (
+            <Attachment key={id} {...file} onRemove={onRemoveAttachment ? () => onRemoveAttachment(id) : undefined} disabled={disabled || pending} />
+          ))}
+        </AttachmentGroup>
+      </ChatAttachmentAppearance.Provider>
+    ) : null;
+    const attach = onAttach ? <Button ghost mediumIcon circle={!terminal} disabled={disabled || pending || attaching || attachments?.some((attachment) => attachment.uploading)} accessibilityLabel="Attach files" iconLeft={<Icon {...(desk ? { plus: true } : { paperclip: true })} color={tokens["subtle-foreground"] ?? tokens["muted-foreground"]} size={16} />} onPress={onAttach} /> : null;
+    const action = {
+      disabled: controlDisabled,
+      accessibilityLabel: stops ? stopLabel : sendLabel,
+      onPress: stops ? onStop : send,
+      onFocus: () => { controlFocused.current = true; },
+      onBlur: () => { controlFocused.current = false; },
+    };
+    const quiet = desk && controlDisabled;
+    const iconColor = controlDisabled ? (quiet ? tokens["muted-foreground"] : tokens["subtle-foreground"] ?? tokens["muted-foreground"]) : tokens["action-foreground"] ?? tokens["primary-foreground"];
+    const control = terminal
+      ? <Button ghost small {...action}><Text style={s.terminalFace}>{stops ? "Stop" : "Send"}</Text></Button>
+      : <Button primary={!quiet} ghost={quiet} composerSend={!desk} mediumIcon circle {...action} iconLeft={<Icon {...(stops ? { square: true } : { arrowUp: true })} color={iconColor} size={stops ? 13 : 15} />} />;
+    const actionsBelow = tools != null && !terminal;
+    const toolsLine = tools != null ? <LayoutAxisProvider value={ROW_AXIS}><View style={terminal ? s.terminalTools : s.composerTools(desk ? 4 : 8)}>{tools}</View></LayoutAxisProvider> : null;
     const body = (
       <View ref={part?.ref} onLayout={(event) => { part?.onLayout?.(); width.onLayout(event); }} style={[framed && !terminal ? null : fill, terminal ? s.terminalComposer(tokens, focused) : desk ? [s.assistantComposer, narrow ? s.assistantNarrowGutter : null] : s.composer(tokens)]} testID={framed && !terminal ? undefined : testID}>
+        {!desk && !terminal ? staged : null}
         <Surface static layer="control" stateBorder={focused} style={terminal ? s.terminalComposerSurface(tokens, focused) : desk ? s.assistantComposerSurface(tokens, focused) : s.composerSurface(tokens, focused)}>
-          {attachments?.length ? <View style={s.composerAttachments}><Attachments attachments={attachments} onRemove={onRemoveAttachment} disabled={disabled || pending} compact={!terminal && !desk} /></View> : null}
+          {desk || terminal ? staged : null}
           <View style={terminal ? s.terminalComposerRow : desk ? s.assistantComposerRow : s.composerRow}>
             {terminal ? <Text aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={s.terminalPrompt(tokens, disabled)}>❯</Text> : null}
-            {onAttach ? <Button ghost mediumIcon circle={!terminal} disabled={disabled || pending || attaching || attachments?.some((attachment) => attachment.uploading)} accessibilityLabel="Attach files" iconLeft={<Icon {...(desk ? { plus: true } : { paperclip: true })} color={tokens["subtle-foreground"] ?? tokens["muted-foreground"]} size={16} />} onPress={onAttach} /> : null}
+            {!actionsBelow ? attach : null}
             <View style={s.editor}>
-              <Textarea ref={editor} autoFocus={autoFocus} terminal={terminal} onKeyPress={onKeyPress} value={value} onChangeText={onChangeText} placeholder={placeholder} accessibilityLabel={composerLabel} rows={1} {...(terminal ? { dense: true } : { composer: true, small: !desk })} embedded maxLength={maxLength} disabled={disabled} style={s.editorHeight} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} />
+              <Textarea ref={editor} autoFocus={autoFocus} terminal={terminal} onKeyPress={onKeyPress} value={value} onChangeText={onChangeText} placeholder={placeholder} accessibilityLabel={composerLabel} rows={1} maxRows={s.EDITOR_MAX_ROWS} {...(terminal ? { dense: true } : { composer: true, small: !desk })} embedded maxLength={maxLength} disabled={disabled} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} />
             </View>
-            {terminal ? <Button ghost small disabled={!canSend} accessibilityLabel={sendLabel} onPress={send}><Text style={s.terminalFace}>Send</Text></Button>
-              // `assistant`: quiet at rest like the reference's end controls; the call to action once there is a draft to send.
-              : desk && !canSend ? <Button ghost mediumIcon circle disabled accessibilityLabel={sendLabel} iconLeft={<Icon arrowUp color={tokens["muted-foreground"]} size={15} />} onPress={send} />
-                : <Button primary composerSend={!desk} mediumIcon circle disabled={!canSend} accessibilityLabel={sendLabel} iconLeft={<Icon arrowUp color={canSend ? tokens["action-foreground"] ?? tokens["primary-foreground"] : tokens["subtle-foreground"] ?? tokens["muted-foreground"]} size={15} />} onPress={send} />}
+            {!actionsBelow ? control : null}
           </View>
+          {actionsBelow ? <View style={desk ? s.assistantComposerRow : s.composerRow}>{attach}{toolsLine}{control}</View> : null}
+          {terminal ? toolsLine : null}
         </Surface>
         {meta && desk ? <Text style={s.meta(tokens)}>{meta}</Text> : null}
         {footer ? <View style={[s.footer, terminal ? s.terminalFooter : null]}>{footer}</View> : null}
@@ -640,7 +688,7 @@ export function createChat(skin: s.ChatSkin, { Button = WebButton, Textarea = We
     return <AnatomyScope><ChatAnatomyContext.Provider value={anatomy}><AnatomyPart part={threadPart}>
       <ChatFrame layer="content" style={[fill, s.root, props.terminal ? null : s.frame(tokens), props.flush && !props.terminal ? s.flush : null, props.style]} testID={props.testID}>
         <Thread {...props} framed={false} style={undefined} testID={props.testID ? `${props.testID}-thread` : undefined} />
-        <Composer {...props} framed={false} testID={props.testID ? `${props.testID}-composer` : undefined} />
+        <Composer {...props} streaming={props.streaming ?? (!!props.onStop && props.messages.some((message) => message.streaming))} framed={false} testID={props.testID ? `${props.testID}-composer` : undefined} />
       </ChatFrame>
     </AnatomyPart></ChatAnatomyContext.Provider></AnatomyScope>;
   }

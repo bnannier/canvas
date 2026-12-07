@@ -274,7 +274,14 @@ describe("the Foundations tier (tools/audit/foundations.ts)", () => {
     // its display faces, and AppFrame through its overlay hosts. GeoMap left the list when its zoom control
     // became a stacked column of its own (it renders no Row, whose `stacks` reads the override).
     // FlowEditor reaches the override through the Select it composes in its toolbar.
-    expect(override.captureThrough.components).toHaveLength(33);
+    expect(override.captureThrough.components).toHaveLength(45);
+    for (const slug of ["voice-selector", "mic-selector"]) expect(consumer("BreakpointOverride", slug)?.through).toEqual(["command", "popover"]);
+    expect(consumer("BreakpointOverride", "artifact")?.through).toEqual(["tooltip"]);
+    expect(consumer("BreakpointOverride", "sandbox-run")?.through).toEqual(["tabs"]);
+    for (const slug of ["inline-citation", "context-meter"]) expect(consumer("BreakpointOverride", slug)?.through).toEqual(["popover"]);
+    for (const slug of ["model-selector", "open-in-chat"]) expect(consumer("BreakpointOverride", slug)?.through).toEqual(["dropdown"]);
+    expect(consumer("BreakpointOverride", "sandbox")?.through).toEqual(["`useContainerBreakpoint` (src/style/container.ts)"]);
+    expect(consumer("BreakpointOverride", "subagent")?.through).toEqual(["row-column"]);
     expect(consumer("BreakpointOverride", "flow-editor")?.tier).toBe("component");
     expect(consumer("BreakpointOverride", "chat")?.tier).toBe("shared");
     expect(consumer("BreakpointOverride", "chat")?.through).toEqual(["`useContainerWidth` (src/style/container.ts)"]);
@@ -288,7 +295,9 @@ describe("the Foundations tier (tools/audit/foundations.ts)", () => {
     // Wizard portals through the Dialog it composes; AppFrame and Page host overlays; Tooltip's
     // bubble floats through AnchoredOverlay; FlowEditor's toolbar Select opens its list through
     // the overlay host.
-    expect(facts("OverlayProvider").consumers).toHaveLength(23);
+    expect(facts("OverlayProvider").consumers).toHaveLength(32);
+    expect(consumer("OverlayProvider", "sandbox")?.through).toEqual(["web-preview"]);
+    for (const slug of ["voice-selector", "mic-selector"]) expect(consumer("OverlayProvider", slug)?.through).toEqual(["command", "popover"]);
     expect(consumer("OverlayProvider", "flow-editor")?.tier).toBe("component");
     expect(consumer("OverlayProvider", "tooltip")).toBeDefined();
     expect(consumer("OverlayProvider", "wizard")?.tier).toBe("component");

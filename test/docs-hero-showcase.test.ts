@@ -14,6 +14,7 @@ it("covers the included component checklist and excludes Layout and Foundations"
   const controls = literals(source("hero-showcase-panels").match(/export const HERO_SURROUNDING_KINDS = \{([\s\S]*?)\} as const/)?.[1] ?? "").map(kind => aliases[kind] ?? kind);
   const covered = new Set([
     ...list("hero-showcase-charts", "HERO_CHART_KINDS"),
+    ...list("hero-showcase-ai", "HERO_AI_KINDS"),
     ...list("hero-showcase-data", "HERO_DATA_KINDS"),
     ...list("hero-showcase-overlays", "HERO_OVERLAY_KINDS"),
     ...list("hero-showcase-forms-navigation", "HERO_FORM_NAV_CENTER"),

@@ -3,7 +3,7 @@
 Package: @nannier/canvas
 Version: 4.9.0
 Status: source-snapshot (not proof of an npm release)
-Source SHA-256: 35f25b7683e35547fe24ff2c7541500550d72c13c76950cfc9c2f1e3e53ee906
+Source SHA-256: 510dbbf312911bebccf1b0c3797fe2ebf5192e1111bd806d77dbf2a63ab93d7d
 
 Source: `src/atoms/dropdown/dropdown.md`
 Human reference: https://canvas.nannier.com/components/dropdown
@@ -214,6 +214,36 @@ item draws a trailing chevron, the hint that its `onSelect` opens another menu.
 />
 ```
 
+### Item marks
+
+Supply a decorative provider mark for each row. Canvas ships no logos. The selected row keeps its mark beside the check.
+
+```tsx
+<Stateful initial="north">
+  {(project, setProject) => (
+    <Dropdown
+      trigger="Project"
+      items={[
+        { value: "north", label: "Northwind", mark: <Avatar tiny initials="N" />, selected: project === "north" },
+        { value: "west", label: "Westward", mark: <Avatar tiny initials="W" />, selected: project === "west" },
+      ]}
+      onSelect={item => setProject(item.value ?? project)}
+    />
+  )}
+</Stateful>
+```
+
+### External links
+
+An external row opens its address outside the app and includes “opens in the browser” in its accessible name.
+
+```tsx
+<Dropdown trigger="Documentation" items={[
+  { label: "React guides", href: "https://react.dev/learn", external: true },
+  { label: "Expo guides", href: "https://docs.expo.dev", external: true },
+]} />
+```
+
 ## Do & Don't
 
 ### Trigger
@@ -379,7 +409,7 @@ item draws a trailing chevron, the hint that its `onSelect` opens another menu.
 | note | ReactNode | no |  | Muted footnote separated from menu commands by a hairline. |
 | trigger | string \| undefined | no |  | Label for the default outline trigger button. Omit when supplying a custom trigger via `children`. |
 | children | ReactNode | no |  | A custom trigger rendered in place of the default outline button, e.g. an avatar account chip. It is wrapped in a Pressable that toggles the menu; the menu itself still comes from `items`. |
-| triggerLabel | string \| undefined | no |  | The accessible name for a CUSTOM trigger (`children`). Without it the button is named from its own contents, which runs the trigger's text together into one unpunctuated string ("Rachel Chenrachel@example.com") and repeats any label a nested control already carries. Ignored by the default `trigger` button, which is named by its own text. |
+| triggerLabel | string \| undefined | no |  | Accessible name of a custom trigger. On a default trigger it applies when it contains the visible button text (case-insensitively). |
 | label | string \| undefined | no |  | Optional muted section heading rendered above the rows (e.g. "Actions"). |
 | title | string \| undefined | no |  | Identity header title, rendered in the popover foreground ABOVE everything else in the menu (an account name over its email, say). Pair it with `description`; passing neither omits the header block entirely. |
 | description | string \| undefined | no |  | Identity header second line, muted, under `title`. |

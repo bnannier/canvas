@@ -1,5 +1,5 @@
 import { useMaterialTheme } from "../../style/glass-surface/use-material-theme.js";
-import { forwardRef, type ReactNode } from "react";
+import { createContext, forwardRef, useContext, type ReactNode } from "react";
 import {
   Linking,
   type GestureResponderEvent,
@@ -129,6 +129,8 @@ export interface ButtonProps extends MeasureProps {
   small?: boolean;
   large?: boolean;
   icon?: boolean;
+  /** Extra-small utility icon box (24px) for message footer actions. */
+  tinyIcon?: boolean;
   /** Compact utility icon box (28px). */
   compactIcon?: boolean;
   /** Medium utility icon box (32px). */
@@ -223,7 +225,8 @@ export function sizeOf(p: ButtonProps): Size {
 }
 
 /** Utility boxes are separate from text-button density. */
-export function iconBoxOf(p: Pick<ButtonProps, "compactIcon" | "mediumIcon" | "largeIcon">): "compact" | "medium" | "large" | null {
+export function iconBoxOf(p: Pick<ButtonProps, "tinyIcon" | "compactIcon" | "mediumIcon" | "largeIcon">): "tiny" | "compact" | "medium" | "large" | null {
+  if (p.tinyIcon) return "tiny";
   if (p.compactIcon) return "compact";
   if (p.mediumIcon) return "medium";
   if (p.largeIcon) return "large";
@@ -234,6 +237,10 @@ export function iconBoxOf(p: Pick<ButtonProps, "compactIcon" | "mediumIcon" | "l
 // pressable started needing it. Re-exported here so this file's surface, and the
 // test that reads it, do not change.
 export { minTargetSlop } from "../../style/touch-target.js";
+
+// Some compound controls must retain keyboard focus while a temporary busy state
+// settles. React Native Web blurs an HTML button as soon as it becomes disabled.
+export const KeepBusyButtonFocused = createContext(false);
 
 /** Build a Button component from a platform skin.
  * @ref Ref to the interactive Pressable, including link buttons. Typed as a React Native View. On web, React Native Web exposes its DOM host; focus() and blur() move browser focus. Native host behavior depends on the platform and React Native version. Calling focus() does not activate the control or call accessibility focus APIs.
@@ -251,13 +258,22 @@ export function createButton(skin: ButtonSkin) {
     const countPart = useAnatomyPart("Count badge");
     const hostRef = useComposedRefs(ref, containerPart?.ref);
     const { children, iconLeft, iconRight, accessibilityLabel, onPress, href, hrefAttrs, onHoverIn, onHoverOut, onFocus, onBlur, loading, disabled, block, icon, testID, style } = props;
+    const keepBusyFocus = useContext(KeepBusyButtonFocused);
+    const inert = disabled || (loading && !keepBusyFocus);
     const theme = useMaterialTheme({ layer: "control" });
     const { tokens } = theme;
     const intent = intentOf(props);
     const size = sizeOf(props);
 
     const iconBox = iconBoxOf(props);
-    const opts = { identityAction: !!props.identityAction, pageLink: !!props.pageLink, jumpLink: !!props.jumpLink, mono: !!props.mono, referenceLink: !!props.referenceLink, inlineIcon: !!props.inlineIcon, themeChoice: !!props.themeChoice, selected: !!props.selected, scopeTrigger: !!props.scopeTrigger, filterTrigger: !!props.filterTrigger, inlineLink: !!props.inlineLink, plainLink: !!props.plainLink, foreground: !!props.foreground, extraBold: !!props.extraBold, utility: iconBox != null, composerSend: !!props.composerSend, iconBox, wideIcon: !!props.wideIcon, circle: !!props.circle, rounded: !!props.rounded, dashed: !!props.dashed, inset: !!props.inset, inverse: !!props.inverse, quiet: !!props.quiet, softHover: !!props.softHover, consistent: !!props.consistent, comfortable: !!props.comfortable, icon: !!icon, block: !!block, dim: !!(disabled || loading), disabled: !!disabled };
+    const opts = {
+      ...props,
+      utility: iconBox != null,
+      iconBox,
+      icon: !!icon,
+      block: !!block,
+      dim: !!(disabled || loading),
+    };
     const sizing = useSizing(props);
     const container = skin.container(tokens, intent, size, opts);
     // Under glass a button that paints a surface (the skin says which) is a CONTROL-layer
@@ -328,23 +344,24 @@ export function createButton(skin: ButtonSkin) {
         <Pressable
           ref={hostRef}
           {...(anchor ?? undefined)}
-          onPress={props.external && href ? (event) => { event.preventDefault(); void Linking.openURL(href); } : onPress}
+          onPress={loading ? undefined : props.external && href ? (event) => { event.preventDefault(); void Linking.openURL(href); } : onPress}
           onHoverIn={onHoverIn}
           onHoverOut={onHoverOut}
           onFocus={onFocus}
           onBlur={onBlur}
-          disabled={disabled || loading}
+          disabled={inert}
           testID={testID}
           {...target}
           onLayout={withPartLayout(containerPart, target.onLayout)}
           accessibilityRole={href != null || props.inlineLink ? "link" : "button"}
           accessibilityLabel={accessibilityLabel}
-          accessibilityState={{ busy: !!loading, disabled: !!(disabled || loading), selected: props.selected }}
+          accessibilityState={{ busy: !!loading, disabled: !!inert, selected: props.selected }}
+          aria-pressed={href == null && !props.inlineLink ? props.selected : undefined}
           aria-busy={loading ? true : undefined}
           // RNW drops accessibilityState, so the disabled state needs its aria
           // alias too (the kit's dual-a11y contract). Only emitted when true, so
           // an ordinary button's markup is unchanged.
-          aria-disabled={disabled || loading ? true : undefined}
+          aria-disabled={inert ? true : undefined}
           aria-expanded={props.expanded}
           aria-haspopup={props.haspopup}
           android_ripple={ripple}

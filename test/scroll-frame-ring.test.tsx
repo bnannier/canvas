@@ -665,7 +665,7 @@ describe("frame ring follows keyboard focus only", () => {
     expect(frame.style.borderTopLeftRadius).toBe("");
     fireEvent.keyUp(scroller, { key: "Tab" });
     for (const corner of ["TopLeft", "TopRight", "BottomLeft", "BottomRight"] as const) {
-      expect(frame.style.getPropertyValue(`border-${corner.replace(/([A-Z])/g, "-$1").toLowerCase().slice(1)}-radius`)).toBe(`${platformShape.web.codeCard}px`);
+      expect(frame.style.getPropertyValue(`border-${corner.replace(/([A-Z])/g, "-$1").toLowerCase().slice(1)}-radius`)).toBe(`${platformShape.web.codeOutput}px`);
     }
     fireEvent.blur(scroller);
     expect(frame.style.borderTopLeftRadius).toBe("");
@@ -676,7 +676,7 @@ describe("frame ring follows keyboard focus only", () => {
     const { scroller, frame } = codeBlock("", null).stop();
     fireEvent.keyUp(scroller, { key: "Tab" });
     expect(frame.style.getPropertyValue("border-top-left-radius")).toBe("0px");
-    expect(frame.style.getPropertyValue("border-bottom-left-radius")).toBe(`${platformShape.web.codeCard}px`);
+    expect(frame.style.getPropertyValue("border-bottom-left-radius")).toBe(`${platformShape.web.codeOutput}px`);
   });
 
   // The block is in-page material: the web keeps its solid skin under glass, where the ring

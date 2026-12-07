@@ -81,7 +81,7 @@ describe("the Library index", () => {
         expect(`${item.name} ${legend.get(item.tier)}`).toBe(`${item.name} ${expected}`);
       }
     }
-    expect(unlisted).toEqual(Object.keys(REPOSITORY_COMPONENTS));
+    expect(unlisted.sort()).toEqual(Object.keys(REPOSITORY_COMPONENTS).sort());
   });
 
   it("counts from the registries", () => {

@@ -30,7 +30,7 @@ const result = await build({
   resolveExtensions: [".web.tsx", ".web.ts", ".web.jsx", ".web.js", ".tsx", ".ts", ".jsx", ".js", ".json"],
   mainFields: ["browser", "module", "main"],
   define: { __DEV__: "false", "process.env.NODE_ENV": '\"production\"', "process.env.EXPO_OS": '\"web\"', global: "globalThis" },
-  loader: { ".js": "jsx", ".jpg": "dataurl", ".mp4": "dataurl" },
+  loader: { ".js": "jsx", ".jpg": "dataurl", ".mp4": "dataurl", ".m4a": "dataurl" },
 });
 const fonts = Object.values(WEB_FONTS).filter(font => !("preload" in font) || font.preload !== false).map(font => {
   const data = readFileSync(resolve(repo, "docs/public", font.path.slice(1))).toString("base64");

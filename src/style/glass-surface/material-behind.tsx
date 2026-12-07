@@ -14,14 +14,39 @@
 // surface that resolves solid publishes false, so a solid surface nested in a frosted one,
 // whose opaque fill receives the projection above the outer frost, puts the ripple back.
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { PressableAndroidRippleConfig } from "react-native";
 
-const MaterialBehindContext = createContext(false);
+import { channelsOf } from "../color.js";
+
+// A rendered material has an unknown fill. A solid host publishes its opaque
+// color, or null if unknown. Outside a host the page supplies the backdrop.
+type SurfaceBackdrop = true | null | undefined | { fill: unknown; parent: SurfaceBackdrop };
+const Backdrop = createContext<SurfaceBackdrop>(undefined);
+
+export function useBackdropFill() {
+  const backdrop = useContext(Backdrop);
+  function resolve(value: SurfaceBackdrop): string | null | undefined {
+    if (value === true || value === null) return null;
+    if (value === undefined) return undefined;
+    // Undefined means this layer is transparent and the parent supplies its color.
+    const color = opaqueBackdrop(value.fill, undefined);
+    return color === undefined ? resolve(value.parent) : color;
+  }
+  return resolve(backdrop);
+}
+
+export function opaqueBackdrop(fill: unknown, inherited: string | null | undefined) {
+  if (fill == null || fill === "transparent") return inherited;
+  if (typeof fill !== "string") return null;
+  const alpha = channelsOf(fill)?.[3];
+  if (alpha === 0) return inherited;
+  return alpha === 1 ? fill : null;
+}
 
 /** Whether a glass material renders behind this node (false outside every glass surface). */
 export function useMaterialBehind(): boolean {
-  return useContext(MaterialBehindContext);
+  return useContext(Backdrop) === true;
 }
 
 /**
@@ -29,8 +54,13 @@ export function useMaterialBehind(): boolean {
  * and a pane host that holds arbitrary content (a Card, an Alert, a bordered MediaObject)
  * around that content, with `rendered` the same decision its GlassPane mounts on.
  */
-export function MaterialBehind({ rendered, children }: { rendered: boolean; children?: ReactNode }) {
-  return <MaterialBehindContext.Provider value={rendered}>{children}</MaterialBehindContext.Provider>;
+export function MaterialBehind(props: { rendered: boolean; fill?: unknown; children?: ReactNode }) {
+  const { rendered, children } = props;
+  const parent = useContext(Backdrop);
+  const known = "fill" in props;
+  const { fill } = props;
+  const value = useMemo(() => rendered || (known ? { fill, parent } : null), [rendered, known, fill, parent]);
+  return <Backdrop.Provider value={value}>{children}</Backdrop.Provider>;
 }
 
 /**

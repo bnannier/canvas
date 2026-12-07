@@ -3,7 +3,7 @@ import { EscapeLayerProvider, useEscapeLayer } from "../../style/escape-layer.js
 import { MENU_CHOICE } from "../../style/menu-choice-role.js";
 import { useHover } from "../../style/hover.js";
 import { useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { StyleSheet, type GestureResponderEvent } from "react-native";
+import { Linking, StyleSheet, type GestureResponderEvent } from "react-native";
 import { GlassSurface } from "../../style/glass-surface/glass-surface.js";
 import { View, Pressable, Text, useHugStyle, AnchoredOverlay, useOverlayHost, useMeasuredWidth, RippleClip, cornerRadii, type StyleProp, type ViewStyle, withInnerFill } from "../../style/index.js";
 import { OverlayScrollView } from "../../style/overlay-scroll.js";
@@ -45,6 +45,8 @@ export interface DropdownItem {
   label: string;
   /** Destination rendered as a real anchor on the web. Native apps navigate through `onSelect`. */
   href?: string;
+  /** Open the href outside the app after onSelect. The row announces the destination and shows an arrow. */
+  external?: boolean;
   /** Stable stored value for command or project selection. */
   value?: string;
   /** Muted second line under the label. */
@@ -61,6 +63,8 @@ export interface DropdownItem {
    *  icon set (e.g. `"user"`, `"settings"`, `"logOut"`). Rendered through the
    *  `Icon` atom, tinted to match the row (destructive rows go red). */
   icon?: IconName;
+  /** App-owned decorative mark in a 20 px box. It takes precedence over the glyph and stays beside the selected check. */
+  mark?: ReactNode;
   /** Optional trailing keyboard shortcut, right-aligned and muted. */
   shortcut?: string;
   /** Red-tinted row for destructive actions (e.g. Delete). */
@@ -95,11 +99,8 @@ export interface DropdownProps {
    *  avatar account chip. It is wrapped in a Pressable that toggles the menu;
    *  the menu itself still comes from `items`. */
   children?: ReactNode;
-  /** The accessible name for a CUSTOM trigger (`children`). Without it the button
-   *  is named from its own contents, which runs the trigger's text together into
-   *  one unpunctuated string ("Rachel Chenrachel@example.com") and repeats any
-   *  label a nested control already carries. Ignored by the default `trigger`
-   *  button, which is named by its own text. */
+  /** Accessible name of a custom trigger. On a default trigger it applies when it
+   * contains the visible button text (case-insensitively). */
   triggerLabel?: string;
   /** Optional muted section heading rendered above the rows (e.g. "Actions"). */
   label?: string;
@@ -194,7 +195,8 @@ export function createDropdown(skin: DropdownSkin, parts: DropdownParts = {}) {
     const { tokens, dark } = theme;
     const disabled = !!item.disabled;
     const muted = disabled && skin.disabledRow.muted;
-    const name = item.description != null || item.detail != null ? [item.label, item.detail, item.description].filter(Boolean).join(", ") : undefined;
+    const external = item.external && item.href != null;
+    const name = external || item.description != null || item.detail != null ? [item.label, item.detail, item.description, external && "opens in the browser"].filter(Boolean).join(", ") : undefined;
     const { hovered, target } = useHover(skin.itemHover != null && !disabled);
     const mark = skin.selectedMark;
     const checked = mark != null && !!item.selected && !muted;
@@ -205,7 +207,7 @@ export function createDropdown(skin: DropdownSkin, parts: DropdownParts = {}) {
       if (node) part.onLayout();
     }), [part]);
     const rowRef = useComposedRefs<View>(focusProps.ref, partRef);
-    const anchor = !disabled && item.href != null ? { href: item.href } : null;
+    const anchor = !disabled && item.href != null ? { href: item.href, hrefAttrs: external ? { target: "_blank", rel: "noopener noreferrer" } : undefined } : null;
     return (
       <Pressable
         {...(focusProps as object)}
@@ -237,10 +239,15 @@ export function createDropdown(skin: DropdownSkin, parts: DropdownParts = {}) {
       >
         {checked ? (
           <Icon check color={mark!.color(tokens)} size={mark!.size} decorative />
-        ) : item.icon ? (
+        ) : item.mark == null && item.icon ? (
           <Icon {...{ [item.icon]: true }} destructive={item.destructive && !muted} muted={muted} color={skin.iconColor && !item.destructive && !muted ? skin.iconColor(tokens) : undefined} size={skin.iconSize} decorative />
         ) : mark != null && choiceColumn ? (
           <View style={{ width: mark.size }} />
+        ) : null}
+        {item.mark != null ? (
+          <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 20, height: 20, justifyContent: "center", alignItems: "center" }}>
+            {item.mark}
+          </View>
         ) : null}
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -254,7 +261,7 @@ export function createDropdown(skin: DropdownSkin, parts: DropdownParts = {}) {
             {item.shortcut}
           </Text>
         ) : null}
-        {item.submenu ? <Icon chevronRight color={(skin.shortcut(tokens).color as string | undefined) ?? tokens["muted-foreground"]} size={skin.submenuSize} decorative /> : null}
+        {external || item.submenu ? <Icon arrowUpRight={external} chevronRight={!external} color={(skin.shortcut(tokens).color as string | undefined) ?? tokens["muted-foreground"]} size={skin.submenuSize} decorative /> : null}
       </Pressable>
     );
   }
@@ -375,6 +382,10 @@ export function createDropdown(skin: DropdownSkin, parts: DropdownParts = {}) {
               const selectItem = (event?: GestureResponderEvent) => {
                 if (item.href != null && event && browserOwnsClick(event)) return;
                 onSelect?.(item, index, event);
+                if (item.external && item.href != null) {
+                  event?.preventDefault();
+                  void Linking.openURL(item.href);
+                }
                 if (!item.keepOpen) setOpen(false);
               };
               const focusProps = rows.rowProps(index, () => { if (!item.disabled) selectItem(); }, !item.disabled && item.href != null);
@@ -487,6 +498,7 @@ export function createDropdown(skin: DropdownSkin, parts: DropdownParts = {}) {
                 small
                 selected={skin.trigger.chevron ? open : undefined}
                 iconRight={skin.trigger.chevron ? <Icon chevronDown decorative size={14} /> : undefined}
+                accessibilityLabel={trigger && triggerLabel?.toLowerCase().includes(trigger.toLowerCase()) ? triggerLabel : undefined}
                 expanded={open}
                 haspopup="menu"
                 disabled={disabled}

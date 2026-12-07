@@ -3,7 +3,7 @@
 Package: @nannier/canvas
 Version: 4.9.0
 Status: source-snapshot (not proof of an npm release)
-Source SHA-256: 35f25b7683e35547fe24ff2c7541500550d72c13c76950cfc9c2f1e3e53ee906
+Source SHA-256: 510dbbf312911bebccf1b0c3797fe2ebf5192e1111bd806d77dbf2a63ab93d7d
 
 Source: `src/atoms/chip/chip.md`
 Human reference: https://canvas.nannier.com/components/chip
@@ -232,6 +232,24 @@ On Android a token tag is the Material 3 chip.
 </Row>
 ```
 
+### Suggestion
+
+Use a suggestion chip for an action that sends its label.
+On Android it takes the Material 3 suggestion chip shape.
+
+```tsx
+<Stateful initial="">
+  {(sent, setSent) => (
+    <Column snug>
+      <Row snug wrap>
+        {["Review the diff", "Draft a reply", "Find issues"].map(text => <Chip key={text} suggestion onPress={() => setSent(text)}>{text}</Chip>)}
+      </Row>
+      {sent && <Typography small>{sent}</Typography>}
+    </Column>
+  )}
+</Stateful>
+```
+
 ## Do & Don't
 
 ### Removable filter
@@ -322,6 +340,7 @@ Android chips that meet the minimum's width reach nothing sideways, so a Row of 
 | option | boolean \| undefined | no | false | A compact option in a settings panel, the hand-off playground's knob pick: 26 tall at a small corner, a 500 12px label and no check, idle a bare field-border edge around the muted ink, selected the accent's soft wash inside its edge. An icon-only option is a 30 px square. A ChipGroup's `option` sets it on every chip. On Android an option is the Material 3 chip. |
 | token | boolean \| undefined | no | false | A token tag, the hand-off's Tokens chip: a 32 px pill in the card fill inside the hairline, 8 between elements, a 500 12 px mono label, 12 on the text side and 6 beside its leading element, which is sized for a 20 px swatch (`<Chip token icon={<Swatch tiny ring circle color={tokens.primary} />}>`). On Android a token tag is the Material 3 chip. |
 | link | boolean \| undefined | no | false | A link to another page, the hand-off's section card link pill: 26 tall at the full round, 10 at both sides, a 500 12 px label in the secondary ink on the popover fill inside the field-border edge; a hovering pointer turns the label and the edge to the accent. Pair it with `href` (and a trailing `<Icon arrowUpRight size={12} />`, which takes the label's ink). A press keeps the resting look, as the hand-off draws it. On Android a link is the Material 3 assist chip. |
+| suggestion | boolean \| undefined | no | false | A suggested prompt. Its bare pill takes a hover wash and sends an action. A selectable chip keeps its selection behavior and geometry. On Android it uses the Material 3 suggestion chip. |
 | square | boolean \| undefined | no | false | Forces an `option` chip to the 30 px square an icon-only option takes, even when it carries a label and no icon; a label inside the square is set in the tile's own type, a 500 10 px mono line (the hand-off's "none" pick in an icon knob). Ignored off the `option` look. |
 | small | boolean \| undefined | no | false | A small metadata tag; option, token and link looks retain their own dimensions. |
 | disabled | boolean \| undefined | no | false |  |

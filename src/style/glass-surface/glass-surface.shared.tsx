@@ -515,6 +515,7 @@ export function GlassBox({
   style, children, pointerEvents, testID, role, accessibilityLabel, onLayout, onAccessibilityEscape, stateBorder = false,
   material, solid = false,
 }: GlassSurfaceProps & { material: ReactNode; solid?: boolean }) {
+  const fill = StyleSheet.flatten(style)?.backgroundColor;
   const host = solid ? null : stateBorder ? clearedPaint(style, true) : borderAsPadding(style);
   // A box that paints a material keeps its native view (collapsable false). The material
   // sits at zIndex -1 inside it, and Fabric hoists a flattened view's children into the
@@ -529,7 +530,7 @@ export function GlassBox({
           {material}
         </View>
       ) : null}
-      <MaterialBehind rendered={material != null}>{children}</MaterialBehind>
+      <MaterialBehind rendered={material != null} fill={fill}>{children}</MaterialBehind>
     </View>
   );
 }

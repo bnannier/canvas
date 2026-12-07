@@ -6,7 +6,7 @@ import { fireEvent, type RenderResult } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { Text } from "react-native";
 import {
-  ActionPanel, Alert, Autocomplete, Avatar, AvatarGroup, AvatarMenu, Badge, BarList, BoxPlot, BulletChart, Button, Calendar, CandlestickChart, Card,
+  ActionPanel, Alert, Autocomplete, Avatar, AvatarGroup, AvatarMenu, Badge, BarList, BoxPlot, Bubble, BulletChart, Button, Calendar, CandlestickChart, Card,
   Carousel, Chart, Chip, CodeBlock, DataTable, DepthChart, Emblem, FilterPanel, FunnelChart, GeoMap, GridList, Heatmap, Histogram, Icon, Input,
   InputOTP, Kbd, LineChart, Listbox, MediaObject, MetricBreakdown, Navbar, Pagination, PhoneInput, PieChart, Progress, RadarChart, RadialBarChart, Radio,
   RadioGroup, RangeAreaChart, ScatterPlot, Select, ServiceHealthList, Sidebar, Skeleton, Slider, Stats, Stepper, Steps,
@@ -36,6 +36,7 @@ export const PANE_HOSTS: PaneHost[] = [
   { file: "src/atoms/avatar/avatar-menu.shared.tsx", name: "AvatarMenu trigger", node: <AvatarMenu name="Ada Lovelace" items={[{ label: "Profile" }]} /> },
   { file: "src/atoms/avatar/avatar.shared.tsx", name: "Avatar tile and group overflow", node: <><Avatar /><AvatarGroup max={1}><Avatar name="Ada Lovelace" /><Avatar name="Grace Hopper" /></AvatarGroup></> },
   { file: "src/molecules/code-block/code-block.shared.tsx", name: "CodeBlock inline copy", node: <CodeBlock inline copy code={'import { Button } from "@nannier/canvas"'} /> },
+  { file: "src/atoms/bubble/bubble.shared.tsx", name: "Bubble", node: <Bubble end>Hello</Bubble> },
   { file: "src/atoms/badge/badge.shared.tsx", name: "Badge", node: <><Badge>admin</Badge><Badge success>Live</Badge><Badge status success>Healthy</Badge></> },
   { file: "src/atoms/badge/badge.shared.tsx", name: "Android Badge", node: <><AndroidBadge>admin</AndroidBadge><AndroidBadge success>Live</AndroidBadge></> },
   { file: "src/atoms/badge/badge.notification.tsx", name: "Notification Badge", node: <Badge notification solid action>3</Badge> },

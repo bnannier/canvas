@@ -4,7 +4,7 @@ import { PLATFORM_COPY } from "../data/platform-copy";
 // for a type); docs/src/sections/data.tsx renders it.
 
 import type { ComponentProps } from "react";
-import type { BoardColumn, BoardItem, Calendar, ChatMessageData, CodeBlockTab, FlowEdge, FlowNode } from "@nannier/canvas";
+import type { BoardColumn, BoardItem, Calendar, ChatMessageData, CodeBlockTab, FlowEdge, FlowNode, TranscriptionSegment } from "@nannier/canvas";
 
 /** A Calendar event (the kit exports the component, not this item type). */
 type CalendarEvent = NonNullable<ComponentProps<typeof Calendar>["events"]>[number];
@@ -99,6 +99,43 @@ export const CHAT_REPLIES = [
   "Glass is a ThemeProvider mode, so one switch moves every surface to its own tint layer.",
 ] as const;
 
+export const TRACE_THOUGHT = "The install failed before the tests ran. I’ll compare the manifest with the lockfile first.";
+
+/** The commands played in order by the Agent trace card. */
+export const TRACE_RESEARCH = [
+  { id: "search-cache", icon: "search", title: "Searched the code for cacheKey", detail: "4 files",
+    output: "src/cache.ts, src/keys.ts\ntest/cache.test.ts, test/keys.test.ts" },
+  { id: "read-cache", icon: "fileText", title: "Read src/cache.ts", detail: "120 lines",
+    output: "const key = cacheKey(request);\nreturn cache.get(key);" },
+] as const;
+
+export const TRACE_STEPS = [
+  {
+    id: "install",
+    todo: "Waiting to run pnpm install",
+    doing: "Running pnpm install",
+    done: "Ran pnpm install",
+    detail: "2.1s",
+    output: "Packages installed",
+  },
+  {
+    id: "build",
+    todo: "Waiting to run pnpm build",
+    doing: "Running pnpm build",
+    done: "Ran pnpm build",
+    detail: "4.8s",
+    output: "Compiled the application",
+  },
+  {
+    id: "test",
+    todo: "Waiting to run pnpm test",
+    doing: "Running pnpm test",
+    done: "Ran pnpm test",
+    detail: "12 passed",
+    output: "12 passed, 0 failed",
+  },
+] as const;
+
 /** The Board card's columns and cards (the hand-off's c-board). */
 export const BOARD_COLUMNS: BoardColumn[] = [
   { id: "backlog", label: "Backlog", badge: "3" },
@@ -131,3 +168,67 @@ export const FLOW_EDGES: FlowEdge[] = [
   { id: "e2", from: "design", to: "build", label: "Ready" },
   { id: "e3", from: "build", to: "design", label: "Contract changed", rework: true },
 ];
+
+type ConversationRow = { id: string; text: string; anchor?: boolean; files?: { id: string; name: string; description: string }[] };
+
+export const CONVERSATION_FOLLOW_UPS = ["Show the changes", "Explain the fix"];
+
+export const CONVERSATION_HISTORY: ConversationRow[] = [
+  { id: "q1", anchor: true, text: "How do I lay out a form?" },
+  { id: "a1", text: "Use a column to stack the fields. A field fills the space its parent gives it." },
+  { id: "q2", anchor: true, text: "Can I keep two fields side by side?" },
+  { id: "a2", text: "Place them in a Row and give each field a column with a six-column span." },
+  { id: "q3", anchor: true, text: "What happens on narrow screens?" },
+  { id: "a3", text: "A stacking Row moves the fields onto separate lines when the container gets narrow." },
+];
+export const CONVERSATION_TURN: ConversationRow[] = [
+  { id: "q4", anchor: true, text: "Where does the submit button go?", files: [
+    { id: "design", name: "form.pdf", description: "PDF · 80 KB" },
+    { id: "notes", name: "notes.txt", description: "TXT · 2 KB" },
+    { id: "sketch", name: "sketch.svg", description: "SVG · 11 KB" },
+  ] },
+  { id: "a4", text: "Place it below the fields, in the same column." },
+  { id: "a5", text: "Its label sets the width. Give it the block prop to fill the column." },
+];
+
+/** Dependency changes from one package update, in review order. */
+export const PACKAGE_CHANGES = [
+  { title: "react-dom", major: true, currentVersion: "18.3.1", newVersion: "19.2.0", dependencies: [{ name: "scheduler", version: "^0.27.0" }] },
+  { title: "@tanstack/react-query", added: true, newVersion: "5.66.0" },
+  { title: "lodash", removed: true, currentVersion: "4.17.21" },
+];
+
+export const AGENT_BUILD_LINES = [
+  "Loading configuration", "Compiling modules", "Checking types",
+  "Bundling the client", "Writing assets", "Built in 4.8s",
+];
+
+export const TRACE_LINT_ERROR = "src/theme.ts\n  12:7  \u001b[31merror\u001b[0m  Unused import: tokens\n1 problem (1 error)";
+
+export const TRACE_SOURCES = [
+  { href: "https://react.dev/reference/react", title: "React reference" },
+  { href: "https://www.typescriptlang.org/docs/" },
+];
+
+export const VOICE_SEGMENTS: readonly TranscriptionSegment[] = [
+  { text: "I listened to the recording.", startSecond: 0, endSecond: 1.89 },
+  { text: "The first take was quiet,", startSecond: 1.89, endSecond: 3.77 },
+  { text: "but the second one sounds clear.", startSecond: 3.77, endSecond: 6.29 },
+  { text: "I trimmed the silence", startSecond: 6.29, endSecond: 7.96 },
+  { text: "and saved the new take.", startSecond: 7.96, endSecond: 9.74 },
+  { text: "It is ready to review.", startSecond: 9.74, endSecond: 11.44 },
+];
+
+export const AGENT_SUITES = [
+  { name: "checkout.test.ts", tests: [
+    { name: "accepts a coupon" },
+    { name: "reports a duplicate charge", failed: true, diff: true, message: "- 409\n+ 500" },
+    { name: "emails a receipt", skipped: true },
+  ] },
+  { name: "cart.test.ts", tests: [{ name: "removes an item" }, { name: "adds an item" }] },
+] as const;
+
+export const AGENT_COMMIT = {
+  message: "Update the build dependencies", hash: "c051baa92e80640a", time: "Just now", meta: "2 files",
+  files: [{ path: "package.json", modified: true, additions: 2, deletions: 2 }, { path: "bun.lock", modified: true, additions: 16, deletions: 9 }],
+};

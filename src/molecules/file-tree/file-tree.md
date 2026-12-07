@@ -1,0 +1,123 @@
+# FileTree
+
+Show the files changed in a turn as a hierarchy. Readers can open folders and pick a file. Use the picked path to load a preview in the surrounding application.
+
+## Usage
+
+```tsx
+<FileTree
+  label="Files changed"
+  defaultValue="app/auth/session.ts"
+  nodes={[
+    { path: "app", name: "app", children: [
+      { path: "app/auth", name: "auth", children: [
+        { path: "app/auth/session.ts", name: "session.ts", modified: true },
+        { path: "app/auth/redirect.test.ts", name: "redirect.test.ts", added: true },
+      ] },
+      { path: "app/index.ts", name: "index.ts" },
+    ] },
+    { path: "bun.lock", name: "bun.lock", modified: true },
+  ]}
+/>
+```
+
+## Variants
+
+### From paths
+
+Build nested folders from the paths in a change list. The first appearance of each path determines its position.
+
+```tsx
+<FileTree label="Files written" nodes={fileTreeFrom(["app/routes/login.tsx", { path: "app/routes/logout.tsx", added: true }, { path: "app/legacy.ts", deleted: true }])} />
+```
+
+### Collapsed
+
+Start with the top-level folders closed. By default every folder opens, including folders that arrive later.
+
+```tsx
+<FileTree
+  label="Files changed"
+  collapsed
+  nodes={[
+    { path: "app", name: "app", children: [
+      { path: "app/auth", name: "auth", children: [
+        { path: "app/auth/session.ts", name: "session.ts", modified: true },
+        { path: "app/auth/redirect.test.ts", name: "redirect.test.ts", added: true },
+      ] },
+      { path: "app/index.ts", name: "index.ts" },
+    ] },
+    { path: "bun.lock", name: "bun.lock", modified: true },
+  ]}
+/>
+```
+
+### Status
+
+Mark each change with its letter. The row's accessible name includes the full change type.
+
+```tsx
+<FileTree nodes={fileTreeFrom([{ path: "account.ts", added: true }, { path: "auth.ts", modified: true }, { path: "legacy.ts", deleted: true }, { path: "settings.ts", renamed: true }])} />
+```
+
+### Controlled
+
+Hold the open folders in application state to provide expand-all and collapse-all actions. Pass a file path to `value` to control the pick, or `null` to clear it.
+
+```tsx
+<Stateful initial={["src"]}>
+  {(open, setOpen) => (
+    <Column snug>
+      <Row tight>
+        <Button small ghost onPress={() => setOpen(fileTreeFolders(fileTreeFrom(["src/index.ts", "src/auth/session.ts"])))}>Expand all</Button>
+        <Button small ghost onPress={() => setOpen([])}>Collapse all</Button>
+      </Row>
+      <FileTree nodes={fileTreeFrom(["src/index.ts", "src/auth/session.ts"])} expanded={open} onExpandedChange={setOpen} />
+    </Column>
+  )}
+</Stateful>
+```
+
+## Do & Don't
+
+### Preserve keyboard navigation
+
+**Do** — Keep all files and folders inside one tree so the arrow keys can move through them.
+
+```tsx
+<FileTree nodes={fileTreeFrom(["src/index.ts"])} />
+```
+
+**Don't** — Represent each level as a separate disclosure.
+
+```tsx
+<Collapsible title="src"><Collapsible title="index.ts">Entry point</Collapsible></Collapsible>
+```
+
+### Work with path data
+
+**Do** — Build folder prefixes once with the path helper.
+
+```tsx
+<FileTree nodes={fileTreeFrom(["src/one.ts", "src/two.ts"])} />
+```
+
+**Don't** — Repeat the parent folder for each changed path.
+
+```tsx
+<FileTree nodes={[{ path: "one/src", name: "src", children: [{ path: "one/src/a.ts", name: "a.ts" }] }, { path: "two/src", name: "src", children: [{ path: "two/src/b.ts", name: "b.ts" }] }]} />
+```
+
+### Name the change
+
+**Do** — Mark the file with its status boolean.
+
+```tsx
+<FileTree nodes={[{ path: "index.ts", name: "index.ts", modified: true }]} />
+```
+
+**Don't** — Encode the status marker in the file name.
+
+```tsx
+<FileTree nodes={[{ path: "index.ts", name: "index.ts M" }]} />
+```

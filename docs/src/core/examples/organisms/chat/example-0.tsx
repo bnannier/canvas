@@ -5,37 +5,75 @@ import type { PlaygroundInput } from "../../../scope";
 import { applyPlaygroundElement, playgroundCode } from "../../../playground-example";
 
 export default function Example(scope: ExampleScope) {
-  const { Chat } = scope;
+  const { Stateful, Chat, Plan, Suggestions, Suggestion } = scope;
   return (
-<Chat
-  style={{ height: 360 }}
-  messages={[
-    { id: "question", role: "user", content: "Help me plan the release." },
-    { id: "answer", role: "assistant", author: "Planner", provider: "OpenAI", content: "Start with **scope** and a release checklist.\n\n1. Confirm acceptance criteria\n2. Run the affected checks\n3. Review the rollout" }
-  ]}
-  value=""
-  onChangeText={() => {}}
-  onSend={() => {}}
-/>
+<Stateful initial={{ draft: "", requests: [] as string[] }}>
+  {(state, setState) => (
+    <Chat
+      assistant
+      sendsOnEnter
+      meta="Local planning demo"
+      style={{ height: 440 }}
+      messages={[
+        { id: "intro", role: "assistant", content: "What change are you planning? I’ll turn it into a three-step checklist." },
+        ...state.requests.flatMap((request, index) => [
+          { id: `request-${index}`, role: "user" as const, content: request },
+          { id: `plan-${index}`, role: "assistant" as const, content: "",
+            body: <Plan title={`Plan for ${request}`} steps={[
+              { id: "scope", title: "Define the expected outcome", pending: true },
+              { id: "implement", title: "Make the change", pending: true },
+              { id: "verify", title: "Verify the result against the expected outcome", pending: true },
+            ]} /> },
+        ]),
+      ]}
+      value={state.draft}
+      onChangeText={draft => setState({ ...state, draft })}
+      onSend={content => setState({ draft: "", requests: [...state.requests, content] })}
+      footer={<Suggestions label="Try a planning prompt" onSelect={draft => setState({ ...state, draft })}>
+        <Suggestion>Plan a release</Suggestion>
+        <Suggestion>Review a component</Suggestion>
+      </Suggestions>}
+    />
+  )}
+</Stateful>
   );
 }
 
 Example.playground = {
   "Chat": {
-    code: (input: PlaygroundInput) => playgroundCode({"code":"<Chat\n  style={{ height: 360 }}\n  messages={[\n    { id: \"question\", role: \"user\", content: \"Help me plan the release.\" },\n    { id: \"answer\", role: \"assistant\", author: \"Planner\", provider: \"OpenAI\", content: \"Start with **scope** and a release checklist.\\n\\n1. Confirm acceptance criteria\\n2. Run the affected checks\\n3. Review the rollout\" }\n  ]}\n  value=\"\"\n  onChangeText={() => {}}\n  onSend={() => {}}\n/>","start":0,"end":408,"component":"Chat","attributes":[{"name":"style","source":"style={{ height: 360 }}"},{"name":"messages","source":"messages={[\n    { id: \"question\", role: \"user\", content: \"Help me plan the release.\" },\n    { id: \"answer\", role: \"assistant\", author: \"Planner\", provider: \"OpenAI\", content: \"Start with **scope** and a release checklist.\\n\\n1. Confirm acceptance criteria\\n2. Run the affected checks\\n3. Review the rollout\" }\n  ]}"},{"name":"value","source":"value=\"\""},{"name":"onChangeText","source":"onChangeText={() => {}}"},{"name":"onSend","source":"onSend={() => {}}"}]}, input),
+    code: (input: PlaygroundInput) => playgroundCode({"code":"<Stateful initial={{ draft: \"\", requests: [] as string[] }}>\n  {(state, setState) => (\n    <Chat\n      assistant\n      sendsOnEnter\n      meta=\"Local planning demo\"\n      style={{ height: 440 }}\n      messages={[\n        { id: \"intro\", role: \"assistant\", content: \"What change are you planning? I’ll turn it into a three-step checklist.\" },\n        ...state.requests.flatMap((request, index) => [\n          { id: `request-${index}`, role: \"user\" as const, content: request },\n          { id: `plan-${index}`, role: \"assistant\" as const, content: \"\",\n            body: <Plan title={`Plan for ${request}`} steps={[\n              { id: \"scope\", title: \"Define the expected outcome\", pending: true },\n              { id: \"implement\", title: \"Make the change\", pending: true },\n              { id: \"verify\", title: \"Verify the result against the expected outcome\", pending: true },\n            ]} /> },\n        ]),\n      ]}\n      value={state.draft}\n      onChangeText={draft => setState({ ...state, draft })}\n      onSend={content => setState({ draft: \"\", requests: [...state.requests, content] })}\n      footer={<Suggestions label=\"Try a planning prompt\" onSelect={draft => setState({ ...state, draft })}>\n        <Suggestion>Plan a release</Suggestion>\n        <Suggestion>Review a component</Suggestion>\n      </Suggestions>}\n    />\n  )}\n</Stateful>","start":91,"end":1331,"component":"Chat","attributes":[{"name":"assistant","source":"assistant"},{"name":"sendsOnEnter","source":"sendsOnEnter"},{"name":"meta","source":"meta=\"Local planning demo\""},{"name":"style","source":"style={{ height: 440 }}"},{"name":"messages","source":"messages={[\n        { id: \"intro\", role: \"assistant\", content: \"What change are you planning? I’ll turn it into a three-step checklist.\" },\n        ...state.requests.flatMap((request, index) => [\n          { id: `request-${index}`, role: \"user\" as const, content: request },\n          { id: `plan-${index}`, role: \"assistant\" as const, content: \"\",\n            body: <Plan title={`Plan for ${request}`} steps={[\n              { id: \"scope\", title: \"Define the expected outcome\", pending: true },\n              { id: \"implement\", title: \"Make the change\", pending: true },\n              { id: \"verify\", title: \"Verify the result against the expected outcome\", pending: true },\n            ]} /> },\n        ]),\n      ]}"},{"name":"value","source":"value={state.draft}"},{"name":"onChangeText","source":"onChangeText={draft => setState({ ...state, draft })}"},{"name":"onSend","source":"onSend={content => setState({ draft: \"\", requests: [...state.requests, content] })}"},{"name":"footer","source":"footer={<Suggestions label=\"Try a planning prompt\" onSelect={draft => setState({ ...state, draft })}>\n        <Suggestion>Plan a release</Suggestion>\n        <Suggestion>Review a component</Suggestion>\n      </Suggestions>}"}]}, input),
     render: (scope: ExampleScope, input: PlaygroundInput) => {
-  const { Chat } = scope;
+  const { Stateful, Chat, Plan, Suggestions, Suggestion } = scope;
       return (
-applyPlaygroundElement((<Chat
-  style={{ height: 360 }}
-  messages={[
-    { id: "question", role: "user", content: "Help me plan the release." },
-    { id: "answer", role: "assistant", author: "Planner", provider: "OpenAI", content: "Start with **scope** and a release checklist.\n\n1. Confirm acceptance criteria\n2. Run the affected checks\n3. Review the rollout" }
-  ]}
-  value=""
-  onChangeText={() => {}}
-  onSend={() => {}}
-/>), input, scope.Chat)
+<Stateful initial={{ draft: "", requests: [] as string[] }}>
+  {(state, setState) => (
+    applyPlaygroundElement((<Chat
+      assistant
+      sendsOnEnter
+      meta="Local planning demo"
+      style={{ height: 440 }}
+      messages={[
+        { id: "intro", role: "assistant", content: "What change are you planning? I’ll turn it into a three-step checklist." },
+        ...state.requests.flatMap((request, index) => [
+          { id: `request-${index}`, role: "user" as const, content: request },
+          { id: `plan-${index}`, role: "assistant" as const, content: "",
+            body: <Plan title={`Plan for ${request}`} steps={[
+              { id: "scope", title: "Define the expected outcome", pending: true },
+              { id: "implement", title: "Make the change", pending: true },
+              { id: "verify", title: "Verify the result against the expected outcome", pending: true },
+            ]} /> },
+        ]),
+      ]}
+      value={state.draft}
+      onChangeText={draft => setState({ ...state, draft })}
+      onSend={content => setState({ draft: "", requests: [...state.requests, content] })}
+      footer={<Suggestions label="Try a planning prompt" onSelect={draft => setState({ ...state, draft })}>
+        <Suggestion>Plan a release</Suggestion>
+        <Suggestion>Review a component</Suggestion>
+      </Suggestions>}
+    />), input, scope.Chat)
+  )}
+</Stateful>
       );
     },
   },

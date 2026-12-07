@@ -1,9 +1,13 @@
-import { describe, it, expect, afterEach } from "bun:test";
+import { describe, it, expect, afterEach, jest, mock } from "bun:test";
 import { type ReactNode } from "react";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { act, render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { ThemeProvider } from "../src/style/theme.tsx";
+import { darkColors, lightColors } from "../src/style/tokens.ts";
+import { destructiveText } from "../src/style/destructive-text.ts";
+import { composite } from "../src/style/color.ts";
 import { CodeBlock } from "../src/molecules/code-block/code-block.tsx";
-import { tokenize } from "../src/molecules/code-block/tokenize.ts";
+import { TraceLine } from "../src/molecules/trace/trace.tsx";
+import { resolveLanguage, sameSpans, tokenize } from "../src/molecules/code-block/tokenize.ts";
 
 // CodeBlock: the in-kit tokenizer (pure string-in/spans-out), and the feature
 // set added in the 2026-07 build-out — clipboard copy with feedback, diff mode,
@@ -130,16 +134,85 @@ describe("tokenize", () => {
     expect(lines[1]).toEqual([]);
     expect(lines.every((l) => l.every((t) => t.kind === "text"))).toBe(true);
   });
+
+  it.each([
+    ["diff", "patch", "+added", "+added", "inserted"],
+    ["yaml", "yml", "enabled: true", "enabled", "attr"],
+    ["markdown", "md", "# Build notes", "# Build notes", "keyword"],
+    ["sql", "SQL", "select 42", "select", "keyword"],
+    ["go", "golang", "package main", "package", "keyword"],
+    ["rust", "rs", "fn main() {}", "fn", "keyword"],
+  ] as const)("classifies %s through its grammar and alias", (language, alias, source, token, kind) => {
+    const [line] = tokenize(source, language);
+    expect(kinds(line)[token]).toBe(kind);
+    expect(resolveLanguage(alias)).toBe(language);
+    expect(tokenize(source, alias)).toEqual([line]);
+  });
+
+  it("compares spans by both text and kind", () => {
+    expect(sameSpans(tokenize("const n = 1", "ts")[0], tokenize("const n = 1", "ts")[0])).toBe(true);
+    expect(sameSpans(tokenize("const n = 1", "ts")[0], tokenize("const n = 2", "ts")[0])).toBe(false);
+    expect(sameSpans([{ text: "-", kind: "text" }], [{ text: "-", kind: "deleted" }])).toBe(false);
+    expect(sameSpans([{ text: "-", kind: "text" }], [])).toBe(false);
+  });
 });
 
 describe("CodeBlock copy", () => {
   it("passes the code back on press and flips the chip to Copied", () => {
     let copied: string | null = null;
     ui(<CodeBlock code="npm run build" copy onCopy={(c) => { copied = c; }} />);
-    fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
+    const button = screen.getByRole("button", { name: "Copy code" });
+    act(() => button.focus());
+    fireEvent.click(button);
     expect(copied).toBe("npm run build");
-    expect(screen.getByText("Copied")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copied" })).toBe(button);
+    expect(document.activeElement).toBe(button);
   });
+
+  it("shows Copy failed for two seconds when the clipboard refuses", async () => {
+    const originalClipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    const writeText = mock(() => Promise.reject(new Error("permission denied")));
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    jest.useFakeTimers();
+    try {
+      ui(<CodeBlock code="npm run build" copy />);
+      const button = screen.getByRole("button", { name: "Copy code" });
+      fireEvent.click(button);
+      expect(screen.getByRole("button", { name: "Copied" })).toBe(button);
+      await act(async () => {});
+      expect(writeText).toHaveBeenCalledWith("npm run build");
+      expect(screen.getByRole("button", { name: "Copy failed" })).toBe(button);
+      act(() => { jest.advanceTimersByTime(1999); });
+      expect(screen.getByRole("button", { name: "Copy failed" })).toBe(button);
+      act(() => { jest.advanceTimersByTime(1); });
+      expect(screen.getByRole("button", { name: "Copy code" })).toBe(button);
+    } finally {
+      cleanup();
+      jest.useRealTimers();
+      if (originalClipboard) Object.defineProperty(navigator, "clipboard", originalClipboard);
+      else Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
+  it("copies the supplied copyValue while displaying the code", () => {
+    const onCopy = mock((_code: string) => {});
+    ui(<CodeBlock code="build output" copyValue="npm run build" copy onCopy={onCopy} />);
+    expect(screen.getByText("build output")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
+    expect(onCopy.mock.calls[0]?.[0]).toBe("npm run build");
+  });
+
+  for (const terminal of [false, true]) {
+    it(`marks ${terminal ? "terminal" : "code"} output busy and holds copy while streaming`, () => {
+      const onCopy = mock(() => {});
+      const { container } = ui(<CodeBlock terminal={terminal} streaming copy code="build output" onCopy={onCopy} />);
+      const button = screen.getByRole("button", { name: "Copy code" });
+      expect(button.getAttribute("aria-disabled")).toBe("true");
+      expect(container.querySelector('[aria-busy="true"]')?.textContent).toContain("build output");
+      fireEvent.click(button);
+      expect(onCopy).not.toHaveBeenCalled();
+    });
+  }
 
   it("hosts the chip in the header when a filename is present", () => {
     const { container } = ui(<CodeBlock code="x" filename="a.ts" language="ts" copy />);
@@ -147,6 +220,80 @@ describe("CodeBlock copy", () => {
     expect(screen.getByText("a.ts")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Copy code" })).toBeTruthy();
     expect(container.textContent).toContain("ts"); // trailing language badge
+  });
+});
+
+describe("CodeBlock content and actions", () => {
+  it("accepts text children and prefers code when both are supplied", () => {
+    const { rerender } = ui(<CodeBlock>child code</CodeBlock>);
+    expect(screen.getByText("child code")).toBeTruthy();
+    rerender(<ThemeProvider><CodeBlock code="prop code">child code</CodeBlock></ThemeProvider>);
+    expect(screen.getByText("prop code")).toBeTruthy();
+    expect(screen.queryByText("child code")).toBeNull();
+  });
+
+  it("hosts named actions beside copy and marks only toggles as pressed", () => {
+    const onPress = mock(() => {});
+    ui(<CodeBlock filename="build.sh" code="build output" copy footer="Build complete" actions={[
+      { label: "Retry build", icon: "refreshCw", onPress },
+      { label: "Wrap output", icon: "check", selected: true, onPress },
+      { label: "Show lines", icon: "list", selected: false, onPress },
+    ]} />);
+    const retry = screen.getByRole("button", { name: "Retry build" });
+    const copy = screen.getByRole("button", { name: "Copy code" });
+    const header = screen.getByText("build.sh").parentElement!;
+    expect(header.contains(retry)).toBe(true);
+    expect(header.contains(copy)).toBe(true);
+    expect(retry.hasAttribute("aria-pressed")).toBe(false);
+    expect(screen.getByRole("button", { name: "Wrap output" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Show lines" }).getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(retry);
+    expect(onPress).toHaveBeenCalledTimes(1);
+    const footer = getComputedStyle(screen.getByText("Build complete").parentElement!);
+    expect([footer.paddingLeft, footer.paddingRight, footer.paddingBottom]).toEqual(["12px", "12px", "12px"]);
+    const actionBox = getComputedStyle(retry);
+    const copyBox = getComputedStyle(copy);
+    expect([actionBox.width, actionBox.height, copyBox.width, copyBox.height]).toEqual(["24px", "24px", "24px", "24px"]);
+  });
+
+  it("paints the error edge and text with the output scheme's destructive roles", () => {
+    render(<ThemeProvider light solid>
+      <CodeBlock error filename="Build failed" code="failed output" />
+      <CodeBlock terminal error filename="Command failed" code={"$ build\ncommand output"} testID="terminal-error" />
+    </ThemeProvider>);
+    const color = (value: string) => composite(value, "#fff");
+    const title = screen.getByText("Build failed");
+    expect(color(getComputedStyle(title.parentElement!).borderTopColor)).toBe(color(lightColors.destructive));
+    expect(color(getComputedStyle(title).color)).toBe(color(destructiveText(lightColors)));
+    expect(color(getComputedStyle(screen.getByText("failed output")).color)).toBe(color(destructiveText(lightColors)));
+    expect(color(getComputedStyle(screen.getByTestId("terminal-error")).borderTopColor)).toBe(color(darkColors.destructive));
+    expect(color(getComputedStyle(screen.getByText("command output")).color)).toBe(color(destructiveText(darkColors)));
+  });
+
+  it("places floating actions before the capped code viewport", () => {
+    ui(<CodeBlock headerless code="build output" maxLines={2} actions={[
+      { label: "Retry build", icon: "refreshCw", onPress() {} },
+    ]} />);
+    const action = screen.getByRole("button", { name: "Retry build" });
+    expect(getComputedStyle(action.closest('[style*="position: absolute"]')!).position).toBe("absolute");
+    expect(action.compareDocumentPosition(screen.getByText("build output")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("uses a 24 px leading gap and wraps compact output within Trace", () => {
+    const line = "a-long-unbroken-output-line".repeat(20);
+    ui(<>
+      <CodeBlock compact code={line} testID="standalone-output" />
+      <TraceLine title="Build output" defaultOpen>
+        <CodeBlock compact code={line} testID="trace-output" />
+      </TraceLine>
+    </>);
+    const standalone = screen.getByTestId("standalone-output");
+    const embedded = screen.getByTestId("trace-output");
+    expect(getComputedStyle(standalone).marginTop).toBe("24px");
+    expect(getComputedStyle(embedded).marginTop).toBe("16px");
+    expect(getComputedStyle(embedded.parentElement!).marginTop).toBe("8px");
+    expect([...standalone.querySelectorAll("div")].some(node => getComputedStyle(node).overflowX === "auto")).toBe(true);
+    expect([...embedded.querySelectorAll("div")].some(node => getComputedStyle(node).overflowX === "auto")).toBe(false);
   });
 });
 
@@ -174,6 +321,9 @@ describe("CodeBlock collapsible", () => {
     expect(container.textContent).not.toContain("line 4");
     const expander = screen.getByRole("button", { name: /Show all 10 lines/ });
     expect(expander.getAttribute("aria-expanded")).toBe("false");
+    const regionId = expander.getAttribute("aria-controls");
+    expect(regionId).toBeTruthy();
+    expect(document.getElementById(regionId!)?.textContent).toContain("line 3");
     fireEvent.click(expander);
     expect(container.textContent).toContain("line 10");
     expect(screen.getByText("Show less")).toBeTruthy();
@@ -251,10 +401,21 @@ describe("CodeBlock terminal + numbered", () => {
     expect(container.textContent).toContain("done");
   });
 
+  it("renders a bare ANSI terminal log and copies it without escapes or a synthetic prompt", () => {
+    const onCopy = mock((_code: string) => {});
+    const { container } = ui(<CodeBlock terminal ansi copy code={"\u001b[32mReady\u001b[0m"} onCopy={onCopy} />);
+    expect(screen.getByText("Ready")).toBeTruthy();
+    expect(container.textContent).not.toContain("\u001b");
+    expect(container.textContent).not.toContain("$ ");
+    fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
+    expect(onCopy.mock.calls[0]?.[0]).toBe("Ready");
+  });
+
   it("offsets the numbered gutter by startLine", () => {
     ui(<CodeBlock numbered startLine={41} code={"a\nb"} />);
     expect(screen.getByText("41")).toBeTruthy();
     expect(screen.getByText("42")).toBeTruthy();
+    expect(screen.getByText("41").closest('[aria-hidden="true"]')?.contains(screen.getByText("42"))).toBe(true);
     expect(screen.queryByText("1")).toBeNull();
   });
 });

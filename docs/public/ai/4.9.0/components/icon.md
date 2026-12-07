@@ -3,7 +3,7 @@
 Package: @nannier/canvas
 Version: 4.9.0
 Status: source-snapshot (not proof of an npm release)
-Source SHA-256: 35f25b7683e35547fe24ff2c7541500550d72c13c76950cfc9c2f1e3e53ee906
+Source SHA-256: 510dbbf312911bebccf1b0c3797fe2ebf5192e1111bd806d77dbf2a63ab93d7d
 
 Source: `src/atoms/icon/icon.md`
 Human reference: https://canvas.nannier.com/components/icon
@@ -380,6 +380,7 @@ gallery filters by both: search a name, or pick a category.
 | flagTriangleRight | boolean \| undefined | no |  | `flag-triangle-right` |
 | flame | boolean \| undefined | no |  | `flame` |
 | flashlight | boolean \| undefined | no |  | `flashlight` |
+| flaskConical | boolean \| undefined | no |  | `flask-conical` |
 | flower | boolean \| undefined | no |  | `flower` |
 | folder | boolean \| undefined | no |  | `folder` |
 | folderCheck | boolean \| undefined | no |  | `folder-check` |
@@ -419,6 +420,7 @@ gallery filters by both: search a name, or pick a category.
 | hourglass | boolean \| undefined | no |  | `hourglass` |
 | idCard | boolean \| undefined | no |  | `id-card` |
 | image | boolean \| undefined | no |  | `image` |
+| imageOff | boolean \| undefined | no |  | `image-off` |
 | images | boolean \| undefined | no |  | `images` |
 | inbox | boolean \| undefined | no |  | `inbox` |
 | info | boolean \| undefined | no |  | `info` |
@@ -584,6 +586,7 @@ gallery filters by both: search a name, or pick a category.
 | textAlignCenter | boolean \| undefined | no |  | `text-align-center` |
 | textAlignJustify | boolean \| undefined | no |  | `text-align-justify` |
 | textCursorInput | boolean \| undefined | no |  | `text-cursor-input` |
+| textWrap | boolean \| undefined | no |  | `text-wrap` |
 | thermometer | boolean \| undefined | no |  | `thermometer` |
 | thumbsDown | boolean \| undefined | no |  | `thumbs-down` |
 | thumbsUp | boolean \| undefined | no |  | `thumbs-up` |

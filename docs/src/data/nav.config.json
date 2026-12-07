@@ -114,6 +114,11 @@
       "label": "Templates",
       "href": "/templates",
       "icon": "layout-grid"
+    },
+    "section-ai": {
+      "label": "AI",
+      "href": "/ai",
+      "icon": "layout-grid"
     }
   },
   "web": {
@@ -461,11 +466,6 @@
             "icon": "chevron-down"
           },
           {
-            "slug": "code-block",
-            "label": "CodeBlock",
-            "icon": "code"
-          },
-          {
             "slug": "carousel",
             "label": "Carousel",
             "icon": "image"
@@ -489,11 +489,6 @@
             "slug": "calendar",
             "label": "Calendar",
             "icon": "calendar"
-          },
-          {
-            "slug": "chat",
-            "label": "Chat",
-            "icon": "message-circle"
           },
           {
             "slug": "board",
@@ -741,6 +736,235 @@
         ]
       },
       {
+        "group": "AI",
+        "icon": "layout-grid",
+        "collapsible": true,
+        "overview": "section-ai",
+        "base": "/components",
+        "components": [
+          {
+            "slug": "chat",
+            "label": "Chat",
+            "icon": "message-circle"
+          },
+          {
+            "slug": "trace",
+            "label": "Trace",
+            "icon": "list"
+          },
+          {
+            "slug": "message-scroller",
+            "label": "MessageScroller",
+            "icon": "message-circle"
+          },
+          {
+            "slug": "bubble",
+            "label": "Bubble",
+            "icon": "message-circle"
+          },
+          {
+            "slug": "message",
+            "label": "Message",
+            "icon": "message-circle"
+          },
+          {
+            "slug": "attachment",
+            "label": "Attachment",
+            "icon": "paperclip"
+          },
+          {
+            "slug": "reasoning",
+            "label": "Reasoning",
+            "icon": "lightbulb"
+          },
+          {
+            "slug": "tool-call",
+            "label": "ToolCall",
+            "icon": "wrench"
+          },
+          {
+            "slug": "confirmation",
+            "label": "Confirmation",
+            "icon": "shield-alert"
+          },
+          {
+            "slug": "chain-of-thought",
+            "label": "ChainOfThought",
+            "icon": "list-checks"
+          },
+          {
+            "slug": "subagent",
+            "label": "Subagent",
+            "icon": "bot"
+          },
+          {
+            "slug": "task",
+            "label": "Task",
+            "icon": "clipboard-list"
+          },
+          {
+            "slug": "plan",
+            "label": "Plan",
+            "icon": "list-ordered"
+          },
+          {
+            "slug": "queue",
+            "label": "Queue",
+            "icon": "list-checks"
+          },
+          {
+            "slug": "checkpoint",
+            "label": "Checkpoint",
+            "icon": "history"
+          },
+          {
+            "slug": "sources",
+            "label": "Sources",
+            "icon": "globe"
+          },
+          {
+            "slug": "inline-citation",
+            "label": "InlineCitation",
+            "icon": "link"
+          },
+          {
+            "slug": "suggestions",
+            "label": "Suggestions",
+            "icon": "sparkles"
+          },
+          {
+            "slug": "model-selector",
+            "label": "ModelSelector",
+            "icon": "cpu"
+          },
+          {
+            "slug": "context-meter",
+            "label": "ContextMeter",
+            "icon": "gauge"
+          },
+          {
+            "slug": "message-branch",
+            "label": "MessageBranch",
+            "icon": "git-branch"
+          },
+          {
+            "slug": "persona",
+            "label": "Persona",
+            "icon": "sparkles"
+          },
+          {
+            "slug": "open-in-chat",
+            "label": "OpenInChat",
+            "icon": "external-link"
+          },
+          {
+            "slug": "terminal",
+            "label": "Terminal",
+            "icon": "terminal"
+          },
+          {
+            "slug": "stack-trace",
+            "label": "StackTrace",
+            "icon": "circle-x"
+          },
+          {
+            "slug": "test-results",
+            "label": "TestResults",
+            "icon": "flask-conical"
+          },
+          {
+            "slug": "commit",
+            "label": "Commit",
+            "icon": "git-commit-horizontal"
+          },
+          {
+            "slug": "file-tree",
+            "label": "FileTree",
+            "icon": "list-tree"
+          },
+          {
+            "slug": "package-info",
+            "label": "PackageInfo",
+            "icon": "box"
+          },
+          {
+            "slug": "environment-variables",
+            "label": "EnvironmentVariables",
+            "icon": "variable"
+          },
+          {
+            "slug": "sandbox-run",
+            "label": "SandboxRun",
+            "icon": "square-terminal"
+          },
+          {
+            "slug": "generated-image",
+            "label": "GeneratedImage",
+            "icon": "image"
+          },
+          {
+            "slug": "artifact",
+            "label": "Artifact",
+            "icon": "panel-right"
+          },
+          {
+            "slug": "agent-card",
+            "label": "AgentCard",
+            "icon": "bot"
+          },
+          {
+            "slug": "schema-display",
+            "label": "SchemaDisplay",
+            "icon": "braces"
+          },
+          {
+            "slug": "code-editor",
+            "label": "CodeEditor",
+            "icon": "code-xml"
+          },
+          {
+            "slug": "web-preview",
+            "label": "WebPreview",
+            "icon": "globe"
+          },
+          {
+            "slug": "sandbox",
+            "label": "Sandbox",
+            "icon": "app-window"
+          },
+          {
+            "slug": "transcription",
+            "label": "Transcription",
+            "icon": "scroll-text"
+          },
+          {
+            "slug": "audio-player",
+            "label": "AudioPlayer",
+            "icon": "headphones"
+          },
+          {
+            "slug": "voice-selector",
+            "label": "VoiceSelector",
+            "icon": "volume-2"
+          },
+          {
+            "slug": "speech-input",
+            "label": "SpeechInput",
+            "icon": "mic"
+          },
+          {
+            "slug": "mic-selector",
+            "label": "MicSelector",
+            "icon": "usb"
+          },
+          {
+            "slug": "code-block",
+            "label": "CodeBlock",
+            "icon": "code"
+          }
+        ]
+      },
+      {
         "group": "Guides",
         "icon": "book-open",
         "collapsible": true,
@@ -950,6 +1174,7 @@
             "Surfaces & data",
             "Charts",
             "Overlays & feedback",
+            "AI",
             "Templates",
             "Patterns"
           ]

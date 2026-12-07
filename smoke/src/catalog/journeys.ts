@@ -13,6 +13,13 @@ export const JOURNEYS = [
   { route: "/testing/hover", title: "Hover", description: "Pointer hover states" },
   { route: "/testing/avatar", title: "Avatar", description: "Generated avatar colours" },
   { route: "/testing/flow-editor", title: "FlowEditor", description: "Drag, connect, add, delete, pan and zoom" },
+  { route: "/testing/generated-image", title: "GeneratedImage", description: "Placeholder, reveal and error faces" },
+  { route: "/testing/chat-motion", title: "Chat motion", description: "Row entrance, typing dots and streaming caret" },
+  { route: "/testing/message-scroller", title: "MessageScroller", description: "Anchor, follow, prepend and jump" },
+  { route: "/testing/fade-scroller", title: "Attachment scrolling", description: "Snap points and edge fades across surfaces" },
+  { route: "/testing/trace", title: "Trace", description: "Running titles, live disclosure and React commits" },
+  { route: "/testing/persona", title: "Persona", description: "Five states, their transitions and still poses" },
+  { route: "/testing/speech-input", title: "SpeechInput", description: "Listening rings, sizes and Reduce Motion" },
 ] as const;
 
 export type JourneyRoute = (typeof JOURNEYS)[number]["route"];

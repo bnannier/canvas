@@ -4,6 +4,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { lightColors as t } from "../src/style/tokens.ts";
 import { DISPLAY_FONT, MONO_FONT } from "../src/style/mono.ts";
 import { ThemeProvider } from "../src/style/theme.tsx";
+import { webSkin as scroller } from "../src/organisms/message-scroller/message-scroller.styles.ts";
+import { webSkin as message } from "../src/molecules/message/message.styles.ts";
 import * as chat from "../src/organisms/chat/chat.styles.ts";
 import * as md from "../src/organisms/chat/markdown.styles.ts";
 import { ChatMessage, ChatThread, ChatComposer, type ChatMessageData } from "../src/organisms/chat/chat.tsx";
@@ -27,14 +29,13 @@ const summaryLook = (text: string) => {
 describe("the v4 chat", () => {
   it("frames the conversation as a card and spaces the thread 16 in, 14 apart", () => {
     expect(chat.frame(t)).toMatchObject({ backgroundColor: t.card, borderWidth: 1, borderColor: t.border, borderRadius: 16, overflow: "hidden" });
-    expect(chat.content).toMatchObject({ padding: 16, gap: 14 });
-    expect(chat.blocks.gap).toBe(14);
+    expect(scroller.content).toMatchObject({ padding: 16, gap: 14 });
+    expect(scroller.metrics.gap).toBe(14);
     expect(chat.messageContent.gap).toBe(6);
   });
 
   it("draws the user bubble in the accent's soft wash, its bottom end tucked to 4", () => {
-    expect(chat.webSkin.message(t, true)).toMatchObject({ backgroundColor: t["primary-soft"], borderRadius: 16, borderBottomEndRadius: 4, paddingHorizontal: 13, paddingVertical: 9 });
-    expect(chat.webSkin.message(t, false)).toEqual({});
+    expect(chat.threadBubbleSkin.box(t, "default", true)).toMatchObject({ backgroundColor: t["primary-soft"], borderRadius: 16, borderBottomEndRadius: 4, paddingHorizontal: 13, paddingVertical: 9 });
     expect(chat.webSkin.body(t)).toMatchObject({ fontSize: 14, lineHeight: 21.7 });
     expect(chat.webSkin.label(t)).toMatchObject({ fontSize: 11, fontWeight: "500", color: t["subtle-foreground"] });
   });
@@ -52,6 +53,7 @@ describe("the v4 chat", () => {
       const entry = screen.getByRole("textbox", { name: "Message" });
       const style = getComputedStyle(entry);
       expect(style.minHeight).toBe("32px");
+      expect(style.maxHeight).toBe(assistant ? "152px" : "164px");
       expect(style.fontSize).toBe(assistant ? "15px" : "14px");
       expect(style.lineHeight).toBe(assistant ? "20px" : "22px");
       expect(style.fontWeight).toBe("400");
@@ -84,9 +86,9 @@ describe("the v4 chat", () => {
   });
 
   it("shows pending as three 5px subtle dots 3 apart before a 13px muted label", () => {
-    expect(chat.dot(t)).toMatchObject({ width: 5, height: 5, backgroundColor: t["subtle-foreground"] });
-    expect(chat.dots.gap).toBe(3);
-    expect(chat.thinkingLabel(t)).toMatchObject({ fontSize: 13, color: t["muted-foreground"] });
+    expect(message.typing.dot(t)).toMatchObject({ width: 5, height: 5, backgroundColor: t["subtle-foreground"] });
+    expect(message.typing.dots.gap).toBe(3);
+    expect(chat.chatTypingSkin.typing.label(t)).toMatchObject({ fontSize: 13, color: t["muted-foreground"] });
   });
 
   // msgH: `${!me&&(m.author||m.provider)?<the 500 11 author line>:''}`.
@@ -98,15 +100,12 @@ describe("the v4 chat", () => {
     expect(screen.getByText("Planner")).toBeTruthy();
   });
 
-  // The hand-off draws no activity line, so the default keeps the line 0d5af5fc introduced
-  // (13 / 18 in the subtle ink), before e7a942aa set the desktop's 14 / 21 muted one on it.
-  it("sets a folded activity line at 13 / 18 in the subtle ink", () => {
-    expect(chat.activityLabel(t)).toEqual({ fontSize: 13, lineHeight: 18, color: t["subtle-foreground"] });
+  it("sets a folded activity line at 14 / 20 in the muted ink", () => {
     inLight(createElement(ChatMessage, { message: ranTests }));
-    expect(summaryLook("Ran bun test")).toEqual({ fontSize: "13px", lineHeight: "18px" });
+    expect(summaryLook("Ran bun test")).toEqual({ fontSize: "14px", lineHeight: "20px" });
     cleanup();
     inLight(createElement(ChatThread, { messages: [readNotes, ranTests] }));
-    expect(summaryLook("Read the release notes, Ran bun test")).toEqual({ fontSize: "13px", lineHeight: "18px" });
+    expect(summaryLook("Read the release notes, Ran bun test")).toEqual({ fontSize: "14px", lineHeight: "20px" });
   });
 
   it("sets document Markdown at 14 / 1.55 with 600 headings and mono inline code", () => {
@@ -127,7 +126,8 @@ describe("the assistant chat", () => {
   it("centers one column whose composer box is 768 at most, with the messages inset 16 and the replies 20", () => {
     expect(chat.ASSISTANT_COMPOSER_MAX).toBe(768);
     expect(chat.ASSISTANT_COLUMN_MAX).toBe(768 + 24 * 2);
-    expect(chat.assistantContent).toEqual({ width: "100%", maxWidth: 816, alignSelf: "center", flexGrow: 1, paddingHorizontal: 24 + 16, paddingVertical: 24 });
+    expect(chat.assistantContent).toEqual({ width: "100%", maxWidth: 816, alignSelf: "center", flexGrow: 1, paddingVertical: 24 });
+    expect(chat.assistantRowGutter).toEqual({ paddingHorizontal: 40 });
     expect(chat.assistantAssistantRow).toEqual({ paddingStart: 4 });
     expect(chat.assistantUserRow).toMatchObject({ justifyContent: "flex-end", paddingStart: "20%" });
     expect(chat.assistantActivity).toMatchObject({ paddingStart: 4 });
@@ -140,7 +140,7 @@ describe("the assistant chat", () => {
   it("sets turns that change speaker 40 apart and the blocks of one turn 20", () => {
     expect(chat.TURN_GAP).toBe(40);
     expect(chat.BLOCK_GAP).toBe(20);
-    expect(chat.assistantBlocks.gap).toBeUndefined();
+    expect(chat.assistantScrollerSkin.metrics.gap).toBe(0);
     expect(chat.REPLY_SPACING).toEqual({ block: 12, list: 0 });
   });
 
@@ -169,18 +169,17 @@ describe("the assistant chat", () => {
     expect(screen.queryByText("You")).toBeNull();
   });
 
-  it("sets a folded activity line at 14 / 21 in the muted ink", () => {
-    expect(chat.assistantActivityLabel(t)).toEqual({ fontSize: 14, lineHeight: 21, color: t["muted-foreground"] });
+  it("sets a folded activity line at 14 / 20 in the muted ink", () => {
     inLight(createElement(ChatMessage, { assistant: true, message: ranTests }));
-    expect(summaryLook("Ran bun test")).toEqual({ fontSize: "14px", lineHeight: "21px" });
+    expect(summaryLook("Ran bun test")).toEqual({ fontSize: "14px", lineHeight: "20px" });
     cleanup();
     inLight(createElement(ChatThread, { assistant: true, messages: [readNotes, ranTests] }));
-    expect(summaryLook("Read the release notes, Ran bun test")).toEqual({ fontSize: "14px", lineHeight: "21px" });
+    expect(summaryLook("Read the release notes, Ran bun test")).toEqual({ fontSize: "14px", lineHeight: "20px" });
   });
 
   it("leaves the default chat on the hand-off's corners", () => {
-    expect(chat.webSkin.message(t, true).borderRadius).toBe(16);
+    expect(chat.threadBubbleSkin.box(t, "default", true).borderRadius).toBe(16);
     expect(chat.composerSurface(t, false).borderRadius).toBe(16);
-    expect(chat.webSkin.assistantMessage(t).borderRadius).not.toBe(chat.webSkin.message(t, true).borderRadius);
+    expect(chat.webSkin.assistantMessage(t).borderRadius).not.toBe(chat.threadBubbleSkin.box(t, "default", true).borderRadius);
   });
 });

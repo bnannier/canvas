@@ -2,6 +2,14 @@
   "version": 2,
   "evidenceLog": "tools/native/liquid-motion.md",
   "sources": [
+    "src/molecules/message/message.motion.ts",
+    "src/organisms/chat/chat.motion.ts",
+    "src/atoms/persona/persona.motion.ts",
+    "src/molecules/generated-image/generated-image.motion.ts",
+    "src/molecules/trace/trace.motion.ts",
+    "src/organisms/flow-editor/flow-editor.motion.ts",
+    "src/molecules/trace/trace.transitions.tsx",
+    "src/style/fade-scroller-look.ts",
     "src/style/motion.ts",
     "src/style/glass-surface/web-frost.ts",
     "src/style/glass-surface/web-navigation-glass.ts",
@@ -16,9 +24,45 @@
     "docs/src/sections/layout-motion.tsx",
     "docs/src/sections/overlays.tsx",
     "docs/src/ui/showcase/demo.tsx",
-    "docs/src/ui/showcase/section-vignette.tsx"
+    "docs/src/ui/showcase/section-vignette.tsx",
+    "src/molecules/speech-input/speech-input.motion.ts"
   ],
   "references": [
+    {
+      "name": "generated-image-reveal",
+      "what": "The v4 brisk reveal opacity curve, used in a stationary image frame.",
+      "run": "Compare cvRev in the v4 hand-off with Generate and Show image on /testing/generated-image.",
+      "strips": [],
+      "card": "tools/native/liquid-motion.md#generated-image-reveal"
+    },
+    {
+      "name": "v4-chat-motion",
+      "what": "The v4 Chat caret, typing dots and appended rows.",
+      "run": "Open the vendored Component Chat streaming example and the Data page Chat card. Compare with /testing/chat-motion.",
+      "strips": [],
+      "card": "tools/native/liquid-motion.md#v4-chat-motion"
+    },
+    {
+      "name": "scroll-edge-fade",
+      "what": "A backdrop-coloured horizontal fade at the edge with more files.",
+      "run": "Compare the mobile navbar edge paint and the shadcn.io attachment group at rest, in the middle and at its end.",
+      "strips": [],
+      "card": "tools/native/liquid-motion.md#scroll-edge-fade"
+    },
+    {
+      "name": "persona-states",
+      "what": "Five assistant states and changes between them, drawn with Canvas accent blooms.",
+      "run": "Open https://www.shadcn.io/ui/persona, choose each state, and compare idle to thinking and speaking to asleep with /testing/persona.",
+      "strips": [],
+      "card": "tools/native/liquid-motion.md#persona-states"
+    },
+    {
+      "name": "shadcn-trace",
+      "what": "The shadcn.io Trace first preview, its expandable trigger, status and link examples.",
+      "run": "Open https://www.shadcn.io/ui/trace in Chromium. Inspect the bounded pnpm example at 390 and 1440 px, toggle its git diff disclosure and sample the running title in the Status example.",
+      "strips": [],
+      "card": "tools/native/liquid-motion.md#shadcn-trace"
+    },
     {
       "name": "ios-native-menu",
       "what": "the native iOS 26 UIMenu behind the docs header's hamburger (unstable_headerRightItems), open and dismiss, iPhone 17 Pro simulator on iOS 26.3, dark glass",
@@ -188,16 +232,29 @@
       "run": "Run the docs on localhost:8081 and inspect each section at 1440, 768, and 390px; enable live Reduced Motion, scroll cards into/out of view, and take over with pointer, touch, keyboard, or typing. Captures are temporary only.",
       "strips": [],
       "card": "tools/native/liquid-motion.md#section-functional-showcases"
+    },
+    {
+      "name": "speech-input-listening",
+      "what": "Destructive dictation rings using the hand-off timeline pulse, staggered in thirds.",
+      "run": "Sample the timeline pulse in the vendored Templates detail page over three 2.4-second cycles. Compare the shadcn.io Speech Input listening control for the three-ring layering.",
+      "strips": [],
+      "card": "tools/native/liquid-motion.md#speech-input-listening"
     }
   ],
   "harness": {
     "baseUrl": "http://localhost:8081",
     "routes": [
+      "/testing/chat-motion",
+      "/testing/fade-scroller",
+      "/testing/persona",
+      "/testing/generated-image",
+      "/testing/trace",
       "/testing/materials",
       "/testing/hover",
       "/testing/avatar",
       "/testing/page-look",
-      "/testing/library-hero"
+      "/testing/library-hero",
+      "/testing/speech-input"
     ],
     "fixtures": "smoke/src/testing",
     "notes": "bun run dev in docs/ starts Metro on 8081 and the native opener on 8790. Web motion evidence: record the shipped page with the tuning-harness skill's record-motion.mjs (the motion Playwright project was removed with the liquid motion on 2026-09-22). Native: the installed docs dev app on a booted simulator or emulator, recorded with the same script."

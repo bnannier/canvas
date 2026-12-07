@@ -8,39 +8,13 @@ import { type CodeBlockSkin, type Density } from "./code-block.shared.js";
 // light/dark. Surfaced CodeBlock variants use static content frost with these opaque
 // fills as their solid fallback. Code ink stays unwarped.
 //
-// The look is the Canvas v4 hand-off's code block (`K.def('code-block')` in
-// tools/v4/handoff/cv-kit-data.js, with its code-driven form, cv-kit-code3.js
-// `O('code-block')`):
-//
-//   The card: the code-card corner on a `border` hairline over the sunken well
-//   (`surface-sunken`, the hand-off's bg2). A header row of at least 36 sits on top,
-//   14 in at the start and 12 at the end, over a `border` hairline: the file name (or
-//   the language) in 12 px mono in the subtle ink, a 12 px mono language detail when
-//   both are set, and the copy chip (a 26 tall, 8 in, `field-border` hairline chip of a
-//   13 px glyph and a 500 12 label in the muted ink). Tabs are 6 by 10, 500 12, the
-//   active one in the foreground over a 2 px accent underline, the rest subtle.
-//   The code: 13 / 1.7 mono (12 compact), 14 above and below (8 compact), each row 16
-//   in (12 compact); line numbers in the subtle ink, 14 before the code. A highlighted
-//   row takes the accent's soft wash, a diff row the success or destructive wash with
-//   its marker in the text-grade ink. A collapsed block closes on a `border` hairline
-//   with a 500 12 "show more" in the accent's text ink, 8 by 16.
-//   The terminal: the dark scheme's page as a fixed dark window in every scheme, its
-//   header the three 9 px status dots and the label, the prompt in the success green,
-//   commands in the dark foreground and output in the dark subtle ink.
-//   The `playground` density is the hand-off component page's own JSX card instead
-//   (Component.dc.html lines 171 to 174, the playground's output, drawn by the page and
-//   not by its CodeBlock renderer): `border:1px solid var(--ln);border-radius:16px;
-//   background:var(--bg2)`, its bar `height:40px;padding:0 8px 0 16px;...;border-bottom:
-//   1px solid var(--ln);background:var(--sf)` with the 400 12px mono tx3 label and a Copy
-//   button `height:28px;padding:0 10px;border-radius:8px;...;font:500 12px var(--ft);
-//   color:var(--tx2);border:1px solid var(--ln2)` of a 13 px glyph 6 before its label,
-//   and its `<pre style="padding:16px 18px;font:400 13px/1.7 var(--fm)">`. The `snippet`
-//   density is the same page's own snippet (line 283, the Usage section's block):
-//   `padding:16px 18px;border-radius:14px;background:var(--bg2);border:1px solid
-//   var(--ln);font:400 13px/1.7 var(--fm)`, the code-card corner with the playground's
-//   code inset. The `guide` density is its card snippet (line 288, the block in a Usage
-//   guidance card): `padding:12px 14px;border-radius:10px;...;font:400 12px/1.65
-//   var(--fm)`, the card-snippet corner.
+// Default and compact geometry follows the supplied shadcn Code Block measurements:
+// a 10px frame, 14/22.75 or 12/19.5 code, 12px or 10px body inset, and a
+// header with no separator. Its title is 14/20 or 12/16 interface type. Actions
+// are 24px squares with 12px glyphs. Palette, typeface and material remain Canvas.
+// The playground, snippet and guide densities are docs-specific v4 treatments;
+// their authored geometry remains scoped to those densities. Terminal chrome and
+// inline/transcript treatments are retained kit capabilities, not reference parity.
 //
 // CodeBlock is a "Shared" platform treatment: neither iOS nor Android ships a code
 // display control, and the web reference is the standard `pre`/`code` HTML pattern,
@@ -57,10 +31,10 @@ export const TRANSCRIPT_MONO = { fontFamily: TERMINAL_FONT } as const;
 
 // --- type ramp ---------------------------------------------------------------
 
-// The code type: 13 / 1.7, the compact 12 / 1.7, and the card snippet's 12 / 1.65
+// Default and compact type follow the measured shadcn page. Legacy docs densities retain 13 / 1.7, the compact 12 / 1.7, and the card snippet's 12 / 1.65
 // (Component.dc.html line 288, `font:400 12px/1.65 var(--fm)`).
-const codeType: TextStyle = { fontSize: 13, lineHeight: 22.1 };
-const codeTypeCompact: TextStyle = { fontSize: 12, lineHeight: 20.4 };
+const codeType: TextStyle = { fontSize: 14, lineHeight: 22.75 };
+const codeTypeCompact: TextStyle = { fontSize: 12, lineHeight: 19.5 };
 const codeTypeGuide: TextStyle = { fontSize: 12, lineHeight: 19.8 };
 
 // Code foreground color (text-foreground).
@@ -70,20 +44,15 @@ function codeText(tokens: ColorTokens): TextStyle {
 
 // --- surface -----------------------------------------------------------------
 
-// The code card: the sunken well on a hairline at the code-card corner (the card corner
-// on the playground card, `border-radius:16px`; the card-snippet corner on the guide
-// snippet, `border-radius:10px`). The fill is
-// OPAQUE (a content surface); `overflow: "hidden"` clips full-bleed row tints (line
-// highlight, diff) at the rounded corners. Its header bar and the terminal window
-// share the corner; the hairline is the inset the expander's corners sit inside.
-const CARD_RADIUS = platformShape.web.codeCard;
+// The output well clips full-bleed row tints. The header shares its corner and
+// the expander sits just inside its border. Docs densities keep their own shape.
+const CARD_RADIUS = platformShape.web.codeOutput;
 const PLAYGROUND_RADIUS = shape.web.card;
 const GUIDE_RADIUS = platformShape.web.cardSnippet;
 const CARD_BORDER = 1;
 
-/** The card's corner at a density: the code-card corner, the card corner on the playground card, or the card-snippet corner on the guide snippet. */
 function cardRadius(density: Density): number {
-  return density === "playground" ? PLAYGROUND_RADIUS : density === "guide" ? GUIDE_RADIUS : CARD_RADIUS;
+  return density === "playground" ? PLAYGROUND_RADIUS : density === "guide" ? GUIDE_RADIUS : density === "snippet" ? platformShape.web.codeCard : CARD_RADIUS;
 }
 
 function surface(tokens: ColorTokens, density: Density = "default"): ViewStyle {
@@ -106,12 +75,9 @@ const attachedTop: ViewStyle = {
   borderTopWidth: 0,
 };
 
-// The vertical padding per density (14, 8 compact, 16 on the playground card and the page
-// snippet, 12 on the guide snippet) and the row inset (16, 12 compact, 18 on the
-// playground card and the page snippet: their `padding:16px 18px`; 14 on the guide
-// snippet: its `padding:12px 14px`).
-const ROW_INSET: Record<Density, number> = { default: 16, compact: 12, playground: 18, snippet: 18, guide: 14 };
-const BODY_INSET: Record<Density, number> = { default: 14, compact: 8, playground: 16, snippet: 16, guide: 12 };
+// Rows own horizontal padding so highlights and diff tints can fill the well.
+const ROW_INSET: Record<Density, number> = { default: 12, compact: 10, playground: 18, snippet: 18, guide: 14 };
+const BODY_INSET: Record<Density, number> = { default: 12, compact: 10, playground: 16, snippet: 16, guide: 12 };
 function padUnit(density: Density): number {
   return ROW_INSET[density];
 }
@@ -139,6 +105,13 @@ function rowPad(density: Density, gutter: boolean): ViewStyle {
 // the hand-off's 40 px bar on the `card` fill (its `background:var(--sf)`), 16 in and 8
 // out (`padding:0 8px 0 16px`).
 function headerBar(tokens: ColorTokens, density: Density = "default"): ViewStyle {
+  if (density === "default" || density === "compact") {
+    const inset = density === "compact" ? 10 : 12;
+    return { flexDirection: "row", alignItems: "center", gap: 8, width: "100%",
+      paddingTop: inset, paddingHorizontal: inset, borderWidth: 1, borderBottomWidth: 0,
+      borderColor: tokens.border, borderTopStartRadius: CARD_RADIUS, borderTopEndRadius: CARD_RADIUS,
+      backgroundColor: tokens["surface-sunken"] };
+  }
   const playground = density === "playground";
   return {
     flexDirection: "row",
@@ -164,7 +137,11 @@ function headerBar(tokens: ColorTokens, density: Density = "default"): ViewStyle
 const headerBarWithTabs: ViewStyle = { paddingTop: 6, paddingBottom: 0, paddingStart: 8 };
 
 // The header label: 12 px mono in the subtle ink (the file name).
-function headerLabel(tokens: ColorTokens): TextStyle {
+function headerLabel(tokens: ColorTokens, density: Density = "default"): TextStyle {
+  if (density === "default" || density === "compact") return {
+    fontSize: density === "compact" ? 12 : 14, lineHeight: density === "compact" ? 16 : 20,
+    fontWeight: "500", color: tokens.foreground, minWidth: 0, flexShrink: 1,
+  };
   return { fontFamily: MONO_FONT, fontSize: 12, lineHeight: 16, color: tokens["subtle-foreground"] ?? tokens["muted-foreground"] };
 }
 
@@ -176,7 +153,7 @@ function headerBadge(tokens: ColorTokens): TextStyle {
 
 // When a header bar sits above the surface, the surface's own top corners must be
 // squared off so the two strips read as one card.
-const surfaceUnderHeader: ViewStyle = { borderTopStartRadius: 0, borderTopEndRadius: 0 };
+const surfaceUnderHeader: ViewStyle = { borderTopStartRadius: 0, borderTopEndRadius: 0, borderTopWidth: 0 };
 
 // --- tab strip ---------------------------------------------------------------
 
@@ -244,8 +221,8 @@ function gutterCol(density: Density): ViewStyle {
 }
 
 // One gutter row: a right-aligned number, 14 before the code.
-function gutterRow(_density: Density): ViewStyle {
-  return { alignItems: "flex-end", paddingEnd: 14 };
+function gutterRow(density: Density): ViewStyle {
+  return { alignItems: "flex-end", paddingEnd: density === "default" || density === "compact" ? 12 : 14 };
 }
 
 // Line numbers in the subtle ink, sharing the code type. `userSelect: "none"` keeps
@@ -278,7 +255,9 @@ function expanderClip(density: Density = "default"): ViewStyle {
     ? { borderBottomStartRadius: PLAYGROUND_RADIUS - CARD_BORDER, borderBottomEndRadius: PLAYGROUND_RADIUS - CARD_BORDER }
     : density === "guide"
       ? { borderBottomStartRadius: GUIDE_RADIUS - CARD_BORDER, borderBottomEndRadius: GUIDE_RADIUS - CARD_BORDER }
-      : { borderBottomStartRadius: CARD_RADIUS - CARD_BORDER, borderBottomEndRadius: CARD_RADIUS - CARD_BORDER };
+      : density === "snippet"
+        ? { borderBottomStartRadius: platformShape.web.codeCard - CARD_BORDER, borderBottomEndRadius: platformShape.web.codeCard - CARD_BORDER }
+        : { borderBottomStartRadius: CARD_RADIUS - CARD_BORDER, borderBottomEndRadius: CARD_RADIUS - CARD_BORDER };
 }
 
 // 500 12 in the accent's text ink.
@@ -426,6 +405,10 @@ const inlineCopyIcon = 13;
 function copyButton(tokens: ColorTokens, dark: boolean, floating: boolean, density: Density = "default"): ViewStyle {
   const t = dark ? DARK : tokens;
   const playground = density === "playground";
+  if (density === "default" || density === "compact") return {
+    width: 24, height: 24, minHeight: 24, borderRadius: platformShape.web.copyButton,
+    alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "transparent",
+  };
   return {
     flexDirection: "row",
     alignItems: "center",

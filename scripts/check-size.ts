@@ -150,7 +150,27 @@ const CORE_FILE_GZIP_OVERRIDES: Record<string, number> = {
 // 293,826 / 294,847B (web / iOS / Android); after, 306,788 / 307,727 / 308,626B, about
 // 13.8KB on every platform across some hundred components, with no new dependency. 316KiB
 // keeps 4.8% headroom over Android's figure; the per-import budgets below still hold.
-export const JS_MAX_GZIP = 323_584; // 316 KiB
+// AI phases 01–02, Bun 1.4.0: web 330,329 B, iOS 330,983 B, Android 331,971 B.
+// AI phases 03, 04, 24 and 31 integrated: web 340,685 B, iOS 341,304 B, Android 342,244 B.
+// Integrated AI components through Confirmation and ChainOfThought, Bun 1.4.0.
+// Web 347,514 B, iOS 348,304 B, Android 349,286 B.
+// With Subagent and Task: web 348,019 B, iOS 348,995 B, Android 349,976 B.
+// With Plan, Queue and Checkpoint: web 350,336 B, iOS 351,017 B, Android 352,160 B.
+// With Sources and WebPreview: web 354,614 B, iOS 355,786 B, Android 356,763 B.
+// With InlineCitation and Transcription: web 357,449 B, iOS 358,422 B, Android 359,288 B.
+// With Suggestions and AudioPlayer: web 359,605 B, iOS 360,878 B, Android 361,797 B.
+// With ModelSelector, CodeEditor and Sandbox: web 365,085 B, iOS 366,396 B, Android 367,739 B.
+// With ContextMeter, MessageBranch and OpenInChat: web 368,344 B, iOS 370,019 B, Android 370,950 B.
+// With Terminal and StackTrace: web 369,498 B, iOS 371,010 B, Android 372,135 B.
+// With TestResults and Commit: web 372,239 B, iOS 373,722 B, Android 374,744 B.
+// With FileTree, EnvironmentVariables and SandboxRun: web 376,806 B, iOS 378,075 B, Android 379,157 B.
+// With GeneratedImage and Artifact: web 378,983 B, iOS 380,363 B, Android 381,288 B.
+// With AgentCard and final SandboxRun geometry: web 380,273 B, iOS 381,526 B, Android 382,372 B.
+// With SchemaDisplay: web 382,165 B, iOS 383,200 B, Android 384,132 B.
+// With FlowEditor updates and VoiceSelector: web 384,419 B, iOS 385,836 B, Android 386,745 B.
+// With SpeechInput: web 385,566 B, iOS 386,911 B, Android 387,817 B.
+// With MicSelector and picker accessibility updates: web 386,970 B, iOS 388,339 B, Android 389,415 B.
+export const JS_MAX_GZIP = 389_415;
 
 export interface JavaScriptBudget {
   label: string;

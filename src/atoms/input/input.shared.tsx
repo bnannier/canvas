@@ -144,6 +144,7 @@ export type TextEntryProps = Pick<
   | "autoCorrect"
   | "autoFocus"
   | "maxLength"
+  | "blurOnSubmit"
   | "returnKeyType"
   | "textContentType"
   | "onSubmitEditing"
@@ -489,6 +490,7 @@ export function createInput(platformSkin: InputSkin) {
       maxLength: props.maxLength,
       returnKeyType: props.returnKeyType,
       textContentType: props.textContentType,
+      blurOnSubmit: props.blurOnSubmit,
       onSubmitEditing: props.onSubmitEditing,
       onKeyPress,
       testID: props.testID,

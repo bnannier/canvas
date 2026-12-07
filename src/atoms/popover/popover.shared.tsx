@@ -2,7 +2,7 @@ import { useMaterialTheme } from "../../style/glass-surface/use-material-theme.j
 import { EscapeLayerProvider, useEscapeLayer } from "../../style/escape-layer.js";
 import { cloneElement, isValidElement, useCallback, useContext, useEffect, useId, useRef, useState, type ReactElement, type ReactNode, type RefObject } from "react";
 import { StyleSheet, type Text as RNText } from "react-native";
-import { View, Text, GlassSurface, AnchoredOverlay, useOverlayHost, useMeasuredWidth, usePopoverFocus, type StyleProp, type ViewStyle } from "../../style/index.js";
+import { View, Text, useHoverOpening, useHoverCapable, devWarn, GlassSurface, AnchoredOverlay, useOverlayHost, useMeasuredWidth, usePopoverFocus, type StyleProp, type ViewStyle } from "../../style/index.js";
 import { Button as WebButton } from "../button/button.js";
 import { type PopoverSkin, type Placement } from "./popover.styles.js";
 import * as s from "./popover.styles.js";
@@ -25,7 +25,8 @@ function withPart(node: ReactNode, part: AnatomyTarget | undefined): ReactNode {
 // Presented as a phone sheet it is a modal dialog: the sheet holds the focus and dims the
 // page (src/style/anchored-overlay.tsx), so screen readers keep to it too (`aria-modal`).
 // Anchored, it is a non-modal dialog, as the owner decided for the web (AO-2).
-function PopoverFocusPanel({ focusRef, label, labelledBy, describedBy, scroll, children }: {
+function PopoverFocusPanel({ focusRef, label, labelledBy, describedBy, scroll, children, previewing }: {
+  previewing: boolean;
   focusRef: RefObject<View | null>;
   scroll?: boolean;
   label?: string;
@@ -51,7 +52,7 @@ function PopoverFocusPanel({ focusRef, label, labelledBy, describedBy, scroll, c
     if (ready && node.current) focusRef.current = node.current;
   }, [ready, attachment, focusRef]);
 
-  return <View style={scroll ? { flexShrink: 1 } : undefined} ref={attach} tabIndex={-1} role="dialog" aria-modal={sheet || undefined} aria-label={label} aria-labelledby={labelledBy} aria-describedby={describedBy}>{children}</View>;
+  return <View style={scroll ? { flexShrink: 1 } : undefined} ref={attach} tabIndex={-1} role={previewing ? "group" : "dialog"} aria-modal={sheet || undefined} aria-label={label} aria-labelledby={labelledBy} aria-describedby={describedBy}>{children}</View>;
 }
 
 // The beak rides the edge facing the trigger on the side the card actually took: `top`
@@ -102,6 +103,8 @@ function PopoverArrow({ skin, tokens, part }: { skin: PopoverSkin; tokens: Color
 //   card is shown at the trigger; when false, only the trigger renders.
 
 export interface PopoverProps {
+  /** Use the dense glass layer for option lists, with the same spacing. */
+  dense?: boolean;
   /** An existing trigger to anchor against; omits the built-in trigger and wrapper. */
   anchorRef?: RefObject<View | null>;
   /** Explicit name for a panel with custom content. */
@@ -118,8 +121,10 @@ export interface PopoverProps {
   panelWidth?: number;
   /** Maximum height of the floating card; its compact contents scroll within it. */
   maxHeight?: number;
-  /** Label for the trigger button. */
-  trigger?: string;
+  /** Label for the built-in button or an element that keeps its own press handler and accessible name. */
+  trigger?: string | ReactElement;
+  /** Preview on hover or keyboard focus where the pointer can hover. Pressed-open cards keep their usual presentation. */
+  opensOnHover?: boolean;
   /** Heading shown at the top of the floating card. */
   title?: string;
   /** Supporting line beneath the title. */
@@ -169,7 +174,8 @@ export function createPopover(skin: PopoverSkin, parts: PopoverParts = {}) {
   const Button = parts.Button ?? WebButton;
   return function Popover(props: PopoverProps) {
     const { trigger, title, description, children, actionLabel, inline, onOpenChange, testID, style } = props;
-    const { tokens, surface } = useMaterialTheme({ layer: "functional", floating: true });
+    const layer = props.dense ? "dense" : "functional";
+    const { tokens, surface } = useMaterialTheme({ layer, floating: true });
     const [internalOpen, setInternalOpen] = useState(false);
     // In static (inline) mode the card is always shown; otherwise it is
     // uncontrolled (the trigger toggles it) unless a controlled `open` is passed.
@@ -178,13 +184,21 @@ export function createPopover(skin: PopoverSkin, parts: PopoverParts = {}) {
       if (props.open === undefined) setInternalOpen(next);
       onOpenChange?.(next);
     };
+    const capable = useHoverCapable();
+    const enabled = !!props.opensOnHover && capable && !inline && props.anchorRef == null;
+    const hover = useHoverOpening({ enabled, open, onRequest: setOpen });
+    const element = isValidElement(trigger);
+    const triggerLabel = typeof trigger === "string" ? trigger : element ? "Popover" : "Open popover";
+    devWarn(!!props.opensOnHover && props.anchorRef != null, "[canvas] Popover: opensOnHover needs a rendered trigger.");
+    devWarn(element && !inline && !props.opensOnHover && props.open === undefined, "[canvas] Popover: an element trigger needs controlled open state or opensOnHover.");
+    devWarn(element && !title && !props.accessibilityLabel, "[canvas] Popover: give an element trigger's panel a title or accessibilityLabel.");
     // Escape dismisses the floating card via browser Escape or native accessibility escape. An inline
     // panel is an always-visible surface, not a dismissable overlay, so it
     // never subscribes.
     const escapeScope = useEscapeLayer(open && !inline, () => setOpen(false));
     // A controlled `open` with no onOpenChange can never actually close: the card is
     // pinned open, content on the page rather than something the user opened.
-    const dismissable = props.open === undefined || onOpenChange !== undefined;
+    const dismissable = !hover.previewing && (props.open === undefined || onOpenChange !== undefined);
     // Move focus into the panel when the floating card opens and restore it to the
     // trigger on close. The panel sets no trap of its own, unlike Dialog: the anchored
     // card is non-modal, and the phone sheet's hold on the focus is AnchoredOverlay's.
@@ -259,7 +273,7 @@ export function createPopover(skin: PopoverSkin, parts: PopoverParts = {}) {
         <AnatomyScope>
           <View testID={testID}>
             <View style={style}>
-              <GlassSurface floating style={skin.card(tokens)}>{panelFill}{panelBody}</GlassSurface>
+              <GlassSurface floating layer={layer} style={skin.card(tokens)}>{panelFill}{panelBody}</GlassSurface>
               {(props.top || props.bottom) && skin.arrow != null && (surface !== "glass" || skin.arrowUnderGlass) ? withPart(skin.arrow(tokens, placement, undefined, props.alignEnd), arrowPart) : null}
             </View>
           </View>
@@ -269,6 +283,7 @@ export function createPopover(skin: PopoverSkin, parts: PopoverParts = {}) {
 
     const floatingPanel = (
         <AnchoredOverlay
+          dense={props.dense}
           onAccessibilityEscape={escapeScope.onAccessibilityEscape}
           open={open}
           onDismiss={() => setOpen(false)}
@@ -285,8 +300,10 @@ export function createPopover(skin: PopoverSkin, parts: PopoverParts = {}) {
           decoration={<>{panelFill}{skin.arrow != null && (surface !== "glass" || skin.arrowUnderGlass) ? <PopoverArrow skin={skin} tokens={tokens} part={arrowPart} /> : null}</>}
           // A card pinned open skips the hosted dismiss backdrop (it would only block the page).
           dismissable={dismissable}
+          preserveFocus={hover.previewing && !hover.cardFocused}
+          panelEvents={enabled ? hover.card : undefined}
           onCardMount={() => moveAccessibilityFocus(firstLineRef.current)}
-          returnFocusRef={external ? undefined : buttonRef}
+          returnFocusRef={external || element ? undefined : buttonRef}
         >
           <EscapeLayerProvider scope={escapeScope}>
           {/* The anchor beak, drawn only when the skin supplies one (iOS) and only in
@@ -299,9 +316,10 @@ export function createPopover(skin: PopoverSkin, parts: PopoverParts = {}) {
               here and closing restores it to the trigger (usePopoverFocus). role
               "dialog" pairs with the trigger's aria-haspopup="dialog". */}
           <PopoverFocusPanel
+            previewing={hover.previewing}
             focusRef={panelRef}
             scroll={compact}
-            label={props.accessibilityLabel ?? (title == null ? trigger ?? "Open popover" : undefined)}
+            label={props.accessibilityLabel ?? (title == null ? triggerLabel : undefined)}
             labelledBy={props.accessibilityLabel == null && title != null ? titleId : undefined}
             describedBy={description != null ? descriptionId : undefined}
           >
@@ -328,10 +346,18 @@ export function createPopover(skin: PopoverSkin, parts: PopoverParts = {}) {
           style={[s.wrapper, open && !host ? s.wrapperLifted : null, style]}
           onLayout={onTriggerLayout}
         >
-          <View ref={triggerPart?.ref} onLayout={triggerPart?.onLayout} style={s.triggerWrap}>
-            <Button ref={buttonRef} outline small expanded={open} haspopup="dialog" onPress={() => setOpen(!open)}>
+          <View ref={triggerPart?.ref} onLayout={triggerPart?.onLayout} style={s.triggerWrap}
+            onPointerDown={enabled ? hover.trigger.onPointerDown : undefined}
+            onPointerUp={enabled ? hover.trigger.onPointerUp : undefined}
+            onPointerCancel={enabled ? hover.trigger.onPointerCancel : undefined}
+            onPointerEnter={enabled ? hover.trigger.onPointerEnter : undefined}
+            onPointerLeave={enabled ? hover.trigger.onPointerLeave : undefined}
+            onFocus={enabled ? hover.trigger.onFocus : undefined}
+            onBlur={enabled ? hover.trigger.onBlur : undefined}
+          >
+            {element ? trigger : <Button ref={buttonRef} outline small expanded={open} haspopup="dialog" onPress={() => { if (!hover.previewing) setOpen(!open); }}>
               {trigger ?? "Open popover"}
-            </Button>
+            </Button>}
           </View>
 
           {/* The card prefers the placement's side and flips when it lacks room; the

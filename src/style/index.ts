@@ -31,6 +31,7 @@ export * from "./floating-label.js";
 export * from "./ripple.js";
 export * from "./ripple-clip.js";
 export * from "./use-controllable-state.js";
+export * from "./use-live-disclosure.js";
 export * from "./use-wheel.js";
 export * from "./gesture-surface.js";
 export * from "./use-hardware-back.js";
@@ -43,6 +44,7 @@ export { supportsNativeDriver, thereAndBack, keyframes, useReducedMotion, enable
 export * from "./loop.js";
 export * from "./a11y-preferences.js";
 export * from "./pointer.js";
+export * from "./hover-opening.js";
 export * from "./primitives.js";
 export * from "./portal.js";
 export * from "./anchored-overlay.js";
@@ -56,3 +58,4 @@ export { legibleWash, type GlassWash } from "./glass-surface/glass-wash.js";
 // per-platform host stay internal; the bridge is public so an app hosting its own
 // RN Modal can give its frost surfaces the same page blur the kit's sheets get).
 export { GlassModalBlurTarget } from "./glass-surface/glass-surface.shared.js";
+export { urlHost } from "./url-host.js";

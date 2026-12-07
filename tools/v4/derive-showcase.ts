@@ -142,7 +142,7 @@ export function deriveSection(page: string): DerivedSection {
  * taking that card's tile floor, frame and subsection, and its names appended to that
  * subsection's header list.
  */
-function withRepositoryCards(pages: Record<keyof typeof SECTION_PAGES, DerivedSection>): Record<keyof typeof SECTION_PAGES, DerivedSection> {
+function withRepositoryCards(pages: Record<keyof typeof SECTION_PAGES | "ai", DerivedSection>) {
   const handoffLinks = new Set(Object.values(pages).flatMap((section) => section.cards.flatMap((card) => card.links)));
   const handoffIds = new Set(Object.values(pages).flatMap((section) => section.cards.map((card) => card.id)));
   for (const own of REPOSITORY_CARDS) {
@@ -152,7 +152,7 @@ function withRepositoryCards(pages: Record<keyof typeof SECTION_PAGES, DerivedSe
       if (handoffLinks.has(slug)) throw new Error(`REPOSITORY_CARDS ${own.id}: the hand-off links "${slug}" from a card now; drop it from REPOSITORY_CARDS`);
       if (!REPOSITORY_COMPONENTS[slug]) throw new Error(`REPOSITORY_CARDS ${own.id}: "${slug}" is not a REPOSITORY_COMPONENTS component`);
     }
-    const section = pages[own.page as keyof typeof SECTION_PAGES];
+    const section = pages[own.page as keyof typeof pages];
     const at = section.cards.findIndex((card) => card.id === own.after);
     if (at < 0) throw new Error(`REPOSITORY_CARDS ${own.id}: no card "${own.after}" on the ${own.page} page`);
     const { tile, inset, gap, headGap, footGap, group } = section.cards[at]!;
@@ -175,10 +175,16 @@ function withRepositoryCards(pages: Record<keyof typeof SECTION_PAGES, DerivedSe
 }
 
 /** Every section page's cards and subsections, with the repository's cards in place. */
-export function deriveShowcase(): Record<keyof typeof SECTION_PAGES, DerivedSection> {
-  return withRepositoryCards(Object.fromEntries(
+export function deriveShowcase() {
+  const pages = Object.fromEntries(
     Object.entries(SECTION_PAGES).map(([id, page]) => [id, deriveSection(page)]),
-  ) as Record<keyof typeof SECTION_PAGES, DerivedSection>);
+  ) as Record<keyof typeof SECTION_PAGES, DerivedSection>;
+  const aiNames = new Set(["Chat", "CodeBlock"]);
+  const aiCards = pages.data.cards.filter((card) => card.links.some((slug) => slug === "chat" || slug === "code-block"));
+  pages.data.cards = pages.data.cards.filter((card) => !aiCards.includes(card));
+  for (const group of pages.data.groups) group.names = group.names.filter((name) => !aiNames.has(name));
+  for (const card of aiCards) delete card.group;
+  return withRepositoryCards({ ...pages, ai: { cards: aiCards, groups: [] } });
 }
 
 /** The generated module's source. */

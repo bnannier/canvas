@@ -9,6 +9,7 @@ import {
 import { resolvePhoto } from "../core/photos";
 import { ShowcaseActivity, useDemonstrationStep } from "./hero-showcase-activity";
 import { HERO_CHART_KINDS, HeroChartSpecimen } from "./hero-showcase-charts";
+import { HERO_AI_KINDS, HeroAiSpecimen } from "./hero-showcase-ai";
 import { HERO_DATA_KINDS, HeroDataSpecimen } from "./hero-showcase-data";
 import { HERO_OVERLAY_KINDS, HeroOverlaySpecimen } from "./hero-showcase-overlays";
 import { HERO_FORM_NAV_CENTER, HeroFormNavigationSpecimen } from "./hero-showcase-forms-navigation";
@@ -168,6 +169,7 @@ export function useHeroShowcasePanels(): PanelPools {
     revenue: [
       ...HERO_CHART_KINDS.map(kind => <HeroChartSpecimen key={kind} kind={kind} />),
       <HeroSkeletonSpecimen key="skeleton" />,
+      ...HERO_AI_KINDS.map(kind => <HeroAiSpecimen key={kind} kind={kind} />),
       ...HERO_DATA_KINDS.map(kind => <HeroDataSpecimen key={kind} kind={kind} />),
       ...HERO_OVERLAY_KINDS.map(kind => <HeroOverlaySpecimen key={kind} kind={kind} />),
       ...HERO_FORM_NAV_CENTER.map(kind => <HeroFormNavigationSpecimen key={kind} kind={kind} />),

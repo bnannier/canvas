@@ -181,3 +181,10 @@ for (const [platform, Editor] of [["web", FlowEditor], ["ios", IOSFlowEditor], [
     expect(card.getAttribute("aria-pressed")).toBe("true");
   });
 }
+
+it("names running and pending connections at both endpoints", () => {
+  const view = render(<ThemeProvider><FlowEditor label="Workflow" nodes={nodes} testID="flow"
+    edges={[{ ...edges[0], running: true, rework: true }, { ...edges[1], pending: true }]} /></ThemeProvider>);
+  for (const id of ["product", "design"]) expect(view.getByTestId(`flow-node-${id}`).getAttribute("aria-label")).toContain("Ready, rework, running");
+  for (const id of ["design", "done"]) expect(view.getByTestId(`flow-node-${id}`).getAttribute("aria-label")).toContain("Design to Done, pending");
+});

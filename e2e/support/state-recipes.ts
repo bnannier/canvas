@@ -1930,6 +1930,46 @@ const TOOLTIP_OPEN: OpenSpec = {
   },
 };
 
+const INLINE_CITATION_OPEN: OpenSpec = {
+  open: async (_page, scope) => { await scope.getByRole("link", { name: /^react\.dev/ }).last().focus(); },
+  trigger: (_page, scope) => scope.getByRole("link", { name: /^react\.dev/ }).last(),
+  role: { shows: /render ahead of time/ },
+  adds: 1,
+};
+
+const POPOVER_HOVER_CARD: OpenSpec & { control: ControlSpec } = {
+  open: async (page, scope) => { await restOn(page, scope.getByRole("button", { name: "Plan limits" }).last()); },
+  trigger: (_page, scope) => scope.getByRole("button", { name: "Plan limits" }).last(),
+  role: { shows: /Five projects and three seats/ },
+  adds: 1,
+  pointerHeld: true,
+  close: async page => { await page.mouse.move(NEUTRAL_POINT.x, NEUTRAL_POINT.y); },
+  control: { in: "Popover" },
+};
+
+const CONTEXT_METER_OPEN: OpenSpec = {
+  open: async (_page, scope) => { await scope.getByRole("button", { name: /% context/ }).last().focus(); },
+  trigger: (_page, scope) => scope.getByRole("button", { name: /% context/ }).last(),
+  role: { shows: /of 128k tokens/ },
+  adds: 1,
+};
+
+const OPEN_IN_CHAT_OPEN: OpenSpec = {
+  open: async (_page, scope) => { await scope.getByRole("button", { name: "Open in chat", exact: true }).last().click(); },
+  trigger: (_page, scope) => scope.getByRole("button", { name: "Open in chat", exact: true }).last(),
+  role: "menu",
+  adds: 1,
+  expands: true,
+};
+
+const MODEL_SELECTOR_OPEN: OpenSpec = {
+  open: async (_page, scope) => { await scope.getByRole("button", { name: /^Model: / }).last().click(); },
+  trigger: (_page, scope) => scope.getByRole("button", { name: /^Model: / }).last(),
+  role: "menu",
+  adds: 1,
+  expands: true,
+};
+
 /** AvatarMenu has no overlay recipe: its pill is a Dropdown trigger named for the account. */
 const AVATAR_MENU_OPEN: OpenSpec = {
   open: async (_page, scope) => {
@@ -2054,12 +2094,25 @@ export const STATE_RECIPES: Record<string, ComponentStates> = {
   grid: { static: true, reason: LAYOUT },
   container: { static: true, reason: LAYOUT },
   "app-frame": { static: true, reason: "App scaffolding: the frame and the page render no control of their own; the controls in its examples (Navbar, Input, Button, Switch, Select) are captured by those components' own recipes." },
+  message: { disabled: disabled("typing", byRole("button", "Copy"), { how: "the Typing example disables Copy until the reply is complete" }) },
+  bubble: {
+    hover: hover("suggestedreplies", byRole("button", "Yes, rename it")),
+    focus: focus("suggestedreplies", byRole("button", "Yes, rename it")),
+    pressed: pressed("suggestedreplies", byRole("button", "Yes, rename it")),
+    disabled: disabled("suggestedreplies", byRole("button", "Rename all of them")),
+  },
   chip: {
     hover: hover("selectable", byRole("button", "Engineering")),
     focus: focus("selectable", byRole("button", "Design")),
     pressed: pressed("selectable", byRole("button", "Engineering")),
   },
   emblem: { static: true, reason: "A decorative identity mark: it takes no input." },
+  attachment: {
+    disabled: disabled("states", byRole("button", "Open locked.pdf")),
+    hover: hover("pressable", byRole("button", "Open research-summary.pdf")),
+    focus: focus("pressable", byRole("button", "Open research-summary.pdf")),
+    pressed: pressed("pressable", byRole("button", "Open research-summary.pdf")),
+  },
   autocomplete: {
     // The web field's edge steps up to the subtle ink under a resting pointer.
     hover: hover("default", byRole("combobox")),
@@ -2182,7 +2235,35 @@ export const STATE_RECIPES: Record<string, ComponentStates> = {
     pressed: pressed("default", byRole("button", "Page 3")),
     disabled: disabled("firstandlastpage", byRole("button", "Previous page")),
   },
+  // Chip owns the pointer and keyboard states. The list gates all of its chip actions.
+  "context-meter": {
+    open: open("default", CONTEXT_METER_OPEN, ALL_ROWS, "focus the meter to preview the breakdown"),
+    disabled: disabled("disabled", byRole("button", /% context/)),
+  },
+  "open-in-chat": {
+    open: open("default", OPEN_IN_CHAT_OPEN, ALL_ROWS, "open the app menu"),
+    disabled: disabled("disabled", byRole("button", "Open in chat")),
+  },
+  "model-selector": {
+    open: open("default", MODEL_SELECTOR_OPEN, ALL_ROWS, "open the model menu"),
+    // Dropdown owns focus and disabled styling on the menu rows.
+    disabled: disabled("disabledcontrol", byRole("button", /^Model: /)),
+  },
+  suggestions: { disabled: disabled("disabledwhilereplying", byRole("button", "Draft a reply")) },
+  "inline-citation": {
+    open: open("default", INLINE_CITATION_OPEN, ALL_ROWS, "focus the citation link to preview its source"),
+    disabled: disabled("disabled", byRole("link", /^react\.dev/)),
+  },
+  "mic-selector": {
+    disabled: disabled("unavailable", byRole("button", "Microphone, not available")),
+    open: open("default", overlay("mic-selector"), ALL_ROWS, viaRecipe("mic-selector")),
+  },
+  "voice-selector": {
+    disabled: disabled("disabled", byRole("button", /^Voice,/)),
+    open: open("default", overlay("voice-selector"), ALL_ROWS, viaRecipe("voice-selector")),
+  },
   popover: {
+    hover: hoverOpen("onhover", POPOVER_HOVER_CARD, "rest the pointer on the Plan limits trigger"),
     open: open("default", overlay("popover"), ALL_ROWS, viaRecipe("popover")),
   },
   progress: { static: true, reason: "A meter: it shows a value and takes no input." },
@@ -2228,6 +2309,8 @@ export const STATE_RECIPES: Record<string, ComponentStates> = {
     }),
     disabled: disabled("disabled", byRole("slider")),
   },
+  "generated-image": { static: true, reason: "The picture takes no input and its faces follow the generation result." },
+  persona: { static: true, reason: "A state illustration: it takes no input." },
   spinner: { static: true, reason: "A loading indicator: it takes no input." },
   textarea: {
     // The web field's edge steps up to the subtle ink under a resting pointer.
@@ -2311,6 +2394,7 @@ export const STATE_RECIPES: Record<string, ComponentStates> = {
     hover: hover("inlinecopy", byRole("button", /^Copy import/)),
     focus: focus("copybutton", byRole("button", "Copy code")),
     pressed: pressed("copybutton", byRole("button", "Copy code")),
+    disabled: disabled("streamingoutput", byRole("button", "Copy code")),
   },
   collapsible: {
     // The v4 disclosure card's trigger takes its hover wash under a resting pointer.
@@ -2318,6 +2402,37 @@ export const STATE_RECIPES: Record<string, ComponentStates> = {
     focus: focus("default", byRole("button", "Shipping details")),
     pressed: pressed("default", byRole("button", "Shipping details")),
     disabled: disabled("disabled", byRole("button", /^Advanced settings/)),
+  },
+  queue: {
+    focus: focus("longlist", byLabel("To do", { in: "CappedList" }), { how: "Tab onto the Long list example's To do scrollport where its items overflow" }),
+  },
+  plan: { disabled: disabled("disabled", byRole("button", /^Migrate the settings page/)) },
+  reasoning: { disabled: disabled("disabled", byRole("button", /^Thought/)) },
+  "chain-of-thought": { disabled: disabled("disabled", byRole("button", /^Researched in 3 steps/)) },
+  subagent: { disabled: disabled("disabled", byRole("button", /^Ran the research subagent/)) },
+  task: { disabled: disabled("disabled", byRole("button", /^Read the button sources/)) },
+  "code-editor": {
+    focus: focus("default", byRole("textbox")),
+    // The injected Button owns its own pressed appearance.
+    disabled: disabled("disabled", byRole("textbox")),
+  },
+  "speech-input": { disabled: disabled("unavailable", byRole("button", "Voice input isn't available")) },
+  "audio-player": { disabled: disabled("cannotplay", byRole("button", /cannot be played$/)) },
+  transcription: {
+    hover: hover("seek", byRole("link", /^and the highlight/)),
+    focus: focus("seek", byRole("link", /^Pick any segment/)),
+    pressed: pressed("seek", byRole("link", /^and the highlight/)),
+  },
+  "tool-call": { disabled: disabled("disabled", byRole("button", /^Ran pnpm test/)) },
+  "message-branch": { disabled: disabled("default", byRole("button", "Next version")) },
+  checkpoint: { disabled: disabled("disabled", byRole("button", "Restore, Tests added")) },
+  sources: { disabled: disabled("disabled", byRole("button", /^Used 2 sources/)) },
+  confirmation: { disabled: disabled("disabled", byRole("button", /^Deny/)) },
+  trace: {
+    hover: hover("default", byRole("button", /^Ran pnpm install/)),
+    focus: focus("default", byRole("button", /^Ran pnpm install/)),
+    pressed: pressed("default", byRole("button", /^Ran pnpm install/)),
+    disabled: disabled("disabled", byRole("button", /^Ran pnpm test/)),
   },
   "description-lists": {
     // Its own control is the inline-edit field its Update link (a kit Button) swaps in.
@@ -2327,6 +2442,31 @@ export const STATE_RECIPES: Record<string, ComponentStates> = {
     // Its field is a kit Input, whose focus the input recipes capture; the error is Field's.
     invalid: invalid("error", byRole("textbox", "Email")),
   },
+  sandbox: { static: true, reason: "The shell composes CodeEditor, Tabs, Button and WebPreview. Those parts own focus, hover and press feedback." },
+  "web-preview": {
+    hover: hover("default", byRole("button", /^Console/)),
+    focus: focus("default", byRole("button", /^Console/)),
+    pressed: pressed("default", byRole("button", /^Console/)),
+  },
+  terminal: { disabled: disabled("disabled", byRole("button", /^Ran pnpm build/)) },
+  "stack-trace": { disabled: disabled("disabled", byRole("button", /^Failed: TypeError: x is undefined/)) },
+  "file-tree": {
+    hover: hover("default", byRole("treeitem", /^index\.ts/)),
+    focus: focus("default", stopIn(byRole("tree"), "treeitem")),
+    pressed: pressed("default", byRole("treeitem", /^index\.ts/)),
+  },
+  "test-results": { disabled: disabled("disabled", byRole("button", /^Ran 1 test/)) },
+  commit: {
+    hover: hover("default", byRole("button", /^Fix the login redirect loop/)),
+    focus: focus("default", byRole("button", /^Fix the login redirect loop/)),
+    pressed: pressed("default", byRole("button", /^Fix the login redirect loop/)),
+    disabled: disabled("disabled", byRole("button", /^Bump the lockfile/)),
+  },
+  "schema-display": { hover: hover("default", byRole("button", /^Parameters/)), focus: focus("default", byRole("button", /^Parameters/)), pressed: pressed("default", byRole("button", /^Parameters/)) },
+  "agent-card": { disabled: disabled("disabled", byRole("button", "search_web")) },
+  "sandbox-run": { disabled: disabled("disabled", byRole("button", /^migrate\.py/)) },
+  "package-info": { static: true, reason: "A presentational dependency card whose examples contain no controls." },
+  "environment-variables": { static: true, reason: "The platform Switch and copy Buttons own the only hover, focus and press targets in this card." },
   "empty-state": { static: true, reason: "A message block: it takes no input (the Action example's control is a Button, whose states the button recipes capture)." },
   feeds: {
     static: true,
@@ -2430,13 +2570,16 @@ export const STATE_RECIPES: Record<string, ComponentStates> = {
     focus: focus("default", byRole("button", "Next slide")),
     pressed: pressed("default", byRole("button", "Next slide")),
   },
+  "message-scroller": {
+    focus: focus("longtranscript", byLabel("Messages"), { how: "Tab onto the overflowing Long transcript example" }),
+  },
+  artifact: {
+    focus: focus("default", bySelector('[aria-label="Release notes"][tabindex="0"]'), { how: "Tab through the header actions into the overflowing document" }),
+    disabled: disabled("streaming", byRole("button", "Copy")),
+  },
   chat: {
-    // Its own control is the thread's scroller, a keyboard stop with a focus frame where its
-    // messages overflow (`useScrollFocus`, the Long conversation example's 28 at a height of
-    // 320). The composer's field and Send, the message choices and the question controls are
-    // kit Textarea, Buttons, Radios, Checkboxes and Switches, whose own recipes capture them,
-    // and the composer's focused border follows the Textarea's focus.
-    focus: focus("longconversation", byLabel("Conversation", { in: "Thread" }), { how: "Tab onto the Long conversation example's thread, a keyboard stop where its messages overflow its height" }),
+    // The child field receives focus, and Chat paints the enclosing composer's focus boundary.
+    focus: focus("default", byRole("textbox", "Message", { in: "Composer" }), { how: "Tab into the draft to focus the composer's well" }),
   },
   command: {
     // Its rows take the active highlight under a resting pointer (onHoverIn); the first is active

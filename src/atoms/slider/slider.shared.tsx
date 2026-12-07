@@ -62,6 +62,8 @@ export interface SliderProps extends MeasureProps {
    * ("62%") and assistive tech hears it so. Pair with the default 0 to 100 range.
    */
   percent?: boolean;
+  /** Spoken value, such as elapsed time and duration. Takes precedence over percent. */
+  valueText?: string;
   /**
    * A scale under the track: the minimum, the middle and the maximum, spread across the
    * track's width in the small mono meta type, 8 px below the rail.
@@ -451,14 +453,14 @@ export function createSlider(skin: SliderSkin) {
         focusable={!disabled}
         accessibilityRole="adjustable"
         accessibilityLabel={accessibleName}
-        accessibilityValue={{ min, max, now: current }}
+        accessibilityValue={{ min, max, now: current, text: props.valueText ?? (props.percent ? readout(current) : undefined) }}
         // Cross-platform ARIA value props: map to accessibilityValue on native, and RNW
         // renders them as aria-valuemin/max/now (which RNW does NOT derive from
         // accessibilityValue), so web screen readers announce the value too.
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={current}
-        aria-valuetext={props.percent ? readout(current) : undefined}
+        aria-valuetext={props.valueText ?? (props.percent ? readout(current) : undefined)}
         accessibilityState={{ disabled: !!disabled }}
         // RNW forwards neither accessibilityState nor accessibilityValue to the DOM,
         // so pair the disabled state with an aria-disabled alias (matching the

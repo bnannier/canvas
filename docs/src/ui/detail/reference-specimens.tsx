@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Platform } from "react-native";
 import { AnatomyPart, type ChatMessageData } from "@nannier/canvas";
 import type { ExampleScope } from "../../core/scope";
@@ -18,7 +18,7 @@ import { useAnatomyPart } from "../../../../src/style/anatomy";
 // registered here. Outside a provider each renders its element bare.
 
 export function referenceSpecimen(scope: ExampleScope, name: string, props: PropDescriptors): ReactNode | undefined {
-  if (name === "Chat") return <ChatSpecimen scope={scope} plain={props.plain === true} />;
+  if (name === "Chat") return <ChatSpecimen scope={scope} plain={props.plain === true} streaming={props.streaming === true} />;
   if (name === "ScrollView") return <ScrollSpecimen scope={scope} horizontal={props.horizontal === true} />;
   if (name === "TextInput") return <TextInputSpecimen key={JSON.stringify(props)} scope={scope} props={props} />;
   if (name === "View") return <ViewSpecimen scope={scope} props={props} />;
@@ -115,16 +115,21 @@ const CONVERSATION: readonly ChatMessageData[] = [
 ];
 
 /** A complete, working kit conversation; the parent supplies its reference bounds. */
-function ChatSpecimen({ scope, plain }: { scope: ExampleScope; plain: boolean }) {
+function ChatSpecimen({ scope, plain, streaming }: { scope: ExampleScope; plain: boolean; streaming: boolean }) {
   const { Chat, View } = scope;
   const [messages, setMessages] = useState(CONVERSATION);
+  const [stopped, setStopped] = useState(false);
+  useEffect(() => setStopped(false), [streaming]);
+  const replying = streaming && !stopped;
   const [draft, setDraft] = useState("");
   return (
     <View style={{ width: "100%", maxWidth: 520 }}>
       <Chat
         testID="detail-reference-chat"
         style={{ height: 320 }}
-        messages={messages}
+        messages={replying ? messages.map((message) => message.id === "brand-answer" ? { ...message, streaming: true } : message) : messages}
+        streaming={replying}
+        onStop={() => setStopped(true)}
         plain={plain}
         placeholder="Message"
         value={draft}

@@ -44,7 +44,7 @@ export const SMOKE_DOCS_INPUTS = ["docs/src/core/docs-index.ts", "docs/src/core/
   "docs/src/core/playground-example.ts", "docs/src/ui/preview-viewport.tsx",
   "docs/src/core/photos.ts", "docs/src/core/data/components.ts", "docs/src/core/data/types.ts",
   "docs/src/core/data/detail-sections.ts", "docs/src/core/examples",
-  "docs/public/*.jpg", "docs/public/*.mp4"];
+  "docs/public/*.jpg", "docs/public/*.mp4", "docs/public/voice-sample.m4a"];
 const docsInventory = (output) => fileInventory(path.join(output, "docs"));
 
 export function prepareNativeSmoke(candidate, artifacts, output) {

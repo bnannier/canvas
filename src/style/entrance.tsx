@@ -13,11 +13,13 @@
 // place the moment it is ready.
 
 import { type ReactNode, forwardRef, useContext } from "react";
-import { View, type StyleProp, type ViewStyle } from "react-native";
+import { View, type StyleProp, type ViewStyle, type ViewProps } from "react-native";
 import { EntranceReadinessContext } from "./entrance-readiness.js";
 
 /** The props of Entrance, the readiness hold an anchored card's owner applies to it. */
 export interface EntranceProps {
+  /** Pointer and focus can hold a preview anywhere inside its full painted bounds. */
+  panelEvents?: Pick<ViewProps, "onPointerEnter" | "onPointerLeave" | "onFocus" | "onBlur">;
   /**
    * Whether the owner is ready to show the card (AnchoredOverlay: its placement is
    * measured). Defaults to true, a pass-through. While false, or while an enclosing
@@ -70,7 +72,7 @@ const HELD: ViewStyle = { transform: [{ translateY: HELD_OFFSET }], pointerEvent
  * controls stay mounted; its owner moves focus in only at release. Kit internals, behind
  * every anchored card (Popover, Dropdown, Select, Autocomplete and the rest).
  */
-export const Entrance = forwardRef<View, EntranceProps>(function Entrance({ ready = true, style, accessibilityViewIsModal, obscured = false, children }, ref) {
+export const Entrance = forwardRef<View, EntranceProps>(function Entrance({ ready = true, style, accessibilityViewIsModal, obscured = false, children, panelEvents }, ref) {
   // An unready ancestor holds this card too. Within one tree its own hold already hides
   // the card, but a hosted card renders in the outlet, outside its logical ancestor's
   // view, and must not show (or reach assistive technology) before that ancestor does.
@@ -80,6 +82,7 @@ export const Entrance = forwardRef<View, EntranceProps>(function Entrance({ read
   return (
     <EntranceReadinessContext.Provider value={!held}>
       <View
+        {...panelEvents}
         ref={ref}
         accessibilityViewIsModal={accessibilityViewIsModal}
         accessibilityElementsHidden={hidden}

@@ -1,7 +1,9 @@
-import { afterEach, expect, it, mock } from "bun:test";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { afterEach, expect, it, mock, spyOn } from "bun:test";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { layoutEntrances } from "./entrance-layout.ts";
+import { AccessibilityInfo } from "react-native";
 import { FlowEditor, type FlowEdge, type FlowNode } from "../src/organisms/flow-editor/flow-editor.tsx";
-import { fitFlowCamera, flowArrowHead, flowBounds, flowCanConnect, flowEdgeGeometry, flowFreeSpot, flowKeyMove, flowNodeAt, snapFlowPoint, FLOW_NODE_HEIGHT, FLOW_NODE_WIDTH } from "../src/organisms/flow-editor/flow-editor.logic.ts";
+import { flowAnnouncement, flowNodeStatus, flowEdgeStatus, flowEdgePointAt, flowEdgeTrack, flowPanKey, fitFlowCamera, flowArrowHead, flowBounds, flowCanConnect, flowEdgeGeometry, flowFreeSpot, flowKeyMove, flowNodeAt, snapFlowPoint, FLOW_NODE_HEIGHT, FLOW_NODE_WIDTH } from "../src/organisms/flow-editor/flow-editor.logic.ts";
 import { ThemeProvider } from "../src/style/theme.tsx";
 
 const nodes: FlowNode[] = [
@@ -120,4 +122,89 @@ it("a card can name who acts on it and say why it needs attention, in its access
   expect(view.getByTestId("flow-node-verify").getAttribute("aria-label")).toBe("Quality, No agent, needs attention: no agent can run this step. Incoming: none. Outgoing: none.");
   expect(view.getByTestId("flow-node-verify-attention")).toBeTruthy();
   expect(view.getByTestId("flow-node-plain").getAttribute("aria-label")).toBe("Plain. Incoming: none. Outgoing: none.");
+});
+
+it("flow editor pans with the arrow keys and clears the selection on Escape", () => {
+  const select = mock(() => {});
+  const view = render(<ThemeProvider><FlowEditor label="Workflow" nodes={nodes} edges={edges}
+    defaultSelected={{ kind: "node", id: "product" }} onSelectionChange={select} testID="flow" /></ThemeProvider>);
+  const canvas = view.getByTestId("flow-canvas"), card = view.getByTestId("flow-node-product");
+  fireEvent.keyDown(canvas, { key: "ArrowRight" });
+  expect(card.style.transform).toContain("translateX(-24px)");
+  fireEvent.keyDown(card, { key: "Escape" });
+  fireEvent.keyDown(canvas, { key: "Escape" });
+  expect(select.mock.calls).toEqual([[null]]);
+  expect(["ArrowLeft", "ArrowUp", "ArrowDown", "Tab"].map(flowPanKey)).toEqual([{ dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: 0, dy: -1 }, null]);
+});
+
+it("exposes card details, running state and allowed ports", () => {
+  const graph = [{ ...nodes[0], entry: true, running: true, detail: 0 }, { ...nodes[1], exit: true, pending: true }];
+  const view = render(<ThemeProvider><FlowEditor label="Workflow" nodes={graph} edges={[]} testID="flow" /></ThemeProvider>);
+  expect(view.queryByTestId("flow-node-product-input")).toBeNull();
+  expect(view.queryByTestId("flow-node-design-port")).toBeNull();
+  expect(view.getByTestId("flow-node-product").getAttribute("aria-busy")).toBe("true");
+  expect(view.getByTestId("flow-node-design").hasAttribute("aria-busy")).toBe(false);
+  expect(view.getByTestId("flow-node-product").getAttribute("aria-label")).toStartWith("Product, 0, Requirements.");
+  fireEvent.click(view.getByLabelText(/Connect to/));
+  layoutEntrances(view.container, { width: 160, height: 80 });
+  expect(view.queryByRole("option", { name: "Product" })).toBeNull();
+  expect(view.getByRole("option", { name: "Design" })).toBeTruthy();
+  expect(flowCanConnect(graph, [], "design", "product")).toBe(false);
+  expect(flowCanConnect(graph, [], "product", "design")).toBe(true);
+  expect(flowNodeStatus({ running: true, pending: true, error: true })).toBe("error");
+  expect(flowEdgeStatus({ running: true, pending: true })).toBe("running");
+});
+
+it("read only shows zoom and fit only when asked", () => {
+  const view = render(<ThemeProvider><FlowEditor readOnly showZoom label="Workflow" nodes={nodes} edges={edges} testID="flow" /></ThemeProvider>);
+  expect(Array.from(view.getByTestId("flow-toolbar").querySelectorAll('[role="button"],button')).map(el => el.getAttribute("aria-label") || el.textContent)).toEqual(["Zoom out", "Zoom in", "Fit"]);
+});
+
+it("flow editor announces an edit once the graph shows it", () => {
+  const tree = (x: number) => <ThemeProvider><FlowEditor label="Workflow" testID="flow"
+    nodes={[{ ...nodes[0], x }]} edges={[]} onMoveNode={() => {}} /></ThemeProvider>;
+  const view = render(tree(0));
+  const move = () => fireEvent.keyDown(view.getByTestId("flow-node-product"), { key: "ArrowRight" });
+  const region = view.getByTestId("flow-announcement");
+  move();
+  view.rerender(tree(0));
+  expect(region.textContent).toBe("");
+  move();
+  view.rerender(tree(24));
+  expect(region.textContent).toBe("Product moved right");
+  const first = region.firstChild;
+  move();
+  view.rerender(tree(48));
+  expect(region.textContent).toBe("Product moved right");
+  expect(region.firstChild).not.toBe(first);
+});
+
+it("announces only completed additions, connections, moves and removals", () => {
+  const graph = { nodes, edges }, disconnected = { nodes, edges: [] }, one = { nodes: nodes.slice(0, 1), edges: [] };
+  expect(flowAnnouncement({ kind: "add" }, one, graph)).toBe("Added Design");
+  expect(flowAnnouncement({ kind: "connect", from: "product", to: "design" }, disconnected, graph)).toBe("Connected Product to Design");
+  expect(flowAnnouncement({ kind: "delete", selection: { kind: "edge", id: "pd" } }, graph, disconnected)).toBe("Removed the connection from Product to Design");
+  expect(flowAnnouncement({ kind: "delete", selection: { kind: "node", id: "design" } }, graph, one)).toBe("Removed Design");
+  expect(flowAnnouncement({ kind: "move", id: "product" }, graph, { nodes: [{ ...nodes[0], x: 1 }], edges: [] })).toBe("Product moved");
+  expect(flowAnnouncement({ kind: "move", id: "product" }, graph, graph)).toBeNull();
+});
+
+it("samples the drawn cubic and rests the running edge dot under Reduce Motion", async () => {
+  const [from, to] = nodes, track = flowEdgeTrack(from, to);
+  expect(track.xs.length).toBe(17);
+  expect(track.xs[0]).toBe(from.x + FLOW_NODE_WIDTH);
+  expect(track.xs[16]).toBe(to.x);
+  expect(flowEdgePointAt(from, to, 0.5)).toEqual(flowEdgeGeometry(from, to).label);
+  const setting = spyOn(AccessibilityInfo, "isReduceMotionEnabled");
+  try {
+    for (const reduced of [false, true]) {
+      setting.mockResolvedValue(reduced);
+      const view = render(<ThemeProvider glass><FlowEditor readOnly label="Workflow" nodes={nodes}
+        edges={[{ ...edges[0], running: true }]} testID="flow" /></ThemeProvider>);
+      await waitFor(() => expect(view.getByTestId("flow-run-pd").className.includes("animationKeyframes")).toBe(!reduced));
+      expect(view.queryAllByTestId("glass-material")).toHaveLength(0);
+      if (reduced) expect(view.getByTestId("flow-run-pd").style.transform).toContain(`translateX(${track.xs[4]}px)`);
+      view.unmount();
+    }
+  } finally { setting.mockRestore(); }
 });

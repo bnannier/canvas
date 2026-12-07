@@ -3,16 +3,13 @@ import { PLATFORM_COPY } from "./platform-copy";
 import { SECTIONS, type Section } from "../core/data/detail-sections";
 import { routeItem } from "./nav";
 
-// The docs' rooms: the v4 hand-off's eight sections (canvas-docs.js `rooms`), each holding
-// its components in the hand-off's order, plus a Guides room for the token, theming and
-// reference pages the hand-off has no section for. The web shell reads it three ways: the
-// pill navbar's ten links (the eight sections, Skins and Templates, ./pill-nav), the rail
-// beside a page of a room (its rows), and the footer's Guides column. A component's room
-// is its `section` (docs/src/core/data/components.ts, generated from the hand-off).
+// The section registry combines the eight v4 hand-off rooms with Canvas's AI room.
+// The navbar links to each section and its rail lists that section's components.
+// Guides groups the token, theming and reference pages for the rail and footer.
 //
-// Plain data with no React import, so the unit tests read it without a kit build.
+//// Plain data with no React import, so the unit tests read it without a kit build.
 
-export type SectionId = "foundations" | "layout" | "controls" | "inputs" | "navigation" | "data" | "charts" | "overlays";
+export type SectionId = "foundations" | "layout" | "controls" | "inputs" | "navigation" | "data" | "charts" | "overlays" | "ai";
 export type RoomId = SectionId | "guides";
 
 export interface RoomItem {
@@ -45,11 +42,17 @@ export interface Room {
 // title. Foundations' glyph count is the kit's own (test/docs-rooms.test.ts holds it to
 // src/atoms/icon/icon.glyphs.ts), written here so the shell does not load the glyph table.
 const SECTION_COPY: Record<Section, { id: SectionId; label: string; lead: string; body: string }> = {
+  AI: {
+    id: "ai",
+    label: "AI",
+    lead: "Build an AI conversation.",
+    body: "Use Chat for the conversation, Trace for the steps an assistant takes, and CodeBlock for code and command output.",
+  },
   Foundations: {
     id: "foundations",
     label: "Foundations",
     lead: "Tokens that render the same on a phone and in a browser.",
-    body: "Two neutral ramps, one accent, three faces, one spring and 414 glyphs. Every value lives in `src/style/tokens.ts`.",
+    body: "Two neutral ramps, one accent, three faces, one spring and 417 glyphs. Every value lives in `src/style/tokens.ts`.",
   },
   Layout: {
     id: "layout",
@@ -97,7 +100,7 @@ const SECTION_COPY: Record<Section, { id: SectionId; label: string; lead: string
 
 const NAME_OF = new Map(COMPONENTS.map((c) => [c.slug, c.name] as const));
 
-/** The eight section rooms, in the hand-off's order. */
+/** The hand-off sections followed by AI. */
 export const SECTION_ROOMS: readonly Room[] = SECTIONS.map(({ title, slugs }) => {
   const copy = SECTION_COPY[title];
   return {
@@ -135,7 +138,7 @@ export function getSectionRoom(id: string): Room | undefined {
   return SECTION_ROOMS.find((room) => room.id === id);
 }
 
-/** The hand-off's Skins page: the pill's ninth link (docs/src/sections/skins.tsx). */
+/** The hand-off's Skins page (docs/src/sections/skins.tsx). */
 export const SKINS_PAGE = {
   href: "/skins",
   title: "Platform skins",
@@ -143,14 +146,14 @@ export const SKINS_PAGE = {
   body: "The same <Button primary>, <Input label>, <Switch>, <ButtonGroup segmented> and <Card> rendered through each skin. The ion token and the neutrals are shared; shape, type and touch minimums are the platform's own.",
 } as const;
 
-/** The Templates index: the pill's tenth link. */
+/** The Templates index. */
 export const TEMPLATES_PAGE = {
   href: "/templates",
   title: "Templates",
   lead: "Whole screens composed from Canvas components.",
 } as const;
 
-/** The pill's ten links, in the hand-off's order: the eight sections, Skins, Templates. */
+/** The navigation pill links to each section, Skins and Templates. */
 export const PILL_LINKS: readonly { label: string; href: string }[] = [
   ...SECTION_ROOMS.map((room) => ({ label: room.label, href: room.href! })),
   { label: "Skins", href: SKINS_PAGE.href },

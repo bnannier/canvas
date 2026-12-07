@@ -27,6 +27,10 @@ export const DOCS_USAGE_EXCEPTIONS: readonly DocsUsageException[] = [
     reason: "Only the specimen parent's percentage width animates. A fixed stage contains the resulting real component reflow, with live Reduced Motion support.",
   },
   {
+    file: "docs/src/sections/ai.tsx", owner: "ConversationCard", tag: "MessageScroller", attribute: "style", keys: ["height"], occurrences: 1,
+    reason: "The transcript needs a bounded viewport to scroll inside its showcase tile.",
+  },
+  {
     file: "docs/src/sections/layout.tsx", owner: "ResponsiveCard", tag: "ScrollView", attribute: "style", keys: ["height"], occurrences: 1,
     reason: "A bounded 560px app preview keeps automatic phone/tablet/desktop layout changes from moving the surrounding reading page; the actual preview remains scrollable.",
   },
@@ -406,8 +410,8 @@ export const DOCS_USAGE_EXCEPTIONS: readonly DocsUsageException[] = [
     reason: "The hand-off's knob panel pads its knobs 18 px (Component.dc.html), inside the scroller so the padding scrolls with them.",
   },
   {
-    file: "docs/src/ui/detail/playground.tsx", owner: "PlaygroundSection", tag: "View", attribute: "style", keys: ["width"], occurrences: 1,
-    reason: "The hand-off's playground grid gives the knob panel a 300 px column beside the stage (`minmax(0,1fr) 300px`, its 1 px rule included), a harness frame number with no step on the width scale.",
+    file: "docs/src/ui/detail/playground.tsx", owner: "PlaygroundSection", tag: "View", attribute: "style", keys: ["flexDirection", "width"], occurrences: 2,
+    reason: "The playground keeps the live specimen mounted across its measured 904 px breakpoint. Its stable frame changes direction and supplies the hand-off’s 299 px knob column plus the 1 px divider at wide sizes.",
   },
   {
     file: "docs/src/ui/detail/anatomy.tsx", owner: "Marks", tag: "View", attribute: "style", keys: ["bottom", "left", "pointerEvents", "position", "right", "top"], occurrences: 1,

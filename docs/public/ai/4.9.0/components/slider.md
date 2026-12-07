@@ -3,7 +3,7 @@
 Package: @nannier/canvas
 Version: 4.9.0
 Status: source-snapshot (not proof of an npm release)
-Source SHA-256: 35f25b7683e35547fe24ff2c7541500550d72c13c76950cfc9c2f1e3e53ee906
+Source SHA-256: 510dbbf312911bebccf1b0c3797fe2ebf5192e1111bd806d77dbf2a63ab93d7d
 
 Source: `src/atoms/slider/slider.md`
 Human reference: https://canvas.nannier.com/components/slider
@@ -178,6 +178,7 @@ Includes `MeasureProps`; their supported fields are expanded below.
 | description | ReactNode | no |  | Optional muted secondary line rendered under the title, for a hint or unit note. |
 | showValue | boolean \| undefined | no | false | Render the live current value (the same value the thumb sits at) as a trailing readout on the title line, right-aligned. With no title it still renders the value as a standalone trailing readout above the track. The number tracks the drag in real time and uses tabular figures so it does not jitter. |
 | percent | boolean \| undefined | no | false | The value is a percentage: the `showValue` readout prints it with a percent sign ("62%") and assistive tech hears it so. Pair with the default 0 to 100 range. |
+| valueText | string \| undefined | no |  | Spoken value, such as elapsed time and duration. Takes precedence over percent. |
 | scale | boolean \| undefined | no | false | A scale under the track: the minimum, the middle and the maximum, spread across the track's width in the small mono meta type, 8 px below the rail. |
 | small | boolean \| undefined | no | false | Size (pick one; default is the standard track + thumb). |
 | large | boolean \| undefined | no | false | Size (pick one; default is the standard track + thumb). |

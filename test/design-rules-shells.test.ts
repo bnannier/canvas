@@ -98,6 +98,8 @@ describe("the shells that build each component", () => {
   // A platform check inside a shell is allowed only for a mechanism, never for what the
   // component draws: the look and the control come from the entry files.
   const PLATFORM_MECHANISMS: Record<string, string> = {
+    "src/organisms/flow-editor/flow-editor.accessibility.ts": "iOS announces confirmed edits directly; Android and web use the live region.",
+    "src/organisms/message-scroller/message-scroller-engine.ts": "Only the web needs a measured prepend restore. Native ScrollView preserves the row itself.",
     "src/organisms/wizard/wizard.typography.ts": "Browser native-skin preview font stacks; physical native keeps the app's configured faces. No markup or shape changes.",
     "src/charts/geo-map/geo-map.shared.tsx": "browser-only tab exclusion keeps decorative map targets out of Tab order without disabling native touch activation",
     "src/charts/heatmap/heatmap.shared.tsx": "browser-only tab exclusion keeps calendar marks out of Tab order without disabling native touch activation",
@@ -107,7 +109,10 @@ describe("the shells that build each component", () => {
     "src/organisms/action-sheet/action-sheet.shared.tsx": "iOS's keyboard pushes the sheet up by padding (KeyboardAvoidingView behavior)",
     "src/atoms/autocomplete/autocomplete.shared.tsx": "the web keeps option rows out of the tab order (tabIndex -1), a DOM focus mechanism",
     "src/organisms/calendar/calendar.accessibility.ts": "the web states a selected day as aria-pressed, native as accessibilityState",
+    "src/molecules/generated-image/generated-image.accessibility.ts": "iOS needs explicit announcement of a completed or failed image generation",
     "src/atoms/image/image.accessibility.ts": "react-native-web names an image through its own hidden <img alt>, so only native takes the image role",
+    "src/organisms/artifact/artifact.accessibility.ts": "iOS explicitly announces document status transitions",
+    "src/molecules/message-branch/message-branch.accessibility.ts": "iOS announces the count explicitly; web and Android read the live region",
     "src/atoms/stepper/stepper.accessibility.ts": "each platform's spinbutton spelling (role and actions)",
     "src/organisms/carousel/carousel.shared.tsx": "the dot target's fallback size when a skin declares none (every shipped skin declares one)",
   };

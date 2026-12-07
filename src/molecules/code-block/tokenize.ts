@@ -1,12 +1,13 @@
-import { type ColorTokens, darkColors, oklchHex } from "../../style/index.js";
+import { oklchHex } from "../../style/color.js";
+import { statusColors } from "../../style/status.js";
+import { type ColorTokens, darkColors } from "../../style/tokens.js";
 
 // Dependency-free syntax tokenizer for CodeBlock. Line-based output: each source
 // line becomes an array of { text, kind } spans, rendered as nested <Text> nodes,
 // so the same tokenizer colors code identically on iOS, Android, and the web (no
-// DOM, no WASM, no async grammar loading). Coverage is deliberately curated to the
-// languages a UI-kit code block actually shows — TypeScript/JavaScript (with JSX),
-// JSON, shell, CSS, HTML, and Python — with a monochrome fallback for anything
-// else. It is a display highlighter, not a parser: rules are ordered regex
+// DOM, no WASM, no async grammar loading). Covers TypeScript/JavaScript (with JSX),
+// JSON, shell, CSS, HTML, Python, diff, YAML, Markdown, SQL, Go and Rust. Unrecognized
+// languages are monochrome. This display highlighter uses ordered regex
 // alternatives with a small amount of carried context (inside-a-JSX-tag, shell
 // command position), which is the same trade every lightweight highlighter makes.
 // tsx and jsx are their own grammar (JSX_RULES): the hand-off's component page paints
@@ -15,7 +16,8 @@ import { type ColorTokens, darkColors, oklchHex } from "../../style/index.js";
 
 /**
  * What one span of highlighted code is: plain text, a comment, a string, a keyword, a
- * number, a tag, a component tag name, an attribute, a function name or a variable.
+ * number, a tag, a component tag name, an attribute, a function name, a variable,
+ * an added line or a removed line.
  * CodeBlock paints each kind in its own ink (`syntaxColor`).
  */
 export type TokenKind =
@@ -28,12 +30,20 @@ export type TokenKind =
   | "component"
   | "attr"
   | "fn"
-  | "var";
+  | "var"
+  | "inserted"
+  | "deleted";
 
 /** One span of a highlighted line: its text and its kind. */
 export interface CodeToken {
   text: string;
   kind: TokenKind;
+}
+
+/** Whether two highlighted lines contain the same text and token kinds. */
+export function sameSpans(a: readonly CodeToken[], b: readonly CodeToken[]): boolean {
+  return a === b || (a.length === b.length && a.every((token, i) =>
+    token.text === b[i].text && token.kind === b[i].kind));
 }
 
 // Mutable context threaded through one tokenize pass, letting a rule's classifier
@@ -262,6 +272,105 @@ const PY_RULES: Rule[] = [
   { kind: "text", re: "[A-Za-z_]\\w*", classify: classifyIdent(PY_KEYWORDS) },
 ];
 
+// --- diff --------------------------------------------------------------------
+
+const DIFF_RULES: Rule[] = [
+  { kind: "comment", re: /^(?:diff |index |(?:---|\+\+\+)[ \t]|(?:old|new) mode |(?:new|deleted) file mode |(?:dis)?similarity index |(?:rename|copy) (?:from|to) |Binary files |GIT binary patch|\\ No newline at end of file)[^\n]*/.source },
+  { kind: "keyword", re: /^@@[^\n]*/.source },
+  { kind: "inserted", re: /^\+[^\n]*/.source },
+  { kind: "deleted", re: /^-[^\n]*/.source },
+];
+
+// --- yaml --------------------------------------------------------------------
+
+const YAML_STRING = /"(?:\\.|[^"\\\n])*"|'(?:''|[^'\n])*'/.source;
+const YAML_KEYWORDS = /^(?:true|false|null)$/i;
+const YAML_RULES: Rule[] = [
+  { kind: "comment", re: /(?:^|[ \t])#[^\n]*/.source },
+  { kind: "keyword", re: /^(?:---|\.\.\.)(?=[ \t]|$)|^(?:%YAML|%TAG)[^\n]*|~(?=[ \t,\]}]|$)/.source },
+  { kind: "attr", re: `(?:${YAML_STRING}|[A-Za-z_][\\w.-]*)(?=[ \\t]*:(?:[ \\t]|$))` },
+  { kind: "string", re: YAML_STRING },
+  { kind: "tag", re: /[&*!][A-Za-z_][\w.-]*/.source },
+  { kind: "number", re: /[+-]?\b(?:0x[\da-fA-F]+|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\b/.source },
+  { kind: "text", re: /[A-Za-z_][\w.-]*/.source, classify: (word) => YAML_KEYWORDS.test(word) ? "keyword" : "text" },
+];
+
+// --- markdown ----------------------------------------------------------------
+
+const MD_RULES: Rule[] = [
+  {
+    kind: "string",
+    re: /^ {0,3}`{3,}[^\n]*\n[\s\S]*?(?:^ {0,3}`{3,}[ \t]*$|(?![\s\S]))|^ {0,3}~{3,}[^\n]*\n[\s\S]*?(?:^ {0,3}~{3,}[ \t]*$|(?![\s\S]))/.source,
+  },
+  { kind: "keyword", re: /^ {0,3}#{1,6}(?=[ \t]|$)[^\n]*|^ {0,3}(?:>|[-+*]|\d+[.)])(?=[ \t]|$)/.source },
+  { kind: "comment", re: /<!--[\s\S]*?-->/.source },
+  { kind: "string", re: /``[^\n]+?``|`[^`\n]+`/.source },
+  { kind: "tag", re: /!?\[[^\]\n]*\]\([^\n)]*\)|\[[^\]\n]+\]\[[^\]\n]*\]/.source },
+  { kind: "attr", re: /\*\*[^\n]+?\*\*|__[^\n]+?__|~~[^\n]+?~~|\*[^*\n]+\*|\b_[^_\n]+_\b/.source },
+];
+
+// --- sql ---------------------------------------------------------------------
+
+const SQL_KEYWORDS = new Set([
+  "add", "all", "alter", "and", "any", "as", "asc", "between", "by", "case",
+  "check", "column", "commit", "conflict", "constraint", "create", "cross", "delete",
+  "desc", "distinct", "do", "drop", "else", "end", "except", "exists", "false", "fetch",
+  "foreign", "from", "full", "grant", "group", "having", "if", "in", "index", "inner",
+  "insert", "intersect", "into", "is", "join", "key", "left", "like", "limit", "merge",
+  "not", "null", "offset", "on", "or", "order", "outer", "over", "partition", "primary",
+  "recursive", "references", "returning", "right", "rollback", "select", "set", "table",
+  "then", "true", "truncate", "union", "unique", "update", "using", "values", "view", "when",
+  "where", "window", "with",
+]);
+
+const SQL_RULES: Rule[] = [
+  { kind: "comment", re: /--[^\n]*|\/\*[\s\S]*?\*\//.source },
+  { kind: "string", re: /'(?:''|[^'])*'|\$\$[\s\S]*?\$\$/.source },
+  { kind: "attr", re: /"(?:""|[^"])*"|`[^`\n]*`/.source },
+  { kind: "var", re: /\$\d+|:[A-Za-z_]\w*/.source },
+  { kind: "number", re: /\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b/.source },
+  { kind: "text", re: /[A-Za-z_]\w*/.source, classify: (word) => SQL_KEYWORDS.has(word.toLowerCase()) ? "keyword" : "text" },
+];
+
+// --- go and rust -------------------------------------------------------------
+
+const C_COMMENT = /\/\/[^\n]*|\/\*[\s\S]*?\*\//.source;
+const C_STRING = /"(?:\\.|[^"\\\n])*"/.source;
+const NUMERIC_PREFIX = /\b(?:0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|\d[\d_]*(?:\.[\d_]+)?(?:[eE][+-]?[\d_]+)?)/.source;
+
+const GO_KEYWORDS = new Set([
+  "break", "case", "chan", "const", "continue", "default", "defer", "else", "fallthrough",
+  "false", "for", "func", "go", "goto", "if", "import", "interface", "iota", "map", "nil",
+  "package", "range", "return", "select", "struct", "switch", "true", "type", "var",
+]);
+
+const GO_RULES: Rule[] = [
+  { kind: "comment", re: C_COMMENT },
+  { kind: "string", re: `${C_STRING}|${/'(?:\\.|[^'\\\n])*'|`[^`]*`/.source}` },
+  { kind: "number", re: `${NUMERIC_PREFIX}i?\\b` },
+  { kind: "text", re: /[A-Za-z_]\w*/.source, classify: classifyIdent(GO_KEYWORDS) },
+];
+
+const RUST_KEYWORDS = new Set([
+  "as", "async", "await", "break", "const", "continue", "crate", "dyn", "else", "enum",
+  "extern", "false", "fn", "for", "if", "impl", "in", "let", "loop", "match", "mod",
+  "move", "mut", "pub", "ref", "return", "self", "Self", "static", "struct", "super",
+  "trait", "true", "type", "unsafe", "use", "where", "while",
+]);
+
+const RUST_RULES: Rule[] = [
+  { kind: "comment", re: C_COMMENT },
+  { kind: "string", re: /(?:br|cr|r)#+"[\s\S]*?"#+/.source },
+  { kind: "string", re: `(?:br|cr|b|c|r)?${C_STRING}` },
+  { kind: "string", re: /b?'(?:\\u\{[\da-fA-F_]+\}|\\x[\da-fA-F]{2}|\\.|[^'\\\n])'/.source },
+  { kind: "tag", re: /#!?\[[^\]\n]*\]/.source },
+  { kind: "var", re: /'[A-Za-z_]\w*/.source },
+  { kind: "number", re: `${NUMERIC_PREFIX}(?:[iu](?:8|16|32|64|128|size)|f(?:32|64))?\\b` },
+  { kind: "text", re: /r#[A-Za-z_]\w*/.source },
+  { kind: "fn", re: /[A-Za-z_]\w*(?=![({\[])/.source },
+  { kind: "text", re: /[A-Za-z_]\w*/.source, classify: classifyIdent(RUST_KEYWORDS) },
+];
+
 // --- language registry -------------------------------------------------------
 
 const GRAMMARS: Record<string, Rule[]> = {
@@ -272,22 +381,35 @@ const GRAMMARS: Record<string, Rule[]> = {
   css: CSS_RULES,
   html: HTML_RULES,
   python: PY_RULES,
+  diff: DIFF_RULES,
+  yaml: YAML_RULES,
+  markdown: MD_RULES,
+  sql: SQL_RULES,
+  go: GO_RULES,
+  rust: RUST_RULES,
 };
 
 const ALIASES: Record<string, string> = {
   ts: "ts", js: "ts", mjs: "ts", cjs: "ts", typescript: "ts", javascript: "ts",
   tsx: "jsx", jsx: "jsx",
   json: "json", jsonc: "json",
-  bash: "bash", sh: "bash", shell: "bash", zsh: "bash", console: "bash",
+  bash: "bash", sh: "bash", shell: "bash", zsh: "bash", console: "bash", shellscript: "bash",
   css: "css", scss: "css",
   html: "html", xml: "html", svg: "html",
   python: "python", py: "python",
+  diff: "diff", patch: "diff",
+  yaml: "yaml", yml: "yaml",
+  markdown: "markdown", md: "markdown",
+  sql: "sql",
+  go: "go", golang: "go",
+  rust: "rust", rs: "rust",
 };
 
 /** Resolve a `language` prop to a supported grammar key, or undefined. */
 export function resolveLanguage(language?: string): string | undefined {
   if (!language) return undefined;
-  return ALIASES[language.toLowerCase()];
+  const key = language.toLowerCase();
+  return Object.prototype.hasOwnProperty.call(ALIASES, key) ? ALIASES[key] : undefined;
 }
 
 // Split a flat token stream on newlines into per-line span arrays. Every line is
@@ -315,7 +437,7 @@ export function tokenize(code: string, language?: string): CodeToken[][] {
   const rules = grammar ? GRAMMARS[grammar] : undefined;
   if (!rules) return toLines([{ text: source, kind: "text" }]);
 
-  const master = new RegExp(rules.map((r) => `(${r.re})`).join("|"), "g");
+  const master = new RegExp(rules.map((r) => `(${r.re})`).join("|"), "gm");
   const ctx: Ctx = { inTag: false, tagDepth: 0 };
   const flat: CodeToken[] = [];
   let last = 0;
@@ -360,6 +482,10 @@ const LIGHT_INK = {
 export function syntaxColor(kind: TokenKind, tokens: ColorTokens, dark: boolean): string {
   const t = dark && tokens.background !== darkColors.background ? darkColors : tokens;
   switch (kind) {
+    case "inserted":
+      return statusColors(t, "success").ink;
+    case "deleted":
+      return statusColors(t, "error").ink;
     case "comment":
       return t["subtle-foreground"] ?? t["muted-foreground"];
     case "string":

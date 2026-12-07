@@ -12,6 +12,7 @@ plugin({
     build.onLoad({ filter: /\/docs\/public\/[^/]+\.(jpe?g|mp4)$/ }, args => ({ exports: { uri: args.path }, loader: "object" }));
   },
 });
+const { HERO_AI_KINDS } = await import("../docs/src/brand/hero-showcase-ai.tsx");
 const { useHeroShowcasePanels } = await import("../docs/src/brand/hero-showcase-panels.tsx");
 const { ShowcaseActivity, ShowcaseStep, useDemonstrationStep } = await import("../docs/src/brand/hero-showcase-activity.ts");
 afterEach(cleanup);
@@ -59,7 +60,7 @@ it("keeps the tooltip and skeleton in the center and the tall Sparkline in the t
   function Specimens() {
     const pool = useHeroShowcasePanels();
     expect(Object.fromEntries(Object.entries(pool).map(([id, variants]) => [id, variants.length]))).toEqual({
-      revenue: 59, online: 8, segmented: 8, glass: 9, toast: 10, ship: 8,
+      revenue: 59 + HERO_AI_KINDS.length, online: 8, segmented: 8, glass: 9, toast: 10, ship: 8,
     });
     const includes = (node: React.ReactNode, keys: string[]) => React.isValidElement(node) && keys.includes(String(node.key));
     return <>

@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Chat, ChatMessage, type ChatAttachmentData, type ChatQuestionAnswerData } from "../src/organisms/chat/chat.tsx";
-import { chatAtBottom, chatBlocks } from "../src/organisms/chat/chat.logic.ts";
+import { chatBlocks } from "../src/organisms/chat/chat.logic.ts";
 import { Icon } from "../src/atoms/icon/icon.tsx";
 import { ThemeProvider } from "../src/style/theme.tsx";
 
@@ -53,8 +53,6 @@ test("assistant markdown never creates HTML, links, or remote embeds", () => {
   expect(screen.getByText("code")).toBeTruthy();
   expect(screen.getByText("const safe = true;")).toBeTruthy();
   expect(chatBlocks("```ts\nstreaming")).toEqual([{ kind: "code", text: "streaming" }]);
-  expect(chatAtBottom(500, 400, 920)).toBe(true);
-  expect(chatAtBottom(200, 400, 920)).toBe(false);
 });
 
 

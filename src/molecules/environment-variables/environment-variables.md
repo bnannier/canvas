@@ -1,0 +1,117 @@
+# EnvironmentVariables
+
+Hand over project settings in a card. One switch reveals the values together, and each optional copy button works while its value is hidden.
+
+## Usage
+
+```tsx
+<EnvironmentVariables copy items={[
+  { name: "OPENAI_API_KEY", value: "Example key for local development", required: true },
+  { name: "DATABASE_URL", value: "postgres://localhost:5432/studio", required: true },
+  { name: "DEBUG", value: "true" },
+]} />
+```
+
+## Variants
+
+### Shown
+
+Start with public development settings visible.
+
+```tsx
+<EnvironmentVariables title="Development" defaultShowValues items={[
+  { name: "NODE_ENV", value: "development" }, { name: "PORT", value: "3000" },
+  { name: "LOG_LEVEL", value: "debug" }, { name: "NEXT_PUBLIC_API_URL", value: "http://localhost:3000/api" },
+]} />
+```
+
+### Copy formats
+
+Copy the value, a variable name or a shell export. The name of each copy button describes its action.
+
+```tsx
+<Stateful initial="">
+  {(last, setLast) => <Column snug>
+    <EnvironmentVariables copy title="Value" items={[{ name: "PORT", value: "3000" }]} onCopy={setLast} />
+    <EnvironmentVariables copy copiesName title="Name" items={[{ name: "LOG_LEVEL", value: "debug" }]} onCopy={setLast} />
+    <EnvironmentVariables copy copiesExport title="Shell export" items={[{ name: "NODE_ENV", value: "development" }]} onCopy={setLast} />
+    <Typography small>{last ? "Copied " + last : "Choose a copy button"}</Typography>
+  </Column>}
+</Stateful>
+```
+
+### Required
+
+Mark settings the service needs to start.
+
+```tsx
+<EnvironmentVariables items={[{ name: "UPLOAD_BUCKET", value: "studio-uploads", required: true },
+  { name: "UPLOAD_REGION", value: "local" }]} />
+```
+
+### Controlled
+
+This example returns its controlled reveal state to false after five seconds. Hiding early cancels the timer.
+
+```tsx
+<Stateful initial={false} resetAfter={5000}>
+  {(shown, setShown) => <EnvironmentVariables title="Production" showValues={shown} onShowValuesChange={setShown}
+    items={[{ name: "RELEASE_CHANNEL", value: "stable", required: true }]} />}
+</Stateful>
+```
+
+### Placeholder values
+
+Keep credentials on the server. The client receives only the placeholder.
+
+```tsx
+<EnvironmentVariables items={[{ name: "SIGNING_KEY", value: "Set on the server", required: true }]} />
+```
+
+## Do & Don't
+
+### Choose what reaches the client
+
+**Do** — Send a placeholder for credentials the reader must never receive.
+
+```tsx
+<EnvironmentVariables items={[{ name: "PAYMENT_TOKEN", value: "Set on the server" }]} />
+```
+
+**Don't** — Treat masking as access control. Values passed to the card are in app memory.
+
+```tsx
+<EnvironmentVariables items={[{ name: "PAYMENT_TOKEN", value: "Example of a client-visible token" }]} />
+```
+
+### Hand over a file
+
+**Do** — Use CodeBlock for a whole environment file.
+
+```tsx
+<CodeBlock copy code={"PORT=3000\nDEBUG=true"} />
+```
+
+**Don't** — Put a file into a single variable row.
+
+```tsx
+<EnvironmentVariables items={[{ name: ".env", value: "PORT=3000\nDEBUG=true" }]} />
+```
+
+### Group settings
+
+**Do** — Pass each variable as an item.
+
+```tsx
+<EnvironmentVariables items={[{ name: "REGION", value: "west", required: true }]} />
+```
+
+**Don't** — Assemble rows by hand and omit the reveal state.
+
+```tsx
+<Row><Typography small>REGION</Typography><Badge secondary>Required</Badge><Typography small>west</Typography></Row>
+```
+
+## Accessibility
+
+The heading names the list. Each masked value reads “Hidden”. Toggling the switch updates every value silently. Tab moves from the switch to each copy button. Space or Enter activates the focused control. Use the label props to translate the interface and each item’s copy action.

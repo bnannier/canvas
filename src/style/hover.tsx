@@ -91,18 +91,24 @@ export function useHover(enabled = true): { hovered: boolean; target: HoverTarge
   return { hovered: enabled && (hovered || pinned), target: enabled ? target : NO_TARGET };
 }
 
-export type HoverProperty = "transform" | "box-shadow" | "background-color";
+/** Whether the renderer supports declarative CSS transitions on React Native styles. */
+export const supportsBrowserTransitions = Platform.OS === "web";
+
+export type HoverProperty = "transform" | "box-shadow" | "background-color" | "height" | "color" | "opacity";
 
 /**
  * The web transition for a hover change: `properties` (their CSS names, which
  * react-native-web copies into `transition-property`) change over `duration` on the
  * reference's `ease`, and at once under Reduce Motion.
  */
-export function hoverTransition(properties: readonly HoverProperty[], duration: number, reduced: boolean): ViewStyle {
+export function hoverTransition(
+  properties: readonly HoverProperty[], duration: number, reduced: boolean,
+  easing: string = HOVER_EASING,
+): ViewStyle {
   return {
-    transitionProperty: properties.join(", "),
+    transitionProperty: properties.length ? properties.join(", ") : "none",
     transitionDuration: `${reduced ? 0 : duration}ms`,
-    transitionTimingFunction: HOVER_EASING,
+    transitionTimingFunction: easing,
   } as unknown as ViewStyle;
 }
 

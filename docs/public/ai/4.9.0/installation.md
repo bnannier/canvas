@@ -3,7 +3,7 @@
 Package: @nannier/canvas
 Version: 4.9.0
 Status: source-snapshot (not proof of an npm release)
-Source SHA-256: 35f25b7683e35547fe24ff2c7541500550d72c13c76950cfc9c2f1e3e53ee906
+Source SHA-256: 510dbbf312911bebccf1b0c3797fe2ebf5192e1111bd806d77dbf2a63ab93d7d
 
 Install Canvas into an existing Expo, React Native, or React Native Web application.
 For an Expo app, let Expo select the SVG version compatible with its SDK:
@@ -57,13 +57,15 @@ Install the optional peers needed by your app's features. The package remains us
 | `expo-glass-effect` | you want native Liquid Glass on supported iOS 26+ devices | forced glass uses `expo-blur` when available, otherwise the skin's solid fill; automatic surface mode remains solid |
 | `expo-blur` | you want static frost on iOS, including content beneath iOS 26 Liquid Glass, or supported legacy Android frost | surfaces use their solid fill when no other material is available; browser frost/lenses, native Liquid Glass and the Android capture module remain independent |
 | `expo-modules-core` | never by hand: every Expo app already provides it | Canvas's Android capture module is not linked (a React Native app without Expo), and surfaces use another supported material or the complete solid appearance |
+| `react-native-webview` | you display a page inline in a native `WebPreview` | the frame displays its address and an Open in browser action for allowed HTTP or HTTPS URLs |
+| `expo-audio` | you play recordings with `AudioPlayer` | the complete transport stays disabled for a source, and app-owned playback works through callbacks |
 | `expo-video` | you play clips with `Video` | the frame keeps its size and poster, labeled, and warns once in development |
 | `expo-clipboard` | you want `CodeBlock` to copy text on native | web can use `navigator.clipboard`; native copying needs a supplied `onCopy` handler |
 | `react-native-safe-area-context` | you want safe-area insets in Canvas shells, with your app's `SafeAreaProvider` | safe-area wrappers render as plain views without insets |
 
 ```bash
 # add any subset you actually use
-npm install react-native-qrcode-svg expo-video expo-glass-effect expo-blur expo-clipboard react-native-safe-area-context
+npm install react-native-qrcode-svg expo-video expo-audio expo-glass-effect expo-blur expo-clipboard react-native-safe-area-context
 ```
 
 ### Android capture module

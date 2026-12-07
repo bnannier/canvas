@@ -24,7 +24,7 @@ const REPLIES = [
 ];
 
 function ChatScreen({ K }: TemplateScreenProps) {
-  const { Row, Column, Card, Typography, Chip, Icon, Emblem, Divider, Chat, ScrollView } = K;
+  const { Row, Column, Card, Typography, Suggestions, Suggestion, Icon, Emblem, Divider, Chat } = K;
   const [messages, setMessages] = useState<ChatMessageData[]>(OPENING);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
@@ -77,11 +77,9 @@ function ChatScreen({ K }: TemplateScreenProps) {
             sendLabel="Send"
             label="Canvas assistant"
             footer={
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <Row tight>
-                  {SUGGESTIONS.map((s) => <Chip key={s.question} onPress={() => send(s.question)}>{s.question}</Chip>)}
-                </Row>
-              </ScrollView>
+              <Suggestions label="Suggested questions" disabled={pending} onSelect={send}>
+                {SUGGESTIONS.map(({ question }) => <Suggestion key={question}>{question}</Suggestion>)}
+              </Suggestions>
             }
           />
         </Column>

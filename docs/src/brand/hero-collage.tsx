@@ -43,7 +43,18 @@ function Panel({ panel, width, x, y, children, onSize, variant, selected, flight
   const moving = flight != null && (variant === flight.from || variant === flight.to);
   // Reanimated subscribes to captured shared values even when a worklet branches around them.
   const flightProgress = moving ? progress : null;
-  const visible = variant === selected || (flight != null && variant === flight.to);
+  const isSelected = variant === selected;
+  const [ready, setReady] = useState(isSelected);
+  useEffect(() => {
+    if (!isSelected) {
+      setReady(false);
+      return;
+    }
+    if (ready) return;
+    // Hold the incoming specimen's frame after the slide settles.
+    const timer = setTimeout(() => setReady(true), 400);
+    return () => clearTimeout(timer);
+  }, [isSelected, ready]);
   const motion = useAnimatedStyle(() => {
     if (!flightProgress || !flight) return { opacity: variant === selected ? 1 : 0, transform: panelTransform(panel, width, [x.value, y.value, 3]) };
     const frame = flightFrame(flightProgress.value - flight.start, variant === flight.to, flight.direction);
@@ -52,7 +63,7 @@ function Panel({ panel, width, x, y, children, onSize, variant, selected, flight
   return <Animated.View testID={`library-panel-${panel.id}${variant ? `-${variant}` : ""}`} onLayout={({ nativeEvent: { layout } }) => onSize(panel.id, variant, layout.width, layout.height)} style={[{
     position: "absolute", left: panel.x, top: panel.y,
     ...(panel.width != null ? { width: panel.width } : null), transformOrigin: [0, 0, 0],
-  }, motion]}><ShowcaseActivity.Provider value={visible && running}>
+  }, motion]}><ShowcaseActivity.Provider value={isSelected && ready && running}>
     <ShowcaseStep.Provider value={step}>{children}</ShowcaseStep.Provider>
   </ShowcaseActivity.Provider></Animated.View>;
 }

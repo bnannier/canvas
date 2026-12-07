@@ -295,7 +295,7 @@ describe("the CodeBlock's copy chips sit in no clipping kit view", () => {
         const CodeBlock = await Android();
         renderAndLayout(<CodeBlock copy code="bun add @nannier/canvas" {...props} />, TOUCH_TARGET.android, undefined, material);
         // Under glass the root takes the code surface's shape but not its clip, which would cut
-        // the chip's 11dp of slop at 9dp from the edge.
+        // the chip's vertical hit slop near the edge.
         expect(clipsAround().map((r) => r.kind)).toEqual(["ripple-clip"]);
       });
     }
@@ -303,8 +303,8 @@ describe("the CodeBlock's copy chips sit in no clipping kit view", () => {
 
   it("records the one window that cuts it: the terminal's, at the hand-off's 36 px header", async () => {
     // The terminal window clips at its rounded edge (it rounds the chrome and the body), and
-    // its chrome centres the chip. The v4 hand-off draws that header 36 tall, so the 26 chip
-    // sits 5.5 from the window's edge (8.5 when the header hosts tabs, whose 28 strip sets
+    // its chrome centres the chip. The v4 hand-off draws that header 36 tall, so the 24 px chip
+    // sits 6.5 from the window's edge (9.5 when the header hosts tabs, whose 28 strip sets
     // the row), and the window cuts the part of the slop above it. Recorded for the owner,
     // not fixed: holding the slop would take a header taller than the hand-off's, or moving
     // the rounding off the window, which changes how it clips the code's row tints.
@@ -318,7 +318,7 @@ describe("the CodeBlock's copy chips sit in no clipping kit view", () => {
     const plain = at(chrome.paddingVertical as number, chrome.paddingVertical as number, chip);
     const tabbed = at(codeBlock.terminalChromeWithTabs.paddingTop as number, codeBlock.terminalChromeWithTabs.paddingBottom as number, tab);
     const cut = (edge: number, min: number) => Math.max(0, seedSlop(min, { height: chip })!.top! - edge);
-    expect({ plain, android: cut(plain, TOUCH_TARGET.android), ios: cut(plain, TOUCH_TARGET.ios) }).toEqual({ plain: 5.5, android: 5.5, ios: 3.5 });
-    expect({ tabbed, android: cut(tabbed, TOUCH_TARGET.android), ios: cut(tabbed, TOUCH_TARGET.ios) }).toEqual({ tabbed: 8.5, android: 2.5, ios: 0.5 });
+    expect({ plain, android: cut(plain, TOUCH_TARGET.android), ios: cut(plain, TOUCH_TARGET.ios) }).toEqual({ plain: 6.5, android: 5.5, ios: 3.5 });
+    expect({ tabbed, android: cut(tabbed, TOUCH_TARGET.android), ios: cut(tabbed, TOUCH_TARGET.ios) }).toEqual({ tabbed: 9.5, android: 2.5, ios: 0.5 });
   });
 });

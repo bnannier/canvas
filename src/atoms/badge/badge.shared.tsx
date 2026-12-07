@@ -357,7 +357,7 @@ const BARE_DOT = 8;
 
 const fieldBorder = (tokens: ColorTokens) => tokens["field-border"] ?? tokens.input;
 
-export function createBadge(skin: BadgeSkin) {
+export function createBadge(skin: BadgeSkin, toneMark?: (props: BadgeProps, ink: string) => ReactNode) {
   return function Badge(props: BadgeProps) {
     const { children, mono, style, accessibilityLabel, testID } = props;
     // The anatomy parts a docs AnatomyProvider numbers (src/style/anatomy.tsx), in the
@@ -495,7 +495,7 @@ export function createBadge(skin: BadgeSkin) {
 
     const content = <>
       {surfaced ? <GlassPane static layer="control" shape={base} brand={look.brand} tint={look.tint} /> : null}
-      {props.dot || toned ? <View ref={dotPart?.ref} onLayout={dotPart?.onLayout} style={{ width: skin.dotSize, height: skin.dotSize, borderRadius: 9999, backgroundColor: ink }} /> : null}
+      {toned && toneMark ? toneMark(props, ink) : props.dot || toned ? <View ref={dotPart?.ref} onLayout={dotPart?.onLayout} style={{ width: skin.dotSize, height: skin.dotSize, borderRadius: 9999, backgroundColor: ink }} /> : null}
       {children != null ? <Text ref={labelPart?.ref} onLayout={labelPart?.onLayout} style={[label, monoStyle, props.truncate ? { flexShrink: 1, minWidth: 0 } : null]} {...(props.truncate ? { numberOfLines: 1, ellipsizeMode: "tail" as const } : null)}>{children}</Text> : null}
       {reference && props.href ? <Icon decorative arrowUpRight size={11} primary /> : null}
     </>;

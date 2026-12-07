@@ -1,5 +1,8 @@
 import { type TextStyle, type ViewStyle } from "react-native";
 import { type ColorTokens, shadow, shape } from "../../style/index.js";
+import { destructiveText } from "../../style/destructive-text.js";
+import { tabularNums } from "../../style/numerals.js";
+import { type flowNodeStatus } from "./flow-editor.logic.js";
 import { MONO_FONT } from "../../style/mono.js";
 import { FLOW_EDGE_LABEL_HEIGHT, FLOW_NODE_HEIGHT, FLOW_NODE_WIDTH } from "./flow-editor.logic.js";
 
@@ -32,7 +35,15 @@ export interface FlowEditorSkin {
   /** A palette entry's card while it is dragged onto the canvas. */
   ghost: ViewStyle;
   node: (t: ColorTokens, selected: boolean) => ViewStyle;
-  nodeLabel: (t: ColorTokens) => TextStyle;
+  nodeTitleRow: ViewStyle;
+  nodeTitleRowAttention: ViewStyle;
+  nodeTitleCell: ViewStyle;
+  nodeDetail: (t: ColorTokens) => TextStyle;
+  liveRegion: ViewStyle;
+  liveText: TextStyle;
+  edgeDot: (t: ColorTokens) => ViewStyle;
+  edgeDotLayer: ViewStyle;
+  nodeLabel: (t: ColorTokens, state?: ReturnType<typeof flowNodeStatus>) => TextStyle;
   nodeDescription: (t: ColorTokens) => TextStyle;
   /** The compact third line naming who acts on the card. */
   nodeAgent: (t: ColorTokens) => TextStyle;
@@ -42,12 +53,13 @@ export interface FlowEditorSkin {
   nodeAttention: (t: ColorTokens) => ViewStyle;
   port: (t: ColorTokens, active: boolean) => ViewStyle;
   gridDot: (t: ColorTokens) => string;
-  edge: (t: ColorTokens, selected: boolean) => { stroke: string; width: number };
+  edge: (t: ColorTokens, selected: boolean, pending: boolean) => { stroke: string; width: number; dash?: string };
   /** An edge label's capsule, placed over the drawing by the camera like a node card. */
   edgeLabelBox: (t: ColorTokens, selected: boolean) => ViewStyle;
   edgeLabelText: (t: ColorTokens) => TextStyle;
 }
 
+export const FLOW_EDGE_DOT = 6;
 const PORT = 12;
 
 export const webSkin: FlowEditorSkin = {
@@ -84,7 +96,15 @@ export const webSkin: FlowEditorSkin = {
     transformOrigin: "top left",
     ...shadow("sm"),
   }),
-  nodeLabel: (t) => ({ color: t.foreground, fontSize: 13, lineHeight: 18, fontWeight: "600" }),
+  nodeTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  nodeTitleRowAttention: { marginEnd: 8 },
+  nodeTitleCell: { flexShrink: 1, minWidth: 0 },
+  nodeDetail: (t) => ({ fontFamily: MONO_FONT, fontSize: 12, lineHeight: 18, color: t["subtle-foreground"], flexShrink: 0, ...tabularNums() }),
+  liveRegion: { position: "absolute", top: 0, left: 0, width: 1, height: 1, overflow: "hidden" },
+  liveText: { color: "transparent" },
+  edgeDotLayer: { position: "absolute", top: 0, left: 0, transformOrigin: "top left" },
+  edgeDot: (t) => ({ position: "absolute", left: -FLOW_EDGE_DOT / 2, top: -FLOW_EDGE_DOT / 2, width: FLOW_EDGE_DOT, height: FLOW_EDGE_DOT, borderRadius: 9999, backgroundColor: t.primary }),
+  nodeLabel: (t, state) => ({ color: { error: destructiveText(t), pending: t["subtle-foreground"], running: t.foreground, done: t.foreground }[state ?? "done"], fontSize: 13, lineHeight: 18, fontWeight: "600" }),
   nodeDescription: (t) => ({ color: t["subtle-foreground"] ?? t["muted-foreground"], fontSize: 12, lineHeight: 16 }),
   nodeAgent: (t) => ({ color: t["subtle-foreground"] ?? t["muted-foreground"], fontSize: 11, lineHeight: 14 }),
   nodeWithAgent: { paddingVertical: 6 },
@@ -100,7 +120,7 @@ export const webSkin: FlowEditorSkin = {
     backgroundColor: active ? t.primary : t.card,
   }),
   gridDot: (t) => t["subtle-foreground"] ?? t["muted-foreground"],
-  edge: (t, selected) => ({ stroke: selected ? t.primary : t["muted-foreground"], width: selected ? 2.5 : 1.5 }),
+  edge: (t, selected, pending) => ({ stroke: selected ? t.primary : t[pending ? "subtle-foreground" : "muted-foreground"] ?? t["muted-foreground"], width: selected ? 2.5 : 1.5, dash: pending ? "4 4" : undefined }),
   edgeLabelBox: (t, selected) => ({
     position: "absolute",
     left: 0,

@@ -1,3 +1,4 @@
+import { grownHeight, sizerText } from "./textarea.logic.js";
 import { fieldEyebrow } from "../../style/field-label.js";
 import { useTextEntryMaterial } from "../../style/text-entry-material.js";
 import { textEntryState } from "../../style/text-entry-state.js";
@@ -115,12 +116,10 @@ export interface TextareaProps extends TextEntryProps, MeasureProps {
    * The star and the spoken word take effect only alongside `label`.
    */
   required?: boolean;
-  /**
-   * Visible rows the field sizes to (4 when omitted). Sets the min height (rows times
-   * the skin's line plus the field's padding); the field still grows with content past
-   * this floor.
-   */
+  /** Minimum visible rows (four by default). */
   rows?: number;
+  /** Grow with the draft up to this many rows, then scroll inside the field. */
+  maxRows?: number;
   /**
    * Show a live character-count line inside the field's own anatomy: an
    * end-aligned muted caption under the control reading "N / max" (just "N"
@@ -329,13 +328,18 @@ export function createTextarea(skin: TextareaSkin) {
       ...(embedded ? { backgroundColor: "transparent" } : null),
     };
     const fieldPane = embedded ? null : <GlassPane {...entryMaterial.paneProps} shape={fieldShape} tint={isError ? legibleWash(theme, "error", entryMaterial.paneProps) : undefined} />;
+    const heightFor = (lines?: number) => metrics === "terminal" ? terminalMinHeight(lines) : metrics === "composer" ? composerMinHeight(lines, size) : metrics === "dense" ? denseMinHeight(lines) : skin.minHeight(lines, size);
+    const [naturalHeight, setNaturalHeight] = useState(0);
+    const minimum = heightFor(rows);
+    const floor = asNum(minimum.minHeight, 0);
+    const ceiling = Math.max(floor, asNum(heightFor(props.maxRows).minHeight, floor));
     // The field's whole box goes through paneStyle (its shape and any label reserve), so
     // under glass its resting border becomes padding of the same width.
     const fieldStyleWith = (reserve: StyleProp<ViewStyle>): StyleProp<TextStyle>[] => [
       embedded ? [fieldShape, reserve] : paneStyle(theme, [fieldShape, reserve], focused || isError),
       glass && !embedded ? { ...PANE_SIBLING_INPUT, backgroundColor: "transparent", borderColor: focused || isError ? (fieldShape.borderColor as string) : "transparent" } : null,
       metrics === "terminal" ? terminalText : metrics === "composer" ? composerText(size) : metrics === "dense" ? denseText : skin.text(size),
-      metrics === "terminal" ? terminalMinHeight(rows) : metrics === "composer" ? composerMinHeight(rows, size) : metrics === "dense" ? denseMinHeight(rows) : skin.minHeight(rows, size),
+      minimum,
       metrics === "terminal" ? terminalField : metrics === "composer" ? composerField(size) : null,
       // A focused framed field wears the skin's halo (web), errored or not.
       focused && !flush && !embedded && skin.focusHalo ? skin.focusHalo(tokens) : null,
@@ -347,7 +351,16 @@ export function createTextarea(skin: TextareaSkin) {
       // ring marks its keyboard focus around the red edge (src/style/focus-frame.tsx).
       isError && !flush && !disabled ? errorFrame.ring() : null,
     ];
-    const fieldStyle = fieldStyleWith(null);
+    const fieldStyle = fieldStyleWith(floating ? room.reserve : null);
+    const growth = props.maxRows == null ? null : { height: grownHeight(naturalHeight, floor, ceiling), maxHeight: ceiling };
+    const inputStyle = growth ? [fieldStyle, growth] : fieldStyle;
+    const sizer = growth && (
+      <Text aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+        selectable={false} onLayout={(event) => setNaturalHeight(event.nativeEvent.layout.height)}
+        style={[fieldStyle, { position: "absolute", top: 0, left: 0, right: 0, opacity: 0, pointerEvents: "none" }]}>
+        {sizerText(currentText)}
+      </Text>
+    );
     const disabledDim = disabled ? { opacity: skin.disabledOpacity } : null;
     const labelGap: ViewStyle = { gap: skin.labelGap };
 
@@ -373,13 +386,14 @@ export function createTextarea(skin: TextareaSkin) {
       return (
         <AnatomyScope>
         <View style={[{ position: "relative" }, disabledDim, widthCap, style, paneHost(theme)]}>
+          {sizer}
           {fieldPane}
           <TextInput
             ref={boxedHostRef}
             onLayout={withPartLayout(fieldPart, valuePart?.onLayout)}
             multiline
             textAlignVertical="top"
-            style={fieldStyleWith(room.reserve)}
+            style={inputStyle}
             placeholder={focused ? placeholder : undefined}
             {...common}
           />
@@ -419,8 +433,9 @@ export function createTextarea(skin: TextareaSkin) {
             <LabelContent label={label!} required={required} starColor={tokens.destructive} starPart={delegated?.required} />
           </Text>
           <View ref={fieldPart?.ref} onLayout={fieldPart?.onLayout} style={paneHost(theme)} {...hover.target}>
+            {sizer}
             {fieldPane}
-            <TextInput ref={hostRef} onLayout={valuePart?.onLayout} multiline textAlignVertical="top" placeholder={placeholder} style={fieldStyle} {...common} />
+            <TextInput ref={hostRef} onLayout={valuePart?.onLayout} multiline textAlignVertical="top" placeholder={placeholder} style={inputStyle} {...common} />
           </View>
           {countNode(true)}
         </View>
@@ -434,8 +449,9 @@ export function createTextarea(skin: TextareaSkin) {
       <AnatomyScope>
       <View style={[disabledDim, widthCap, style]}>
         <View ref={fieldPart?.ref} onLayout={fieldPart?.onLayout} style={paneHost(theme)} {...hover.target}>
+          {sizer}
           {fieldPane}
-          <TextInput ref={hostRef} onLayout={valuePart?.onLayout} multiline textAlignVertical="top" placeholder={placeholder} style={fieldStyle} {...common} />
+          <TextInput ref={hostRef} onLayout={valuePart?.onLayout} multiline textAlignVertical="top" placeholder={placeholder} style={inputStyle} {...common} />
         </View>
         {countNode(false)}
       </View>

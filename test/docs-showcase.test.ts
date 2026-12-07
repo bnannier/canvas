@@ -41,6 +41,7 @@ describe("the section page cards", () => {
     const own = new Set(REPOSITORY_CARDS.map((card) => card.id));
     const full = Object.fromEntries(Object.entries(SHOWCASE).map(([id, section]) => [id, section.cards.filter((card) => card.full && !own.has(card.id)).map((card) => card.id)]));
     expect(full).toEqual({
+      ai: [],
       foundations: ["c-typography"],
       layout: ["c-breakpoints", "c-responsive", "c-sizing", "c-layout", "c-app-frame"],
       controls: ["c-button"],
@@ -58,7 +59,7 @@ describe("the section page cards", () => {
       const at = cards.findIndex((card) => card.id === own.id);
       expect(cards[at - 1]?.id, own.id).toBe(own.after);
       const { tile, inset, gap, headGap, footGap, group } = cards[at - 1]!;
-      expect(cards[at]).toEqual({ id: own.id, links: [...own.links], tile, full: own.full, inset, gap, headGap, footGap, title: own.title, meta: own.meta, group });
+      expect(cards[at]).toEqual({ id: own.id, links: [...own.links], tile, full: own.full, inset, gap, headGap, footGap, title: own.title, meta: own.meta, ...(group ? { group } : {}) });
       for (const slug of own.links) expect(REPOSITORY_COMPONENTS[slug], `${own.id} links ${slug}`).toBeDefined();
     }
   });

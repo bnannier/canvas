@@ -334,7 +334,7 @@ export function actedOn(recipe: StateRecipe, state: SignalState, place: string, 
   const spec = recipe.control;
   const example = rail.find((e) => variantSlug(e.label) === recipe.variant);
   const built = (s: Signal) => build === undefined || !s.builds || s.builds.includes(build);
-  const shown = ownControls(signals.filter(built)).filter((c) => c.place === place && (state === "disabled" || !c.control.kit) && (!example || c.signals.some((s) => renders(s, example))));
+  const shown = ownControls(signals.filter(built)).filter((c) => c.place === place && (state === "disabled" || !c.control.kit || (state === "focus" && c.signals.some(s => s.state === "focus" && s.kind === "look"))) && (!example || c.signals.some((s) => renders(s, example))));
   return { shown, named: spec ? shown.filter((c) => isNamed(spec, c.control)) : [] };
 }
 

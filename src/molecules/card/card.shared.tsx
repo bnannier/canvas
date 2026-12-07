@@ -578,7 +578,7 @@ export function createCard(skin: CardSkin) {
             style={({ pressed }) => [paneStyle(theme, surface, !!selected), elevChild, fill, props.steadyPress ? null : pressDim(pressed), lift]}
           >
             <GlassPane static layer={floating ? "functional" : "content"} floating={floating} shape={surface} stateBorder={!!selected} tint={selectionWash} />
-            <MaterialBehind rendered={isGlass(theme)}>
+            <MaterialBehind rendered={isGlass(theme)} fill={StyleSheet.flatten(surface)?.backgroundColor}>
               <CardCornerContext.Provider value={corner}>{inner}</CardCornerContext.Provider>
             </MaterialBehind>
           </Pressable>

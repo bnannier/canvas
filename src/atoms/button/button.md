@@ -18,7 +18,7 @@ Pass `ref` to access the interactive Pressable, including link buttons. Use `use
 `softHover` dims a link to 85% on hover in place of the wash. Inverse actions use
 a translucent white hover wash over a branded surface.
 
-Utility icon actions use `icon` with `compactIcon` (28), `mediumIcon` (32), or
+Utility icon actions use `icon` with `tinyIcon` (24), `compactIcon` (28), `mediumIcon` (32), or
 `largeIcon` (34). `wideIcon` gives the compact box two extra pixels of
 horizontal room; `circle` rounds it fully. Pair with `ghost` for a plain surface,
 `outline` for a boundary, or `ghost inset` for a quiet fill. `steadyPress` keeps

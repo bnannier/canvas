@@ -312,11 +312,9 @@ export const CONCENTRIC_CORNERS: ConcentricCorner[] = [
     name: "CodeBlock's expander inside the code card's border",
     site: "src/molecules/code-block/code-block.styles.ts expanderClip",
     module: "molecules/code-block/code-block",
-    // The card's corner at each density: the code-card corner (the default and `snippet`
-    // densities), the card corner of the `playground` density and the card-snippet corner
-    // of the `guide` density.
+    // Every density clips the expander one border-width inside its own surface.
     corners: (styles, platform, tokens) =>
-      ["default", "playground", "guide"].map((density) => {
+      ["default", "compact", "snippet", "playground", "guide"].map((density) => {
         const surface = styleAt(styles[`${platform}Skin`] as Skin, "surface", tokens, density);
         return num(surface, "borderRadius") - num(surface, "borderWidth");
       }),
@@ -358,10 +356,18 @@ export const CONCENTRIC_CORNERS: ConcentricCorner[] = [
  * components that use it.
  */
 export const COMPONENT_ROLES: Record<string, readonly string[]> = {
+  "atoms/bubble": ["messageBubble", "bubble", "bubbleTail"],
+  "molecules/attachment": ["control", "attachment", "attachmentMediaTiny"],
+  "molecules/confirmation": ["tile", "emblemSmall"],
+  "molecules/commit": ["commitCard"],
+  "molecules/environment-variables": ["environmentCard"],
+  "molecules/package-info": ["packageCard"],
+  "molecules/trace": ["traceTrigger"],
+  "molecules/transcription": ["key"],
   "atoms/autocomplete": ["field", "menu", "card", "menuRow"],
   "atoms/avatar": ["brandMark", "avatarSquareTiny", "avatarSquareSmall", "avatarSquare", "avatarSquareLarge"],
   "atoms/badge": ["pill", "key", "stepMark"],
-  "atoms/button": ["control", "pill"],
+  "atoms/button": ["control", "pill", "tinyIconButton"],
   "atoms/button-group": ["control", "menu", "pill"],
   "atoms/checkbox": ["checkbox"],
   "atoms/chip": ["pill", "chip", "optionChip", "optionTile"],
@@ -407,11 +413,14 @@ export const COMPONENT_ROLES: Record<string, readonly string[]> = {
   "molecules/action-panels": ["card"],
   "molecules/alert": ["callout", "dismiss", "announcement"],
   "molecules/alert-dialog": ["dialog", "alertDialog"],
+  "organisms/artifact": ["codeCard"],
+  "molecules/generated-image": ["control"],
   "molecules/card": ["boardMetadata", "card", "tile", "control", "referenceCard", "referenceSource", "insetRow", "callout", "panel", "stage", "showcaseCard", "heroStage"],
-  "molecules/code-block": ["control", "card", "key", "codeCard", "copyButton", "cardSnippet"],
-  "molecules/collapsible": ["card", "disclosureCard", "insetRow"],
+  "molecules/code-block": ["control", "card", "key", "codeCard", "codeOutput", "copyButton", "cardSnippet"],
+  "molecules/collapsible": ["card", "disclosureCard", "insetRow", "sandboxRun"],
   "molecules/description-lists": ["card", "groupedList"],
   "molecules/empty-state": ["card", "emptyState"],
+  "molecules/file-tree": ["insetRow"],
   "molecules/feeds": ["card"],
   "molecules/grid-lists": ["tile", "gridTile"],
   "molecules/media-objects": ["tile", "emblem", "emblemSmall"],
@@ -422,7 +431,7 @@ export const COMPONENT_ROLES: Record<string, readonly string[]> = {
   "organisms/board": ["lane", "laneCard"],
   "organisms/calendar": ["control", "card", "menu", "event"],
   "organisms/carousel": ["card", "carouselItem"],
-  "organisms/chat": ["card", "composer", "chatNotice", "bubble", "bubbleTail", "assistantComposer", "assistantBubble"],
+  "organisms/chat": ["card", "composer", "chatNotice", "assistantComposer", "assistantBubble"],
   "organisms/command": ["field", "commandPanel", "commandRow"],
   "organisms/dashboard-grid": ["tile"],
   "organisms/data-table": ["control", "field", "card", "tableFrame", "panel"],
@@ -430,12 +439,16 @@ export const COMPONENT_ROLES: Record<string, readonly string[]> = {
   "organisms/drag-drop": ["control", "lane", "dragGhost"],
   "organisms/drawer": ["sheet", "navigationDrawer", "terminalScreen"],
   "organisms/filter-panel": ["floatingRail"],
+  "organisms/schema-display": ["insetRow"],
+  "organisms/agent-card": ["tile"],
   "organisms/flow-editor": ["card", "tile"],
   "organisms/navbars": ["control", "card", "pill", "navBar"],
   "organisms/row-menu": ["control", "card", "menu", "menuRow", "listFrame", "groupedList"],
+  "organisms/sandbox": ["codeCard"],
   "organisms/sidebar": ["control", "card", "navigationDrawer", "navRow", "navRowCompact", "rail", "floatingRail"],
   "organisms/steps": ["navRowCompact"],
   "organisms/tabs": ["pill", "tile", "navRow", "tabIndicator"],
+  "organisms/web-preview": ["mediaFrame"],
   "organisms/toast": ["control", "card", "snackbar", "dismiss"],
   "style": ["menu", "menuRow"],
 };

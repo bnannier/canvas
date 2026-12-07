@@ -8,8 +8,12 @@ import { Dialog as DialogIOS } from "../src/organisms/dialog/dialog.ios.tsx";
 import { AlertDialog } from "../src/molecules/alert-dialog/alert-dialog.tsx";
 import { Drawer } from "../src/organisms/drawer/drawer.tsx";
 import { ActionSheet } from "../src/organisms/action-sheet/action-sheet.tsx";
+import { InlineCitation } from "../src/molecules/inline-citation/inline-citation.tsx";
 import { Popover } from "../src/atoms/popover/popover.tsx";
 import { Tooltip } from "../src/atoms/tooltip/tooltip.tsx";
+import { OpenInChat } from "../src/molecules/open-in-chat/open-in-chat.tsx";
+import { ModelSelector } from "../src/molecules/model-selector/model-selector.tsx";
+import { ContextMeter } from "../src/molecules/context-meter/context-meter.tsx";
 import { Dropdown } from "../src/atoms/dropdown/dropdown.tsx";
 import { Command } from "../src/organisms/command/command.tsx";
 import { Wizard } from "../src/organisms/wizard/wizard.tsx";
@@ -68,6 +72,11 @@ describe("overlay anatomy parts", () => {
     )).toEqual(sorted(["Scrim", "Sheet", "Title", "Action", "Destructive action", "Cancel"]));
   });
 
+  it("InlineCitation registers the chip and the source card", async () => {
+    const parts = await anatomyParts(<InlineCitation defaultOpen href="https://react.dev" title="React" description="A UI library." />);
+    for (const name of ["Trigger", "Panel", "Title", "Description"]) expect(parts).toContain(name);
+  });
+
   it("Popover: inline (the docs specimen, with no trigger) and anchored to its trigger", async () => {
     expect(await anatomyParts(<Popover inline bottom title="Glass intensity" description="Frost and tint for every pane." actionLabel="Apply" />))
       .toEqual(sorted(["Panel", "Arrow", "Title", "Description", "Action"]));
@@ -78,6 +87,19 @@ describe("overlay anatomy parts", () => {
 
   it("Tooltip", async () => {
     expect(await anatomyParts(<Tooltip open iconTrigger label="Copy snippet" />)).toEqual(sorted(["Trigger", "Bubble", "Arrow"]));
+  });
+
+  it("ContextMeter registers its trigger, panel and title", async () => {
+    const parts = await anatomyParts(<ContextMeter defaultOpen used={10660} limit={128000} />);
+    for (const part of ["Trigger", "Panel", "Title"]) expect(parts).toContain(part);
+  });
+
+  it("OpenInChat registers the platform Dropdown parts", async () => {
+    expect(await anatomyParts(<OpenInChat open prompt="Hello" />)).toEqual(["Item", "Menu", "Trigger"]);
+  });
+
+  it("ModelSelector registers its grouped Dropdown parts", async () => {
+    expect(await anatomyParts(<ModelSelector open options={[{ value: "alpha", label: "Alpha", group: "Available" }]} />)).toEqual(["Item", "Menu", "Section label", "Trigger"]);
   });
 
   it("Dropdown: open and inline", async () => {

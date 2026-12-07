@@ -1,8 +1,32 @@
 import { Wizard as WizardIOS } from "../../../src/organisms/wizard/wizard.ios.js";
 import { Wizard as WizardAndroid } from "../../../src/organisms/wizard/wizard.android.js";
+import { Attachment as AttachmentIOS } from "../../../src/molecules/attachment/attachment.ios.js";
+import { WebPreview as WebPreviewIOS } from "../../../src/organisms/web-preview/web-preview.ios.js";
+import { Artifact as ArtifactIOS } from "../../../src/organisms/artifact/artifact.ios.js";
+import { SchemaDisplay as SchemaDisplayIOS } from "../../../src/organisms/schema-display/schema-display.ios.js";
+import { AgentCard as AgentCardIOS } from "../../../src/organisms/agent-card/agent-card.ios.js";
+import { SandboxRun as SandboxRunIOS } from "../../../src/organisms/sandbox-run/sandbox-run.ios.js";
+import { Sandbox as SandboxIOS } from "../../../src/organisms/sandbox/sandbox.ios.js";
+import { Commit as CommitIOS } from "../../../src/molecules/commit/commit.ios.js";
+import { PackageInfo as PackageInfoIOS } from "../../../src/molecules/package-info/package-info.ios.js";
+import { EnvironmentVariables as EnvironmentVariablesIOS } from "../../../src/molecules/environment-variables/environment-variables.ios.js";
 import { FlowEditor as FlowEditorIOS } from "../../../src/organisms/flow-editor/flow-editor.ios.js";
+import { Attachment as AttachmentAndroid } from "../../../src/molecules/attachment/attachment.android.js";
+import { WebPreview as WebPreviewAndroid } from "../../../src/organisms/web-preview/web-preview.android.js";
+import { Artifact as ArtifactAndroid } from "../../../src/organisms/artifact/artifact.android.js";
+import { SchemaDisplay as SchemaDisplayAndroid } from "../../../src/organisms/schema-display/schema-display.android.js";
+import { AgentCard as AgentCardAndroid } from "../../../src/organisms/agent-card/agent-card.android.js";
+import { SandboxRun as SandboxRunAndroid } from "../../../src/organisms/sandbox-run/sandbox-run.android.js";
+import { Sandbox as SandboxAndroid } from "../../../src/organisms/sandbox/sandbox.android.js";
+import { Commit as CommitAndroid } from "../../../src/molecules/commit/commit.android.js";
+import { PackageInfo as PackageInfoAndroid } from "../../../src/molecules/package-info/package-info.android.js";
+import { EnvironmentVariables as EnvironmentVariablesAndroid } from "../../../src/molecules/environment-variables/environment-variables.android.js";
 import { FlowEditor as FlowEditorAndroid } from "../../../src/organisms/flow-editor/flow-editor.android.js";
+import { Message as MessageIOS } from "../../../src/molecules/message/message.ios.js";
+import { MessageScroller as MessageScrollerIOS } from "../../../src/organisms/message-scroller/message-scroller.ios.js";
 import { Chat as ChatIOS, ChatThread as ChatThreadIOS, ChatMessage as ChatMessageIOS, ChatComposer as ChatComposerIOS, Markdown as MarkdownIOS } from "../../../src/organisms/chat/chat.ios.js";
+import { Message as MessageAndroid } from "../../../src/molecules/message/message.android.js";
+import { MessageScroller as MessageScrollerAndroid } from "../../../src/organisms/message-scroller/message-scroller.android.js";
 import { Chat as ChatAndroid, ChatThread as ChatThreadAndroid, ChatMessage as ChatMessageAndroid, ChatComposer as ChatComposerAndroid, Markdown as MarkdownAndroid } from "../../../src/organisms/chat/chat.android.js";
 // The registry of components that ship platform skins, ported from the web docs'
 // platform-components.ts. The WEB docs preview the iOS and Android skins by importing
@@ -29,9 +53,18 @@ import { Select as SelectIOS } from "../../../src/atoms/select/select.ios.js";
 import { Select as SelectAndroid } from "../../../src/atoms/select/select.android.js";
 import { Autocomplete as AutocompleteIOS } from "../../../src/atoms/autocomplete/autocomplete.ios.js";
 import { Autocomplete as AutocompleteAndroid } from "../../../src/atoms/autocomplete/autocomplete.android.js";
+import { OpenInChat as OpenInChatIOS } from "../../../src/molecules/open-in-chat/open-in-chat.ios.js";
+import { ModelSelector as ModelSelectorIOS } from "../../../src/molecules/model-selector/model-selector.ios.js";
+import { ContextMeter as ContextMeterIOS } from "../../../src/molecules/context-meter/context-meter.ios.js";
 import { Dropdown as DropdownIOS } from "../../../src/atoms/dropdown/dropdown.ios.js";
+import { OpenInChat as OpenInChatAndroid } from "../../../src/molecules/open-in-chat/open-in-chat.android.js";
+import { ModelSelector as ModelSelectorAndroid } from "../../../src/molecules/model-selector/model-selector.android.js";
+import { ContextMeter as ContextMeterAndroid } from "../../../src/molecules/context-meter/context-meter.android.js";
 import { Dropdown as DropdownAndroid } from "../../../src/atoms/dropdown/dropdown.android.js";
+import { InlineCitation as InlineCitationIOS } from "../../../src/molecules/inline-citation/inline-citation.ios.js";
 import { Popover as PopoverIOS } from "../../../src/atoms/popover/popover.ios.js";
+import { Suggestion as SuggestionAndroid, Suggestions as SuggestionsAndroid } from "../../../src/molecules/suggestions/suggestions.android.js";
+import { InlineCitation as InlineCitationAndroid } from "../../../src/molecules/inline-citation/inline-citation.android.js";
 import { Popover as PopoverAndroid } from "../../../src/atoms/popover/popover.android.js";
 import { Tooltip as TooltipIOS } from "../../../src/atoms/tooltip/tooltip.ios.js";
 import { Tooltip as TooltipAndroid } from "../../../src/atoms/tooltip/tooltip.android.js";
@@ -74,7 +107,13 @@ import { Accordion as AccordionAndroid } from "../../../src/molecules/accordion/
 import { ActionSheet as ActionSheetIOS } from "../../../src/organisms/action-sheet/action-sheet.ios.js";
 import { ActionSheet as ActionSheetAndroid } from "../../../src/organisms/action-sheet/action-sheet.android.js";
 import { ActionPanel as ActionPanelIOS } from "../../../src/molecules/action-panels/action-panels.ios.js";
+import { MessageBranch as MessageBranchIOS } from "../../../src/molecules/message-branch/message-branch.ios.js";
+import { Checkpoint as CheckpointIOS } from "../../../src/molecules/checkpoint/checkpoint.ios.js";
+import { Confirmation as ConfirmationIOS } from "../../../src/molecules/confirmation/confirmation.ios.js";
 import { ActionPanel as ActionPanelAndroid } from "../../../src/molecules/action-panels/action-panels.android.js";
+import { MessageBranch as MessageBranchAndroid } from "../../../src/molecules/message-branch/message-branch.android.js";
+import { Checkpoint as CheckpointAndroid } from "../../../src/molecules/checkpoint/checkpoint.android.js";
+import { Confirmation as ConfirmationAndroid } from "../../../src/molecules/confirmation/confirmation.android.js";
 import { Card as CardIOS, CardMedia as CardMediaIOS, CardTitle as CardTitleIOS } from "../../../src/molecules/card/card.ios.js";
 import { Card as CardAndroid, CardMedia as CardMediaAndroid, CardTitle as CardTitleAndroid } from "../../../src/molecules/card/card.android.js";
 import { DescriptionList as DescriptionListIOS } from "../../../src/molecules/description-lists/description-lists.ios.js";
@@ -125,23 +164,47 @@ import { DashboardGrid as DashboardGridAndroid } from "../../../src/organisms/da
 import { MetricBreakdown as MetricBreakdownAndroid } from "../../../src/charts/metric-breakdown/metric-breakdown.android.js";
 import { GeoMap as GeoMapIOS } from "../../../src/charts/geo-map/geo-map.ios.js";
 import { GeoMap as GeoMapAndroid } from "../../../src/charts/geo-map/geo-map.android.js";
+import { CodeEditor as CodeEditorIOS } from "../../../src/molecules/code-editor/code-editor.ios.js";
+import { VoiceSelector as VoiceSelectorIOS } from "../../../src/organisms/voice-selector/voice-selector.ios.js";
+import { MicSelector as MicSelectorIOS } from "../../../src/organisms/mic-selector/mic-selector.ios.js";
+import { SpeechInput as SpeechInputIOS } from "../../../src/molecules/speech-input/speech-input.ios.js";
+import { AudioPlayer as AudioPlayerIOS } from "../../../src/molecules/audio-player/audio-player.ios.js";
 import { Video as VideoIOS } from "../../../src/atoms/video/video.ios.js";
+import { CodeEditor as CodeEditorAndroid } from "../../../src/molecules/code-editor/code-editor.android.js";
+import { VoiceSelector as VoiceSelectorAndroid } from "../../../src/organisms/voice-selector/voice-selector.android.js";
+import { MicSelector as MicSelectorAndroid } from "../../../src/organisms/mic-selector/mic-selector.android.js";
+import { SpeechInput as SpeechInputAndroid } from "../../../src/molecules/speech-input/speech-input.android.js";
+import { AudioPlayer as AudioPlayerAndroid } from "../../../src/molecules/audio-player/audio-player.android.js";
 import { Video as VideoAndroid } from "../../../src/atoms/video/video.android.js";
 
 export const PLATFORM_SKINS: Record<"ios" | "android", Record<string, unknown>> = {
   ios: {
+    Artifact: ArtifactIOS,
+    SchemaDisplay: SchemaDisplayIOS,
+    AgentCard: AgentCardIOS,
+    SandboxRun: SandboxRunIOS,
+    CodeEditor: CodeEditorIOS,
+    VoiceSelector: VoiceSelectorIOS,
+    MicSelector: MicSelectorIOS,
+    SpeechInput: SpeechInputIOS,
+    AudioPlayer: AudioPlayerIOS,
     Video: VideoIOS, Switch: SwitchIOS, Button: ButtonIOS, Checkbox: CheckboxIOS, Radio: RadioIOS, RadioGroup: RadioGroupIOS,
     Input: InputIOS, Textarea: TextareaIOS, ButtonGroup: ButtonGroupIOS, Select: SelectIOS,
-    Autocomplete: AutocompleteIOS, Dropdown: DropdownIOS, Popover: PopoverIOS, Tooltip: TooltipIOS,
+    Autocomplete: AutocompleteIOS, Dropdown: DropdownIOS, ModelSelector: ModelSelectorIOS, OpenInChat: OpenInChatIOS, ContextMeter: ContextMeterIOS, InlineCitation: InlineCitationIOS, Popover: PopoverIOS, Tooltip: TooltipIOS,
     RowMenu: RowMenuIOS, Dialog: DialogIOS, Wizard: WizardIOS, FlowEditor: FlowEditorIOS, AlertDialog: AlertDialogIOS, Alert: AlertIOS,
     Spinner: SpinnerIOS, TabBar: TabBarIOS, Tabs: TabsIOS, Steps: StepsIOS,
     Navbar: NavbarIOS, Sidebar: SidebarIOS, Calendar: CalendarIOS,
     AvatarMenu: AvatarMenuIOS,
     Breadcrumb: BreadcrumbIOS, Slider: SliderIOS, Progress: ProgressIOS,
     Accordion: AccordionIOS, ActionSheet: ActionSheetIOS,
-    ActionPanel: ActionPanelIOS, Card: CardIOS, CardMedia: CardMediaIOS, CardTitle: CardTitleIOS, DescriptionList: DescriptionListIOS,
+    MessageBranch: MessageBranchIOS,
+    Checkpoint: CheckpointIOS,
+    Confirmation: ConfirmationIOS, ActionPanel: ActionPanelIOS, Card: CardIOS, CardMedia: CardMediaIOS, CardTitle: CardTitleIOS, DescriptionList: DescriptionListIOS,
     EmptyState: EmptyStateIOS, Field: FieldIOS, Feed: FeedIOS, Form: FormIOS,
     GridList: GridListIOS, MediaObject: MediaObjectIOS, PhoneInput: PhoneInputIOS, StackedList: StackedListIOS, Stats: StatsIOS,
+    Attachment: AttachmentIOS, Commit: CommitIOS, PackageInfo: PackageInfoIOS, EnvironmentVariables: EnvironmentVariablesIOS, WebPreview: WebPreviewIOS, Sandbox: SandboxIOS,
+    Message: MessageIOS,
+    MessageScroller: MessageScrollerIOS,
     Chat: ChatIOS, ChatThread: ChatThreadIOS, ChatMessage: ChatMessageIOS, ChatComposer: ChatComposerIOS, Markdown: MarkdownIOS, Command: CommandIOS, DataTable: DataTableIOS, Drawer: DrawerIOS, FilterPanel: FilterPanelIOS,
     Stepper: StepperIOS, InputOTP: InputOTPIOS, Collapsible: CollapsibleIOS,
     Carousel: CarouselIOS,
@@ -150,18 +213,33 @@ export const PLATFORM_SKINS: Record<"ios" | "android", Record<string, unknown>> 
     DashboardGrid: DashboardGridIOS, GeoMap: GeoMapIOS,
   },
   android: {
+    Artifact: ArtifactAndroid,
+    SchemaDisplay: SchemaDisplayAndroid,
+    AgentCard: AgentCardAndroid,
+    SandboxRun: SandboxRunAndroid,
+    CodeEditor: CodeEditorAndroid,
+    VoiceSelector: VoiceSelectorAndroid,
+    MicSelector: MicSelectorAndroid,
+    SpeechInput: SpeechInputAndroid,
+    AudioPlayer: AudioPlayerAndroid,
     Video: VideoAndroid, Switch: SwitchAndroid, Button: ButtonAndroid, Checkbox: CheckboxAndroid, Radio: RadioAndroid, RadioGroup: RadioGroupAndroid,
     Input: InputAndroid, Textarea: TextareaAndroid, ButtonGroup: ButtonGroupAndroid, Select: SelectAndroid,
-    Autocomplete: AutocompleteAndroid, Dropdown: DropdownAndroid, Popover: PopoverAndroid, Tooltip: TooltipAndroid,
+    Autocomplete: AutocompleteAndroid, Dropdown: DropdownAndroid, ModelSelector: ModelSelectorAndroid, OpenInChat: OpenInChatAndroid, ContextMeter: ContextMeterAndroid, InlineCitation: InlineCitationAndroid, Popover: PopoverAndroid, Tooltip: TooltipAndroid,
     RowMenu: RowMenuAndroid, Dialog: DialogAndroid, Wizard: WizardAndroid, FlowEditor: FlowEditorAndroid, AlertDialog: AlertDialogAndroid, Alert: AlertAndroid,
     Spinner: SpinnerAndroid, TabBar: TabBarAndroid, Tabs: TabsAndroid, Steps: StepsAndroid,
     Navbar: NavbarAndroid, Sidebar: SidebarAndroid, Calendar: CalendarAndroid,
     AvatarMenu: AvatarMenuAndroid,
     Breadcrumb: BreadcrumbAndroid, Slider: SliderAndroid, Progress: ProgressAndroid,
     Accordion: AccordionAndroid, ActionSheet: ActionSheetAndroid,
-    ActionPanel: ActionPanelAndroid, Card: CardAndroid, CardMedia: CardMediaAndroid, CardTitle: CardTitleAndroid, DescriptionList: DescriptionListAndroid,
+    MessageBranch: MessageBranchAndroid,
+    Checkpoint: CheckpointAndroid,
+    Confirmation: ConfirmationAndroid, ActionPanel: ActionPanelAndroid, Card: CardAndroid, CardMedia: CardMediaAndroid, CardTitle: CardTitleAndroid, DescriptionList: DescriptionListAndroid,
     EmptyState: EmptyStateAndroid, Field: FieldAndroid, Feed: FeedAndroid, Form: FormAndroid,
     GridList: GridListAndroid, MediaObject: MediaObjectAndroid, PhoneInput: PhoneInputAndroid, StackedList: StackedListAndroid, Stats: StatsAndroid,
+    Suggestions: SuggestionsAndroid, Suggestion: SuggestionAndroid,
+    Attachment: AttachmentAndroid, Commit: CommitAndroid, PackageInfo: PackageInfoAndroid, EnvironmentVariables: EnvironmentVariablesAndroid, WebPreview: WebPreviewAndroid, Sandbox: SandboxAndroid,
+    Message: MessageAndroid,
+    MessageScroller: MessageScrollerAndroid,
     Chat: ChatAndroid, ChatThread: ChatThreadAndroid, ChatMessage: ChatMessageAndroid, ChatComposer: ChatComposerAndroid, Markdown: MarkdownAndroid, Command: CommandAndroid, DataTable: DataTableAndroid, Drawer: DrawerAndroid, FilterPanel: FilterPanelAndroid,
     Stepper: StepperAndroid, InputOTP: InputOTPAndroid, Collapsible: CollapsibleAndroid,
     Carousel: CarouselAndroid, Toast: ToastAndroid, ToastProvider: ToastProviderAndroid, useToast: useToastAndroid,

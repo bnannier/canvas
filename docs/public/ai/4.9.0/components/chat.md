@@ -3,7 +3,7 @@
 Package: @nannier/canvas
 Version: 4.9.0
 Status: source-snapshot (not proof of an npm release)
-Source SHA-256: 35f25b7683e35547fe24ff2c7541500550d72c13c76950cfc9c2f1e3e53ee906
+Source SHA-256: 510dbbf312911bebccf1b0c3797fe2ebf5192e1111bd806d77dbf2a63ab93d7d
 
 Source: `src/organisms/chat/chat.md`
 Human reference: https://canvas.nannier.com/components/chat
@@ -18,27 +18,31 @@ The following examples are source excerpts. Supply application data and handlers
 
 A controlled assistant conversation with independently scrolling messages, clear author and provider identities, and an anchored multiline composer. The parent supplies the bounds; Chat fills the available height without choosing a fixed height of its own.
 
-Messages remain application-owned `ChatMessageData`: keep each `id` stable while updating `content` during streaming. `pending` shows a three-dot thinking indicator until an explicitly `streaming` message arrives; pass `pendingIcon` to identify its provider. Streaming replies retain their own Responding indicator. Both animations stop when their state ends and stay still under Reduce Motion. `providerIcon` accepts an application-supplied provider logo beside the author; label the image or icon with the provider name for assistive technology. `provider` remains an optional supplementary text label such as the transport name. `error` adds a visible failure label; `notice` preserves delivery or fallback information. `footer` anchors connection, review, or other actions below the composer and outside the scrollport.
+Messages remain application-owned `ChatMessageData`: keep each `id` stable while updating `content` during streaming. `pending` shows a three-dot thinking indicator until an explicitly `streaming` message arrives; pass `pendingIcon` to identify its provider. Streaming replies retain their own Responding indicator and show a blinking caret beneath the text. The caret, typing dots and row entrances hold still under Reduce Motion. `providerIcon` accepts an application-supplied provider logo beside the author; label the image or icon with the provider name for assistive technology. `provider` remains an optional supplementary text label such as the transport name. `error` adds a visible failure label; `notice` preserves delivery or fallback information. `footer` anchors connection, review, or other actions below the composer and outside the scrollport.
 
 Chat draws the conversation as a card: messages 14 points apart inside a 16 point inset, assistant replies as plain 14 point text with no author line unless the app names an `author` or a provider (several AIs in one conversation), the person's own turns as a bubble in the accent's soft wash on the trailing side, and the composer under a hairline, its sunken field holding the draft and a round send button. Set `flush` to drop the card frame so the conversation sits directly on its host's fill, for example inside a Drawer or a Wizard body.
 
 Set `assistant` to lay the conversation out like a desktop assistant's window instead. The thread and the composer share one centered column whose composer box is 768 points wide at most, with the user's bubble 16 points in from its edge. Assistant replies are plain 15 / 21 text across the column, 20 points in from the composer's edge, with list items on the line rhythm and paragraphs 12 apart. The person's own turns are a neutral bubble, 12 by 16 points in. Turns that change speaker sit 40 points apart and the blocks of one turn 20 apart. The composer is one raised, rounded 44 point box with no divider: a bare add icon, the draft, and a send control that stays quiet until there is something to send. The thread and the composer keep 24 point gutters; when either is narrower than 480 points (a phone, a side panel, a wizard body) the gutters shrink to 12 so the composer's text keeps its room. With `assistant`, `meta` names what will answer (a model, a provider) in one muted line at the end of the column under the composer. `assistant` and `flush` combine: a Wizard `assistant` body or a Drawer usually wants both.
 
-Set `activity` on a message for work the assistant did rather than said, such as a command, a tool call or a process log. It shows as one muted line, its `author` then its `notice`, flush with the reply text, and expands to its markdown `content` when pressed. Consecutive activity messages fold into a single line naming each step ("Ran the tests, Process finished"), the way a desktop assistant folds its tool use; pressing it shows each step's own line.
+Set `activity` on a message for work the assistant did rather than said, such as a command, a tool call or a process log. It shows as one muted line, its `author` then its `notice`, flush with the reply text, and expands to its markdown `content` when pressed. Consecutive activity messages fold into a single line naming each step ("Ran the tests, Process finished"), the way a desktop assistant folds its tool use; pressing it shows each step's own line. A line without details is plain text. On an activity, the expanded panel draws its body beneath the Markdown.
+
+Pass `body` to place a kit part directly beneath the text, outside the bubble. A body-only message uses `content: ""`. Message order determines the order of parts in a turn. Each part supplies its own accessible name and status.
 
 Pass `actions` on any message for app-owned choices beneath its content: each has a stable `id`, a literal `label`, and optional `primary`. Chat, ChatThread, and ChatMessage call `onAction(messageId, actionId)` when chosen. Choices wrap at narrow widths and use each platform’s Button. `disabled`, `pending`, any streaming message in the thread, or an absent callback prevents activation. The app owns saving the choice, setting busy state while it is accepted, duplicate prevention, and removing resolved or historical actions. Actions do not send a composer draft or submit question answers.
 
 Assistant content supports paragraphs, headings, lists, quotes, fenced code, bold, emphasis, and inline code through React Native text. HTML, images, and links stay literal text and never load or execute remote content. `plain` renders all source punctuation literally; user messages are always plain text. This is a small safe markdown subset rather than a complete CommonMark renderer.
 
-`ChatThread` follows new content while the reader is within 48 points of the bottom. Scrolling up to read older messages pauses following; returning to the bottom resumes it. Message updates, streaming text, question-height changes, and viewport resizing coalesce into a tail adjustment after layout settles. Scrolling is immediate and never animated, so it does not add motion when text streams or Reduce Motion is enabled. The overflowing thread is keyboard focusable with a visible focus frame. The native app or owning Dialog handles safe areas and keyboard avoidance.
+`ChatThread` follows new content while the reader is within 48 points of the bottom. Scrolling up to read older messages pauses following; returning to the bottom resumes it. Message updates, streaming text, question-height changes, and viewport resizing coalesce into a tail adjustment after layout settles. Scrolling is immediate and never animated, so it does not add motion when text streams or Reduce Motion is enabled. The overflowing thread is keyboard focusable with a visible focus frame. The native app or owning Dialog handles safe areas and keyboard avoidance. Appended rows rise into place. History present at opening and rows added under Reduce Motion appear in place.
 
-`ChatComposer` keeps Enter available for newlines. Its explicit Send control receives the trimmed draft through `onSend`; empty, disabled, pending, or uploading sends are blocked. An attached file permits an empty text draft. `sendDisabled` blocks only Send while leaving drafts, attachment controls, and message choices interactive; use it when a saved choice must be made before another freeform message. Pending replies leave the draft editable. The app owns draft clearing, transport, cancellation, persistence, and retry behavior.
+The `ChatComposer` editor grows from one to seven lines, then scrolls.
+Enter adds a line by default. Set `sendsOnEnter` to send from a hardware keyboard with a fine pointer. Shift+Enter always adds a line.
+Send calls `onSend` with the trimmed draft. A staged file permits an empty draft. Empty, disabled, pending, streaming, uploading and failed drafts block Send. With `onStop`, the same control stops a pending or streaming reply. Use `stopLabel` to name that action. Streaming leaves the next draft and its files editable. Chat also recognizes a streaming message when `onStop` is supplied. `sendDisabled` blocks only Send. Add compact controls beside the attachment action through `tools`. The app owns clearing, cancellation and transport.
 
 Pass `terminal` to Chat or its standalone pieces for a flat, left-aligned monospace transcript. Messages use `❯` for the user and `●` for the assistant beside their author, preserving provider text and current delivery state. No user bubble or conversation card is added. The bare composer places `❯` and its multiline editor between two full-width hairlines, with an explicit rectangular Send action. Hardware Enter sends; Shift+Enter inserts a newline. IME composition and native soft-keyboard Enter retain their normal text-entry behavior. Sending returns focus to the editor; `autoFocus` optionally focuses it on mount. The app still owns clearing the draft, delivery, and preventing duplicate requests. Pending replies keep the draft editable and block sending.
 
 `Markdown terminal` preserves the same safe document grammar with 13px monospace text, compact spacing, and semantic headings. Tables remain aligned table rows in a horizontal scrollport instead of becoming stacked cards. Fenced code and tabs remain literal whitespace. `Textarea terminal` supplies the prompt's bare monospace metrics and implies `embedded`; existing Textarea defaults remain unchanged.
 
-Set `onAttach` to show the accessible paperclip action. The app owns file picking and uploading, passes composer `attachments`, and removes a staged file through `onRemoveAttachment(id)`. A `ChatAttachmentData` has an `id`, `name`, optional `uploading` or `error` flags, and optional `notice` text. Uploading and failed files block sending; remove a failed file or replace it after retrying. `attaching` also blocks attaching and sending while the app opens a picker or uploads. Saved message attachments use the same metadata; `onOpenAttachment(attachment)` on Chat, ChatThread, or ChatMessage delegates opening or downloading to the app. Canvas never requests, uploads, or opens file URLs itself.
+Set `onAttach` to show the accessible paperclip action. The app owns file picking and uploading, passes composer `attachments`, and removes a staged file through `onRemoveAttachment(id)`. A `ChatAttachmentData` has an `id`, `name`, optional `uploading` or `error` flags, and optional `notice` text. Uploading and failed files block sending; remove a failed file or replace it after retrying. `attaching` also blocks attaching and sending while the app opens a picker or uploads. Saved message attachments use the same metadata; `onOpenAttachment(attachment)` on Chat, ChatThread, or ChatMessage delegates opening or downloading to the app. Canvas never requests, uploads, or opens file URLs itself. Staged files use Attachment chips in a wrapping list. Saved files in a message also render as `Attachment`.
 
 An assistant message can include `questions`: each `ChatQuestionData` has a stable `id`, `title`, optional `multiple`, and `options` with an `id`, `label`, and optional `description`. Supply controlled `ChatQuestionAnswerData` entries in `questionAnswers` containing `questionId`, `optionId` for a single choice or `optionIds` for multiple choices, and optional `customText`. Set `multiple` on the question for checkboxes; a custom answer can be combined with regular choices. A single-choice question also offers Select multiple at the bottom-right of its action row: switching it on records `multiple: true` in its answer and uses `optionIds`, preserving the original question metadata. The switch retains existing selections and custom text. Switching it off returns to the first selected choice, or clears an empty draft. Every question offers Write my own answer under the reserved `__custom` option id, limited to 1000 characters.
 
@@ -58,16 +62,35 @@ Checklists are read-only Canvas selection controls; reading a document never cha
 ## Usage
 
 ```tsx
-<Chat
-  style={{ height: 360 }}
-  messages={[
-    { id: "question", role: "user", content: "Help me plan the release." },
-    { id: "answer", role: "assistant", author: "Planner", provider: "OpenAI", content: "Start with **scope** and a release checklist.\n\n1. Confirm acceptance criteria\n2. Run the affected checks\n3. Review the rollout" }
-  ]}
-  value=""
-  onChangeText={() => {}}
-  onSend={() => {}}
-/>
+<Stateful initial={{ draft: "", requests: [] as string[] }}>
+  {(state, setState) => (
+    <Chat
+      assistant
+      sendsOnEnter
+      meta="Local planning demo"
+      style={{ height: 440 }}
+      messages={[
+        { id: "intro", role: "assistant", content: "What change are you planning? I’ll turn it into a three-step checklist." },
+        ...state.requests.flatMap((request, index) => [
+          { id: `request-${index}`, role: "user" as const, content: request },
+          { id: `plan-${index}`, role: "assistant" as const, content: "",
+            body: <Plan title={`Plan for ${request}`} steps={[
+              { id: "scope", title: "Define the expected outcome", pending: true },
+              { id: "implement", title: "Make the change", pending: true },
+              { id: "verify", title: "Verify the result against the expected outcome", pending: true },
+            ]} /> },
+        ]),
+      ]}
+      value={state.draft}
+      onChangeText={draft => setState({ ...state, draft })}
+      onSend={content => setState({ draft: "", requests: [...state.requests, content] })}
+      footer={<Suggestions label="Try a planning prompt" onSelect={draft => setState({ ...state, draft })}>
+        <Suggestion>Plan a release</Suggestion>
+        <Suggestion>Review a component</Suggestion>
+      </Suggestions>}
+    />
+  )}
+</Stateful>
 ```
 
 ## Variants
@@ -200,6 +223,75 @@ Move through one question at a time. This example controls the saved position an
 | Saved scope | Must | Backlog |`}</Markdown>
 ```
 
+### Stop control
+
+```tsx
+<Stateful initial={{ draft: "", replying: true }}>
+  {(state, setState) => (
+    <Chat
+      style={{ height: 320 }}
+      messages={[{ id: "ask", role: "user", content: "Summarize the release plan." }, { id: "reply", role: "assistant", content: "The plan has three stages…", streaming: state.replying }]}
+      value={state.draft}
+      onChangeText={(draft) => setState({ ...state, draft })}
+      onSend={() => setState({ draft: "", replying: true })}
+      onStop={() => setState({ ...state, replying: false })}
+    />
+  )}
+</Stateful>
+```
+
+### Composer tools
+
+```tsx
+<Stateful initial={{ draft: "Compare the two plans", mode: "Balanced" }}>
+  {(state, setState) => (
+    <ChatComposer value={state.draft} onChangeText={draft => setState({ ...state, draft })}
+      onSend={() => setState({ ...state, draft: "" })} onAttach={() => {}}
+      tools={<>
+        <Dropdown compact trigger={`Mode: ${state.mode}`}
+          items={[{ label: "Fast", selected: state.mode === "Fast" }, { label: "Balanced", selected: state.mode === "Balanced" }, { label: "Thorough", selected: state.mode === "Thorough" }]}
+          onSelect={item => setState({ ...state, mode: item.label })} />
+        <ContextMeter used={10660} limit={128000}
+          items={[{ label: "Input", value: 8420 }, { label: "Output", value: 2240 }, { label: "Reasoning", value: 980, nested: true }]} />
+      </>} />
+  )}
+</Stateful>
+```
+
+### Enter to send
+
+```tsx
+<Stateful initial="">
+  {(draft, setDraft) => (
+    <ChatComposer sendsOnEnter value={draft} onChangeText={setDraft} onSend={() => setDraft("")} placeholder="Write a message" />
+  )}
+</Stateful>
+```
+
+### In a thread
+
+`body` puts a kit part in a turn. Each row is a message, so a paragraph, a step list and the answer are three rows of one turn.
+
+```tsx
+<Chat
+  style={{ height: 420 }}
+  messages={[
+    { id: "ask", role: "user", content: "Why does the release build fail?" },
+    { id: "plan", role: "assistant", author: "Planner", content: "I will run the build and read the log." },
+    { id: "steps", role: "assistant", content: "", body: (
+      <Trace label="Build steps">
+        <TraceLine icon="terminal" title="Ran pnpm build" detail="41s"><CodeBlock terminal compact>{"error TS2322: Type 'string' is not assignable to type 'number'."}</CodeBlock></TraceLine>
+        <TraceLine icon="fileText" title="Read config.ts" />
+      </Trace>
+    ) },
+    { id: "answer", role: "assistant", content: "The port is read as a **string**. Parse it before the server starts." }
+  ]}
+  value=""
+  onChangeText={() => {}}
+  onSend={() => {}}
+/>
+```
+
 ## Do & Don't
 
 ### Bound the thread
@@ -214,6 +306,20 @@ Move through one question at a time. This example controls the saved position an
 
 ```tsx
 <Column><ChatThread messages={[{ id: "one", role: "assistant", content: "An unbounded parent cannot provide a scrolling viewport." }]} /><ChatComposer value="" onChangeText={() => {}} onSend={() => {}} /></Column>
+```
+
+### Stop control
+
+**Do** — Pass `onStop` so the same control can stop the reply.
+
+```tsx
+<ChatComposer value="" onChangeText={() => {}} onSend={() => {}} streaming onStop={() => {}} />
+```
+
+**Don't** — Blocking Send while a reply streams leaves no way to stop.
+
+```tsx
+<ChatComposer value="Next question" onChangeText={() => {}} onSend={() => {}} sendDisabled />
 ```
 
 ## Supported props
@@ -270,6 +376,11 @@ Move through one question at a time. This example controls the saved position an
 | placeholder | string \| undefined | no | "Message the assistant…" |  |
 | composerLabel | string \| undefined | no | "Message" |  |
 | sendLabel | string \| undefined | no | "Send message" |  |
+| stopLabel | string \| undefined | no | "Stop response" | Accessible name for the stop control. Defaults to "Stop response". |
+| streaming | boolean \| undefined | no | false | A response is streaming. Sending is blocked while edits and file staging remain available. |
+| onStop | (() => void) \| undefined | no |  | Cancel the current response. Replaces Send while pending or streaming. |
+| tools | ReactNode | no |  | Compact controls beside the attach action, or under a terminal prompt. |
+| sendsOnEnter | boolean \| undefined | no | false | Send on unmodified Enter with a fine pointer and hardware keyboard. Shift+Enter adds a line. |
 | sendDisabled | boolean \| undefined | no | false | Block only sending, keeping the draft, attachments, and message choices interactive. |
 | maxLength | number \| undefined | no |  | Optional application input limit; enforced by the native text field. |
 | pending | boolean \| undefined | no | false | Prevent sending while a reply is pending; the draft remains editable. |
@@ -312,6 +423,11 @@ Move through one question at a time. This example controls the saved position an
 | placeholder | string \| undefined | no |  |  |
 | composerLabel | string \| undefined | no |  |  |
 | sendLabel | string \| undefined | no |  |  |
+| stopLabel | string \| undefined | no |  | Accessible name for the stop control. Defaults to "Stop response". |
+| streaming | boolean \| undefined | no | false | A response is streaming. Sending is blocked while edits and file staging remain available. |
+| onStop | (() => void) \| undefined | no |  | Cancel the current response. Replaces Send while pending or streaming. |
+| tools | ReactNode | no |  | Compact controls beside the attach action, or under a terminal prompt. |
+| sendsOnEnter | boolean \| undefined | no | false | Send on unmodified Enter with a fine pointer and hardware keyboard. Shift+Enter adds a line. |
 | sendDisabled | boolean \| undefined | no | false | Block only sending, keeping the draft, attachments, and message choices interactive. |
 | maxLength | number \| undefined | no |  | Optional application input limit; enforced by the native text field. |
 | onAttach | (() => void) \| undefined | no |  | Show an attachment control; the app owns its file picker and upload service. |

@@ -120,6 +120,36 @@ what it belongs to and points down at it, with `bottom` below it and points up, 
 </Stateful>
 ```
 
+### On hover
+
+```tsx
+<Popover opensOnHover trigger="Plan limits" title="Plan limits" description="Five projects and three seats on the free plan." />
+```
+
+### Element trigger
+
+```tsx
+<Stateful initial={false}>
+  {(open, setOpen) => (
+    <Popover opensOnHover open={open} onOpenChange={setOpen} title="Ada Lovelace"
+      description="Wrote the first published program."
+      trigger={<Chip onPress={() => { if (!open) setOpen(true); }}>Ada</Chip>} />
+  )}
+</Stateful>
+```
+
+### Dense
+
+Use the dense glass layer behind short option lists.
+
+```tsx
+<Stateful initial={false}>
+  {(open, setOpen) => <Popover compact dense open={open} onOpenChange={setOpen} trigger="Choose a voice" accessibilityLabel="Voices">
+    <Command embedded open groups={[{ items: [{ label: "Sage" }, { label: "Nova" }] }]} onSelect={() => setOpen(false)} />
+  </Popover>}
+</Stateful>
+```
+
 ## Do & Don't
 
 ### Compact content
@@ -192,7 +222,7 @@ what it belongs to and points down at it, with `bottom` below it and points up, 
 
 ## Accessibility
 
-The trigger is a button that announces its popup as a dialog and whether it is expanded. Opening the card moves keyboard focus into the panel, once its placement has settled: a dialog named by its title (by the trigger's label when it has none) and described by its supporting line. A card pinned open (a controlled `open` with no change handler) is part of the page and takes no focus as it appears.
+The trigger is a button that announces its popup as a dialog and whether it is expanded. Opening the card moves keyboard focus into the panel, once its placement has settled: a dialog named by its title (by the trigger's label when it has none) and described by its supporting line. A card pinned open (a controlled `open` with no change handler) is part of the page and takes no focus as it appears. A hover or focus preview leaves focus in place without a backdrop. It stays open while the pointer or focus is on the trigger or card, and closes on Escape. An element trigger keeps its own role and name.
 
 With a keyboard, Tab moves through the panel's controls as if the card sat right after its trigger, then on to the control after the trigger, and the card stays open: the anchored popover is non-modal on the web. Shift+Tab from the panel returns to the trigger, and Tab from the trigger re-enters the card. Escape closes it, and focus goes back to whatever opened it.
 

@@ -104,6 +104,14 @@ const link: NonNullable<ChipSkin["link"]> = {
   steadyPress: true,
 };
 
+// The prompt chips below the thread in Canvas v4.0.0 Templates.dc.html, line 177.
+const suggestion: NonNullable<ChipSkin["suggestion"]> = {
+  base: { ...pill, height: 30 },
+  sidePadding: { text: 12, icon: 8, remove: 6 },
+  labelType: { fontSize: 12, lineHeight: 16, fontWeight: "500" },
+  selectedCheck: null,
+};
+
 const SMALL_LABEL_TYPE = { fontSize: 11 } as const;
 
 export const webSkin: ChipSkin = {
@@ -125,6 +133,7 @@ export const webSkin: ChipSkin = {
   option,
   token,
   link,
+  suggestion,
 };
 
 // iOS ships no chip control: the native skin is the web skin, the link pill included.
@@ -161,7 +170,7 @@ export const androidSkin: ChipSkin = {
   outlined: true, // M3 idle chips are the bare container inside the 1dp outline
   accentIcon: true, // M3: a neutral chip's leading icon takes the accent ink
   disabledOpacity: 0.38,
-  // No `option`, `token` or `link` look: Android has the real control for each job, so an
+  // No `option`, `token`, `link` or `suggestion` geometry: Android has the real control for each job, so an
   // option pick, a token tag and a link (the assist chip) are its Material 3 chip
   // (design-language item 4), and the shell leaves those props unread here.
 };

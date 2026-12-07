@@ -76,6 +76,8 @@ export function verifyPackage(root: string): string[] {
       let requireCall = false;
       if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier)) {
         literal = node.moduleSpecifier;
+      } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteralLike(node.argument.literal)) {
+        literal = node.argument.literal;
       } else if (ts.isCallExpression(node) && node.arguments.length && ts.isStringLiteralLike(node.arguments[0])) {
         requireCall = ts.isIdentifier(node.expression) && node.expression.text === "require";
         if (requireCall || node.expression.kind === ts.SyntaxKind.ImportKeyword) literal = node.arguments[0];
@@ -87,8 +89,9 @@ export function verifyPackage(root: string): string[] {
           const candidates = [base, `${base}.js`, `${base}.d.ts`, path.join(base, "index.js")];
           if (!candidates.some((candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile())) errors.push(`${name}: unresolvable specifier ${specifier}`);
           if (file.startsWith(native) && specifier.endsWith(".js")) errors.push(`${name}: explicit .js request ${specifier} bypasses Metro platform resolution`);
-        } else if (!declaration && optionalPeer(specifier)) {
-          if (!requireCall) errors.push(`${name}: static/dynamic import of optional peer ${specifier}, use a guarded require`);
+        } else if (optionalPeer(specifier)) {
+          if (declaration) errors.push(`${name}: declaration references optional peer ${specifier}`);
+          else if (!requireCall) errors.push(`${name}: static/dynamic import of optional peer ${specifier}, use a guarded require`);
           else {
             // Mirror Metro's first-block rule without parsing braces in strings.
             let block: ts.Node | undefined = node.parent;

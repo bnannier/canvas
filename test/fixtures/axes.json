@@ -528,12 +528,14 @@
     ],
     "resolver": "src/atoms/button/button.shared.tsx#iconBoxOf",
     "order": [
+      "tinyIcon",
       "compactIcon",
       "mediumIcon",
       "largeIcon"
     ],
     "none": null,
     "single": {
+      "tinyIcon": "tiny",
       "compactIcon": "compact",
       "mediumIcon": "medium",
       "largeIcon": "large"
@@ -541,7 +543,10 @@
     "pairs": {
       "compactIcon + largeIcon": "compactIcon",
       "compactIcon + mediumIcon": "compactIcon",
-      "largeIcon + mediumIcon": "mediumIcon"
+      "compactIcon + tinyIcon": "tinyIcon",
+      "largeIcon + mediumIcon": "mediumIcon",
+      "largeIcon + tinyIcon": "tinyIcon",
+      "mediumIcon + tinyIcon": "tinyIcon"
     }
   },
   "GlassSurface.frost": {
@@ -564,6 +569,50 @@
     },
     "pairs": {
       "frosted + veil": "veil"
+    }
+  },
+  "VoiceSelector.size": {
+    "kind": "axis",
+    "components": [
+      "VoiceSelector"
+    ],
+    "pages": [
+      "voice-selector"
+    ],
+    "resolver": "src/organisms/voice-selector/voice-selector.shared.tsx#sizeOf",
+    "order": [
+      "small",
+      "large"
+    ],
+    "none": "default",
+    "single": {
+      "small": "small",
+      "large": "large"
+    },
+    "pairs": {
+      "large + small": "small"
+    }
+  },
+  "MicSelector.size": {
+    "kind": "axis",
+    "components": [
+      "MicSelector"
+    ],
+    "pages": [
+      "mic-selector"
+    ],
+    "resolver": "src/organisms/mic-selector/mic-selector.shared.tsx#sizeOf",
+    "order": [
+      "small",
+      "large"
+    ],
+    "none": "default",
+    "single": {
+      "small": "small",
+      "large": "large"
+    },
+    "pairs": {
+      "large + small": "small"
     }
   },
   "Button.size": {
@@ -1111,18 +1160,23 @@
     "order": [
       "token",
       "option",
-      "link"
+      "link",
+      "suggestion"
     ],
     "none": null,
     "single": {
       "token": "token",
       "option": "option",
-      "link": "link"
+      "link": "link",
+      "suggestion": "suggestion"
     },
     "pairs": {
       "link + option": "option",
+      "link + suggestion": "link",
       "link + token": "token",
-      "option + token": "token"
+      "option + suggestion": "option",
+      "option + token": "token",
+      "suggestion + token": "token"
     }
   },
   "Container.measure": {
@@ -2707,6 +2761,81 @@
       "slider"
     ],
     "resolver": "src/atoms/slider/slider.shared.tsx#sizeOf",
+    "order": [
+      "large",
+      "small"
+    ],
+    "none": "base",
+    "single": {
+      "large": "large",
+      "small": "small"
+    },
+    "pairs": {
+      "large + small": "large"
+    }
+  },
+  "GeneratedImage.status": {
+    "kind": "axis",
+    "components": [
+      "GeneratedImage"
+    ],
+    "pages": [
+      "generated-image"
+    ],
+    "resolver": "src/molecules/generated-image/generated-image.shared.tsx#statusOf",
+    "order": [
+      "error",
+      "running"
+    ],
+    "none": null,
+    "single": {
+      "error": "error",
+      "running": "running"
+    },
+    "pairs": {
+      "error + running": "error"
+    }
+  },
+  "Persona.state": {
+    "kind": "axis",
+    "components": [
+      "Persona"
+    ],
+    "pages": [
+      "persona"
+    ],
+    "resolver": "src/atoms/persona/persona.shared.tsx#stateOf",
+    "order": [
+      "asleep",
+      "speaking",
+      "thinking",
+      "listening"
+    ],
+    "none": "idle",
+    "single": {
+      "asleep": "asleep",
+      "speaking": "speaking",
+      "thinking": "thinking",
+      "listening": "listening"
+    },
+    "pairs": {
+      "asleep + listening": "asleep",
+      "asleep + speaking": "asleep",
+      "asleep + thinking": "asleep",
+      "listening + speaking": "speaking",
+      "listening + thinking": "thinking",
+      "speaking + thinking": "speaking"
+    }
+  },
+  "Persona.size": {
+    "kind": "axis",
+    "components": [
+      "Persona"
+    ],
+    "pages": [
+      "persona"
+    ],
+    "resolver": "src/atoms/persona/persona.shared.tsx#sizeOf",
     "order": [
       "large",
       "small"
@@ -5450,6 +5579,65 @@
       "cover + stretch": "cover"
     }
   },
+  "Message.status": {
+    "kind": "axis",
+    "components": [
+      "Message"
+    ],
+    "pages": [
+      "message"
+    ],
+    "resolver": "src/molecules/message/message.shared.tsx#statusOf",
+    "order": [
+      "error",
+      "streaming"
+    ],
+    "none": "default",
+    "single": {
+      "error": "error",
+      "streaming": "streaming"
+    },
+    "pairs": {
+      "error + streaming": "error"
+    }
+  },
+  "Bubble.intent": {
+    "kind": "axis",
+    "components": [
+      "Bubble"
+    ],
+    "pages": [
+      "bubble"
+    ],
+    "resolver": "src/atoms/bubble/bubble.shared.tsx#intentOf",
+    "order": [
+      "primary",
+      "destructive",
+      "secondary",
+      "outline",
+      "ghost"
+    ],
+    "none": "default",
+    "single": {
+      "primary": "primary",
+      "destructive": "destructive",
+      "secondary": "secondary",
+      "outline": "outline",
+      "ghost": "ghost"
+    },
+    "pairs": {
+      "destructive + ghost": "destructive",
+      "destructive + outline": "destructive",
+      "destructive + primary": "primary",
+      "destructive + secondary": "destructive",
+      "ghost + outline": "outline",
+      "ghost + primary": "primary",
+      "ghost + secondary": "secondary",
+      "outline + primary": "primary",
+      "outline + secondary": "secondary",
+      "primary + secondary": "primary"
+    }
+  },
   "Badge.intent": {
     "kind": "axis",
     "components": [
@@ -6833,6 +7021,24 @@
       "summary + well": "summary"
     }
   },
+  "CodeEditor.density": {
+    "kind": "toggle",
+    "components": [
+      "CodeEditor"
+    ],
+    "pages": [
+      "code-editor"
+    ],
+    "resolver": "src/molecules/code-editor/code-editor.shared.tsx#densityOf",
+    "order": [
+      "compact"
+    ],
+    "none": "default",
+    "single": {
+      "compact": "compact"
+    },
+    "pairs": {}
+  },
   "CodeBlock.variant": {
     "kind": "axis",
     "components": [
@@ -7005,6 +7211,426 @@
       "mono + status": "status"
     }
   },
+  "Attachment.state": {
+    "kind": "axis",
+    "components": [
+      "Attachment"
+    ],
+    "pages": [
+      "attachment"
+    ],
+    "resolver": "src/molecules/attachment/attachment.shared.tsx#stateOf",
+    "order": [
+      "error",
+      "uploading",
+      "processing",
+      "pending"
+    ],
+    "none": "done",
+    "single": {
+      "error": "error",
+      "uploading": "uploading",
+      "processing": "processing",
+      "pending": "pending"
+    },
+    "pairs": {
+      "error + pending": "error",
+      "error + processing": "error",
+      "error + uploading": "error",
+      "pending + processing": "processing",
+      "pending + uploading": "uploading",
+      "processing + uploading": "uploading"
+    }
+  },
+  "Attachment.size": {
+    "kind": "axis",
+    "components": [
+      "Attachment",
+      "AttachmentGroup"
+    ],
+    "pages": [
+      "attachment"
+    ],
+    "resolver": "src/molecules/attachment/attachment.shared.tsx#sizeOf",
+    "order": [
+      "tiny",
+      "small"
+    ],
+    "none": "default",
+    "single": {
+      "tiny": "tiny",
+      "small": "small"
+    },
+    "pairs": {
+      "small + tiny": "tiny"
+    }
+  },
+  "Terminal.status": {
+    "kind": "axis",
+    "components": [
+      "Terminal"
+    ],
+    "pages": [
+      "terminal"
+    ],
+    "resolver": "src/molecules/terminal/terminal.logic.ts#terminalStatus",
+    "order": [
+      "error",
+      "running",
+      "pending"
+    ],
+    "none": "done",
+    "single": {
+      "error": "error",
+      "running": "running",
+      "pending": "pending"
+    },
+    "pairs": {
+      "error + pending": "error",
+      "error + running": "error",
+      "pending + running": "running"
+    }
+  },
+  "TestResults.status": {
+    "kind": "axis",
+    "components": [
+      "TestResults"
+    ],
+    "pages": [
+      "test-results"
+    ],
+    "resolver": "src/molecules/test-results/test-results.logic.ts#testRunStatus",
+    "order": [
+      "error",
+      "running"
+    ],
+    "none": "finished",
+    "single": {
+      "error": "error",
+      "running": "running"
+    },
+    "pairs": {
+      "error + running": "error"
+    }
+  },
+  "TestResults.test outcome": {
+    "kind": "axis",
+    "components": [
+      "TestResults"
+    ],
+    "pages": [
+      "test-results"
+    ],
+    "resolver": "src/molecules/test-results/test-results.logic.ts#outcomeOf",
+    "order": [
+      "failed",
+      "skipped"
+    ],
+    "none": "passed",
+    "single": {
+      "failed": "failed",
+      "skipped": "skipped"
+    },
+    "pairs": {
+      "failed + skipped": "failed"
+    }
+  },
+  "Commit.file status": {
+    "kind": "axis",
+    "components": [
+      "Commit"
+    ],
+    "pages": [
+      "commit"
+    ],
+    "resolver": "src/molecules/commit/commit.shared.tsx#fileStatusOf",
+    "order": [
+      "deleted",
+      "added",
+      "renamed",
+      "modified"
+    ],
+    "none": null,
+    "single": {
+      "deleted": "deleted",
+      "added": "added",
+      "renamed": "renamed",
+      "modified": "modified"
+    },
+    "pairs": {
+      "added + deleted": "deleted",
+      "added + modified": "added",
+      "added + renamed": "added",
+      "deleted + modified": "deleted",
+      "deleted + renamed": "deleted",
+      "modified + renamed": "renamed"
+    }
+  },
+  "SandboxRun.status": {
+    "kind": "axis",
+    "components": [
+      "SandboxRun"
+    ],
+    "pages": [
+      "sandbox-run"
+    ],
+    "resolver": "src/organisms/sandbox-run/sandbox-run.shared.tsx#statusOf",
+    "order": [
+      "error",
+      "running",
+      "pending"
+    ],
+    "none": null,
+    "single": {
+      "error": "error",
+      "running": "running",
+      "pending": "pending"
+    },
+    "pairs": {
+      "error + pending": "error",
+      "error + running": "error",
+      "pending + running": "running"
+    }
+  },
+  "PackageInfo.change": {
+    "kind": "axis",
+    "components": [
+      "PackageInfo"
+    ],
+    "pages": [
+      "package-info"
+    ],
+    "resolver": "src/molecules/package-info/package-info.shared.tsx#changeOf",
+    "order": [
+      "major",
+      "minor",
+      "patch",
+      "added",
+      "removed"
+    ],
+    "none": null,
+    "single": {
+      "major": "major",
+      "minor": "minor",
+      "patch": "patch",
+      "added": "added",
+      "removed": "removed"
+    },
+    "pairs": {
+      "added + major": "major",
+      "added + minor": "minor",
+      "added + patch": "patch",
+      "added + removed": "added",
+      "major + minor": "major",
+      "major + patch": "major",
+      "major + removed": "major",
+      "minor + patch": "minor",
+      "minor + removed": "minor",
+      "patch + removed": "patch"
+    }
+  },
+  "EnvironmentVariables.copies": {
+    "kind": "axis",
+    "components": [
+      "EnvironmentVariables"
+    ],
+    "pages": [
+      "environment-variables"
+    ],
+    "resolver": "src/molecules/environment-variables/environment-variables.shared.tsx#copiesOf",
+    "order": [
+      "copiesExport",
+      "copiesName"
+    ],
+    "none": null,
+    "single": {
+      "copiesExport": "copiesExport",
+      "copiesName": "copiesName"
+    },
+    "pairs": {
+      "copiesExport + copiesName": "copiesExport"
+    }
+  },
+  "SpeechInput.status": {
+    "kind": "axis",
+    "components": [
+      "SpeechInput"
+    ],
+    "pages": [
+      "speech-input"
+    ],
+    "resolver": "src/molecules/speech-input/speech-input.shared.tsx#statusOf",
+    "order": [
+      "unsupported",
+      "denied",
+      "processing",
+      "listening"
+    ],
+    "none": "idle",
+    "single": {
+      "unsupported": "unsupported",
+      "denied": "denied",
+      "processing": "processing",
+      "listening": "listening"
+    },
+    "pairs": {
+      "denied + listening": "denied",
+      "denied + processing": "denied",
+      "denied + unsupported": "unsupported",
+      "listening + processing": "processing",
+      "listening + unsupported": "unsupported",
+      "processing + unsupported": "unsupported"
+    }
+  },
+  "SpeechInput.intent": {
+    "kind": "axis",
+    "components": [
+      "SpeechInput"
+    ],
+    "pages": [
+      "speech-input"
+    ],
+    "resolver": "src/molecules/speech-input/speech-input.shared.tsx#intentOf",
+    "order": [
+      "secondary",
+      "outline",
+      "ghost"
+    ],
+    "none": "default",
+    "single": {
+      "secondary": "secondary",
+      "outline": "outline",
+      "ghost": "ghost"
+    },
+    "pairs": {
+      "ghost + outline": "outline",
+      "ghost + secondary": "secondary",
+      "outline + secondary": "secondary"
+    }
+  },
+  "SpeechInput.size": {
+    "kind": "axis",
+    "components": [
+      "SpeechInput"
+    ],
+    "pages": [
+      "speech-input"
+    ],
+    "resolver": "src/molecules/speech-input/speech-input.shared.tsx#sizeOf",
+    "order": [
+      "small",
+      "large"
+    ],
+    "none": "default",
+    "single": {
+      "small": "small",
+      "large": "large"
+    },
+    "pairs": {
+      "large + small": "small"
+    }
+  },
+  "AudioPlayer.state": {
+    "kind": "axis",
+    "components": [
+      "AudioPlayer"
+    ],
+    "pages": [
+      "audio-player"
+    ],
+    "resolver": "src/molecules/audio-player/audio-player.shared.tsx#stateOf",
+    "order": [
+      "error",
+      "pending"
+    ],
+    "none": "ready",
+    "single": {
+      "error": "error",
+      "pending": "pending"
+    },
+    "pairs": {
+      "error + pending": "error"
+    }
+  },
+  "FileTree.node status": {
+    "kind": "axis",
+    "components": [
+      "FileTree"
+    ],
+    "pages": [
+      "file-tree"
+    ],
+    "resolver": "src/molecules/file-tree/file-tree.shared.tsx#nodeStatusOf",
+    "order": [
+      "deleted",
+      "added",
+      "renamed",
+      "modified"
+    ],
+    "none": null,
+    "single": {
+      "deleted": "deleted",
+      "added": "added",
+      "renamed": "renamed",
+      "modified": "modified"
+    },
+    "pairs": {
+      "added + deleted": "deleted",
+      "added + modified": "added",
+      "added + renamed": "added",
+      "deleted + modified": "deleted",
+      "deleted + renamed": "deleted",
+      "modified + renamed": "renamed"
+    }
+  },
+  "FlowNode.status": {
+    "kind": "axis",
+    "components": [
+      "FlowEditor"
+    ],
+    "pages": [
+      "flow-editor"
+    ],
+    "resolver": "src/organisms/flow-editor/flow-editor.logic.ts#flowNodeStatus",
+    "order": [
+      "error",
+      "running",
+      "pending"
+    ],
+    "none": null,
+    "single": {
+      "error": "error",
+      "running": "running",
+      "pending": "pending"
+    },
+    "pairs": {
+      "error + pending": "error",
+      "error + running": "error",
+      "pending + running": "running"
+    }
+  },
+  "FlowEdge.status": {
+    "kind": "axis",
+    "components": [
+      "FlowEditor"
+    ],
+    "pages": [
+      "flow-editor"
+    ],
+    "resolver": "src/organisms/flow-editor/flow-editor.logic.ts#flowEdgeStatus",
+    "order": [
+      "running",
+      "pending"
+    ],
+    "none": null,
+    "single": {
+      "running": "running",
+      "pending": "pending"
+    },
+    "pairs": {
+      "pending + running": "running"
+    }
+  },
   "Feed.lead": {
     "kind": "axis",
     "components": [
@@ -7034,6 +7660,129 @@
       "avatar + connector": "connector",
       "avatar + trace": "trace",
       "connector + trace": "trace"
+    }
+  },
+  "ContextMeter.state": {
+    "kind": "axis",
+    "components": [
+      "ContextMeter"
+    ],
+    "pages": [
+      "context-meter"
+    ],
+    "resolver": "src/molecules/context-meter/context-meter.shared.tsx#stateOf",
+    "order": [
+      "full",
+      "warning"
+    ],
+    "none": "default",
+    "single": {
+      "full": "full",
+      "warning": "warning"
+    },
+    "pairs": {
+      "full + warning": "full"
+    }
+  },
+  "ToolCall.status": {
+    "kind": "axis",
+    "components": [
+      "ToolCall"
+    ],
+    "pages": [
+      "tool-call"
+    ],
+    "resolver": "src/molecules/tool-call/tool-call.shared.tsx#statusOf",
+    "order": [
+      "error",
+      "running",
+      "denied",
+      "pending"
+    ],
+    "none": "done",
+    "single": {
+      "error": "error",
+      "running": "running",
+      "denied": "denied",
+      "pending": "pending"
+    },
+    "pairs": {
+      "denied + error": "error",
+      "denied + pending": "denied",
+      "denied + running": "running",
+      "error + pending": "error",
+      "error + running": "error",
+      "pending + running": "running"
+    }
+  },
+  "Confirmation.sending": {
+    "kind": "axis",
+    "components": [
+      "Confirmation"
+    ],
+    "pages": [
+      "confirmation"
+    ],
+    "resolver": "src/molecules/confirmation/confirmation.shared.tsx#sendingOf",
+    "order": [
+      "denying",
+      "approving"
+    ],
+    "none": "ready",
+    "single": {
+      "denying": "denying",
+      "approving": "approving"
+    },
+    "pairs": {
+      "approving + denying": "denying"
+    }
+  },
+  "MessageScroller.opening": {
+    "kind": "axis",
+    "components": [
+      "MessageScroller"
+    ],
+    "pages": [
+      "message-scroller"
+    ],
+    "resolver": "src/organisms/message-scroller/message-scroller.shared.tsx#openingOf",
+    "order": [
+      "opensAtAnchor",
+      "opensAtStart"
+    ],
+    "none": "end",
+    "single": {
+      "opensAtAnchor": "anchor",
+      "opensAtStart": "start"
+    },
+    "pairs": {
+      "opensAtAnchor + opensAtStart": "opensAtAnchor"
+    }
+  },
+  "TraceLine.status": {
+    "kind": "axis",
+    "components": [
+      "TraceLine"
+    ],
+    "pages": [
+      "trace"
+    ],
+    "resolver": "src/molecules/trace/trace.shared.tsx#statusOf",
+    "order": [
+      "error",
+      "running",
+      "pending"
+    ],
+    "none": "done",
+    "single": {
+      "error": "error",
+      "running": "running",
+      "pending": "pending"
+    },
+    "pairs": {
+      "error + pending": "error",
+      "error + running": "error",
+      "pending + running": "running"
     }
   },
   "GridList.columns": {
@@ -7575,6 +8324,28 @@
       "compact": "compact"
     },
     "pairs": {}
+  },
+  "Sandbox.arrangement": {
+    "kind": "axis",
+    "components": [
+      "Sandbox"
+    ],
+    "pages": [
+      "sandbox"
+    ],
+    "resolver": "src/organisms/sandbox/sandbox.logic.ts#arrangementOf",
+    "order": [
+      "stacked",
+      "tabbed"
+    ],
+    "none": "split",
+    "single": {
+      "stacked": "stacked",
+      "tabbed": "tabbed"
+    },
+    "pairs": {
+      "stacked + tabbed": "stacked"
+    }
   },
   "Sidebar.density": {
     "kind": "toggle",

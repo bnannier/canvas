@@ -139,6 +139,19 @@ actions match), and groups left with no match drop out.
 />
 ```
 
+### Chosen row and trailing control
+
+Set `checked` on the chosen row. A trailing control sits beside the option and handles its own press.
+
+```tsx
+<Stateful initial="">
+  {(playing, setPlaying) => <Command embedded open groups={[{ items: ["Sage", "Nova"].map(label => ({
+    id: label, label, checked: label === "Nova",
+    trailing: <Button ghost compactIcon circle accessibilityLabel={(playing === label ? "Pause " : "Play ") + label} onPress={() => setPlaying(playing === label ? "" : label)} iconLeft={<Icon play={playing !== label} pause={playing === label} decorative />} />,
+  })) }]} />}
+</Stateful>
+```
+
 ## Do & Don't
 
 ### Trigger

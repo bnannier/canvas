@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import type { ComponentType, ReactNode } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { OverlayProvider, ToastProvider } from "@nannier/canvas";
@@ -53,6 +54,10 @@ export const unstable_settings = { initialRouteName: "(home)" };
 // before the first frame.
 export default function RootLayout() {
   const [fontsLoaded] = useDocsFonts();
+  useEffect(() => {
+    // A development client built before the optional native module was added keeps the fallback.
+    void import("expo-audio").then(audio => audio.setAudioModeAsync({ playsInSilentMode: true })).catch(() => {});
+  }, []);
   const shell = (
     <OverlayProvider>
       <ViewportOverlayProvider>

@@ -893,6 +893,15 @@ kit's own Android parts at a step of the same scale.
 <!-- @generated:platform-shapes -->
 | Platform | Role | Corner |
 | --- | --- | --- |
+| web | `tinyIconButton` | 8px |
+| web | `attachment` | 14px |
+| web | `attachmentMediaTiny` | 8px |
+| web | `packageCard` | 10px |
+| web | `sandboxRun` | 10px |
+| web | `environmentCard` | 10px |
+| web | `commitCard` | 10px |
+| web | `messageBubble` | 14px |
+| web | `traceTrigger` | 8px |
 | web | `chartTrack` | 6px |
 | web | `chartSelectedBar` | 6px |
 | web | `chartFlagDense` | 9px |
@@ -912,6 +921,7 @@ kit's own Android parts at a step of the same scale.
 | web | `boardMetadata` | 6px |
 | web | `insetRow` | 10px |
 | web | `disclosureCard` | 14px |
+| web | `codeOutput` | 10px |
 | web | `codeCard` | 14px |
 | web | `mediaFrame` | 14px |
 | web | `brandMark` | 9px |
@@ -986,12 +996,14 @@ kit's own Android parts at a step of the same scale.
 | web | `iconCell` | 10px |
 | web | `stepMark` | 10px |
 | web | `terminalScreen` | 12px |
+| ios | `tinyIconButton` | 8px |
 | ios | `actionSheet` | 34px |
 | ios | `groupedList` | 26px |
 | ios | `event` | 6px |
 | ios | `searchField` | 10px |
 | ios | `navRow` | 10px |
 | ios | `alertDialog` | 14px |
+| android | `tinyIconButton` | 8px |
 | android | `chip` | 8px |
 | android | `event` | 8px |
 | android | `sliderTrack` | 8px |
@@ -1021,7 +1033,7 @@ drawn by those entries' platforms.
 <!-- @generated:shape-roles -->
 | Role | Drawn by |
 | --- | --- |
-| `control` | `atoms/button`, `atoms/button-group`, `atoms/skeleton`, `atoms/stepper`, `atoms/tooltip`, `molecules/card`, `molecules/code-block`, `molecules/stacked-lists`, `organisms/calendar`, `organisms/data-table`, `organisms/dialog`, `organisms/drag-drop`, `organisms/navbars`, `organisms/row-menu`, `organisms/sidebar`, `organisms/toast` |
+| `control` | `atoms/button`, `atoms/button-group`, `atoms/skeleton`, `atoms/stepper`, `atoms/tooltip`, `molecules/attachment`, `molecules/card`, `molecules/code-block`, `molecules/generated-image`, `molecules/stacked-lists`, `organisms/calendar`, `organisms/data-table`, `organisms/dialog`, `organisms/drag-drop`, `organisms/navbars`, `organisms/row-menu`, `organisms/sidebar`, `organisms/toast` |
 | `field` | `atoms/autocomplete`, `atoms/input`, `atoms/input-otp`, `atoms/select`, `atoms/textarea`, `organisms/command`, `organisms/data-table` |
 | `card` | `atoms/autocomplete`, `atoms/skeleton`, `charts/shared`, `molecules/accordion`, `molecules/action-panels`, `molecules/card`, `molecules/code-block`, `molecules/collapsible`, `molecules/description-lists`, `molecules/empty-state`, `molecules/feeds`, `molecules/stacked-lists`, `molecules/stats`, `organisms/calendar`, `organisms/carousel`, `organisms/chat`, `organisms/data-table`, `organisms/flow-editor`, `organisms/navbars`, `organisms/row-menu`, `organisms/sidebar`, `organisms/toast` |
 | `dialog` | `molecules/alert-dialog`, `organisms/dialog` |
@@ -1029,7 +1041,16 @@ drawn by those entries' platforms.
 | `sheet` | `atoms/popover`, `organisms/action-sheet`, `organisms/drawer` |
 | `checkbox` | `atoms/checkbox` |
 | `pill` | `atoms/badge`, `atoms/button`, `atoms/button-group`, `atoms/chip`, `atoms/input`, `organisms/navbars`, `organisms/tabs` |
-| `tile` | `atoms/listbox`, `atoms/radio`, `atoms/swatch`, `molecules/card`, `molecules/grid-lists`, `molecules/media-objects`, `organisms/dashboard-grid`, `organisms/flow-editor`, `organisms/tabs` |
+| `tile` | `atoms/listbox`, `atoms/radio`, `atoms/swatch`, `molecules/card`, `molecules/confirmation`, `molecules/grid-lists`, `molecules/media-objects`, `organisms/agent-card`, `organisms/dashboard-grid`, `organisms/flow-editor`, `organisms/tabs` |
+| `tinyIconButton` | `atoms/button` |
+| `attachment` | `molecules/attachment` |
+| `attachmentMediaTiny` | `molecules/attachment` |
+| `packageCard` | `molecules/package-info` |
+| `sandboxRun` | `molecules/collapsible` |
+| `environmentCard` | `molecules/environment-variables` |
+| `commitCard` | `molecules/commit` |
+| `messageBubble` | `atoms/bubble` |
+| `traceTrigger` | `molecules/trace` |
 | `chartTrack` | `charts/bullet-chart` |
 | `chartSelectedBar` | `charts/chart` |
 | `chartFlagDense` | `charts/candlestick-chart`, `charts/geo-map` |
@@ -1047,16 +1068,17 @@ drawn by those entries' platforms.
 | `treemapSmallest` | `charts/treemap` |
 | `candleShowcase` | `charts/candlestick-chart` |
 | `boardMetadata` | `molecules/card` |
-| `insetRow` | `molecules/card`, `molecules/collapsible` |
+| `insetRow` | `molecules/card`, `molecules/collapsible`, `molecules/file-tree`, `organisms/schema-display` |
 | `disclosureCard` | `molecules/collapsible` |
-| `codeCard` | `molecules/code-block` |
-| `mediaFrame` | `atoms/qrcode`, `atoms/video` |
+| `codeOutput` | `molecules/code-block` |
+| `codeCard` | `molecules/code-block`, `organisms/artifact`, `organisms/sandbox` |
+| `mediaFrame` | `atoms/qrcode`, `atoms/video`, `organisms/web-preview` |
 | `brandMark` | `atoms/avatar` |
 | `avatarSquareTiny` | `atoms/avatar` |
 | `avatarSquareSmall` | `atoms/avatar` |
 | `avatarSquare` | `atoms/avatar` |
 | `avatarSquareLarge` | `atoms/avatar` |
-| `emblemSmall` | `atoms/emblem`, `molecules/media-objects` |
+| `emblemSmall` | `atoms/emblem`, `molecules/confirmation`, `molecules/media-objects` |
 | `emblem` | `atoms/emblem`, `molecules/media-objects` |
 | `emblemLarge` | `atoms/emblem` |
 | `emblemSoft` | `atoms/emblem` |
@@ -1071,7 +1093,7 @@ drawn by those entries' platforms.
 | `callout` | `molecules/alert`, `molecules/card` |
 | `alertDialog` | `molecules/alert-dialog` |
 | `emptyState` | `molecules/empty-state` |
-| `key` | `atoms/badge`, `atoms/kbd`, `atoms/skeleton`, `atoms/tooltip`, `atoms/typography`, `molecules/code-block`, `molecules/phone-input` |
+| `key` | `atoms/badge`, `atoms/kbd`, `atoms/skeleton`, `atoms/tooltip`, `atoms/typography`, `molecules/code-block`, `molecules/phone-input`, `molecules/transcription` |
 | `keySmall` | `atoms/kbd` |
 | `keyTiny` | `atoms/kbd` |
 | `inlineCode` | `atoms/typography` |
@@ -1100,8 +1122,8 @@ drawn by those entries' platforms.
 | `dragGhost` | `organisms/drag-drop` |
 | `composer` | `organisms/chat` |
 | `chatNotice` | `organisms/chat` |
-| `bubble` | `organisms/chat` |
-| `bubbleTail` | `organisms/chat` |
+| `bubble` | `atoms/bubble` |
+| `bubbleTail` | `atoms/bubble` |
 | `assistantComposer` | `organisms/chat` |
 | `assistantBubble` | `organisms/chat` |
 | `navRow` | `organisms/sidebar`, `organisms/tabs` |

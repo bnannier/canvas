@@ -24,6 +24,7 @@ import { Input as AndroidInput } from "../src/atoms/input/input.android.tsx";
 import { Textarea } from "../src/atoms/textarea/textarea.tsx";
 import { InputOTP } from "../src/atoms/input-otp/input-otp.tsx";
 import { PhoneInput } from "../src/molecules/phone-input/phone-input.tsx";
+import { TraceLine } from "../src/molecules/trace/trace.tsx";
 
 // react-native-web forwards NEITHER accessibilityState NOR accessibilityValue to
 // the DOM (verified empirically). The kit therefore carries the cross-platform
@@ -120,6 +121,24 @@ describe("web a11y state (aria aliases for RNW-dropped accessibilityState)", () 
   it("Dropdown trigger exposes aria-expanded (collapsed by default)", () => {
     const { container } = ui(<Dropdown label="Menu" items={[{ label: "One" }, { label: "Two" }]} />);
     expect(attr(container, "[aria-expanded]", "aria-expanded")).toBe("false");
+  });
+
+  it("TraceLine names its visible data and exposes expanded, busy and disabled state on the same row", () => {
+    const { container, getByRole, getByText, rerender } = ui(
+      <TraceLine title="Running tests" detail="+48 -12" mark={<Text>Provider mark</Text>} running open disabled>
+        Test output
+      </TraceLine>,
+    );
+    const row = getByRole("button", { name: "Running tests, +48 -12" });
+    expect(row.getAttribute("aria-expanded")).toBe("true");
+    expect(row.getAttribute("aria-busy")).toBe("true");
+    expect(row.getAttribute("aria-disabled")).toBe("true");
+    expect(getByText("Provider mark").closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(container.querySelector("[aria-live]")).toBeNull();
+    rerender(<ThemeProvider><TraceLine title="Ran tests" open={false} accessibilityLabel="Test details">Test output</TraceLine></ThemeProvider>);
+    expect(getByRole("button", { name: "Test details" })).toBe(row);
+    expect(row.getAttribute("aria-expanded")).toBe("false");
+    expect(row.hasAttribute("aria-busy")).toBe(false);
   });
 
   it("Dropdown trigger announces the menu popup, and aria-disabled when it is inert", () => {

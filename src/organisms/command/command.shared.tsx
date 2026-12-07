@@ -1,5 +1,5 @@
 import { consumeEscapeKey, EscapeLayerProvider, useEscapeLayer } from "../../style/escape-layer.js";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, type TextInput as RNTextInput, type TextStyle, type TextInputProps } from "react-native";
 import { View, Text, TextInput, Pressable, useTheme, useControllableState, AnchoredOverlay, useOverlayHost, GlassSurface, FOCUS_RESET, type StyleProp, type ViewStyle } from "../../style/index.js";
 import { OverlayScrollView } from "../../style/overlay-scroll.js";
@@ -50,6 +50,12 @@ import * as s from "./command.styles.js";
 // API); there are no string-enum props.
 
 export interface CommandItem {
+  /** Stable row identity when a list is filtered or reordered. */
+  id?: string | number;
+  /** Show a check and announce the chosen state independently of the highlight. */
+  checked?: boolean;
+  /** Independently actionable content placed beside the option. */
+  trailing?: ReactNode;
   /** The row's primary text. */
   label: string;
   /** Optional supporting text, announced with the result label. */
@@ -226,10 +232,14 @@ export function createCommand(skin: CommandSkin) {
     const baseId = useId();
     const listId = `${baseId}-results`;
     const optionId = (i: number) => `${baseId}-opt-${i}`;
+    // ARIA listboxes may own options and groups. With a trailing control in a row,
+    // retain the visual and tab order while explicitly owning only the options.
+    // A native list announces its real child views in place.
+    const ownsOptions = LISTBOX !== "list" && flatItems.some(item => item.trailing != null);
     const activeId = activeIndex >= 0 ? optionId(activeIndex) : undefined;
     const fieldName = props.accessibilityLabel?.trim() || placeholder.trim() || "Search commands";
     const searchRef = useRef<RNTextInput>(null);
-    const results = useActiveOptionScroll(open ? activeId : undefined, JSON.stringify(visibleGroups), open);
+    const results = useActiveOptionScroll(open ? activeId : undefined, JSON.stringify(visibleGroups, (key, value) => key === "trailing" ? value != null : value), open);
     // One ref callback per row and anatomy part, kept across renders: an inline callback
     // detaches and re-attaches on every render (the highlight following hover), which
     // would drop the row's part from the registry until its next layout.
@@ -309,6 +319,15 @@ export function createCommand(skin: CommandSkin) {
     // Walk a flat counter across every visible group so `active` indexes the
     // whole filtered list.
     let flat = -1;
+    let ownedIndex = -1;
+    // Keep an identified option mounted even when filtering removes a preceding group.
+    const headingCounts = new Map<string | undefined, number>();
+    const groupKeys = visibleGroups.map((group, index) => {
+      if (group.items.every(item => item.id == null)) return `group-${index}`;
+      const occurrence = headingCounts.get(group.heading) ?? 0;
+      headingCounts.set(group.heading, occurrence + 1);
+      return JSON.stringify([group.heading, occurrence]);
+    });
     const firstHeading = visibleGroups.findIndex((g) => g.heading != null);
     const firstItem = activeIndex === 0 ? 1 : 0;
 
@@ -360,9 +379,22 @@ export function createCommand(skin: CommandSkin) {
           </View>
         ) : null}
 
-        <View ref={results.listContentRef} collapsable={false} nativeID={listId} role={LISTBOX} accessibilityLabel={fieldName} aria-label={fieldName} style={total > 0 ? s.resultsContent : undefined}>
+        <View ref={results.listContentRef} collapsable={false}
+          nativeID={ownsOptions ? undefined : listId} role={ownsOptions ? undefined : LISTBOX}
+          accessibilityLabel={ownsOptions ? undefined : fieldName} aria-label={ownsOptions ? undefined : fieldName}
+          style={total > 0 ? s.resultsContent : undefined}>
+        {ownsOptions && (
+          <View nativeID={listId} role={LISTBOX} accessibilityLabel={fieldName} aria-label={fieldName}
+            pointerEvents="none" style={StyleSheet.absoluteFill}>
+            {visibleGroups.map((group, gi) => {
+              const ids = group.items.map(() => optionId(++ownedIndex));
+              return <View key={groupKeys[gi]} role="group" aria-label={group.heading}
+                {...({ "aria-owns": ids.join(" ") } as object)} />;
+            })}
+          </View>
+        )}
         {visibleGroups.map((group, gi) => (
-          <View key={`group-${gi}`} role="group" aria-label={group.heading ?? undefined}>
+          <View key={groupKeys[gi]} role={ownsOptions ? undefined : "group"} aria-label={ownsOptions ? undefined : group.heading}>
             {group.heading != null ? <Text ref={gi === firstHeading ? groupLabelPart?.ref : undefined} onLayout={gi === firstHeading ? groupLabelPart?.onLayout : undefined} style={s.groupHeading(tokens)}>{group.heading}</Text> : null}
             {group.items.map((item, ii) => {
               flat += 1;
@@ -370,9 +402,11 @@ export function createCommand(skin: CommandSkin) {
               const isActive = index === activeIndex;
               const rowPartName = isActive ? "Active item" : index === firstItem ? "Item" : "";
               const rowPart = isActive ? activePart : index === firstItem ? itemPart : undefined;
-              return (
+              const key = item.id ?? `item-${gi}-${ii}`;
+              const hasTrailing = item.trailing != null;
+              const option = (
                 <Pressable
-                  key={`item-${gi}-${ii}`}
+                  key={key}
                   nativeID={optionId(index)}
                   ref={rowRef(optionId(index), rowPartName, rowPart)}
                   onLayout={() => {
@@ -381,11 +415,12 @@ export function createCommand(skin: CommandSkin) {
                   }}
                   style={({ pressed }) => [
                     skin.rowBase,
+                    hasTrailing && { flex: 1, paddingRight: 0 },
                     // The active row always takes the brand accent highlight. The
                     // press feedback then varies per OS: web (no ripple, no dim)
                     // tints the row with the same accent fill; iOS dims to ~0.8
                     // opacity; Android shows the android_ripple state layer.
-                    isActive || (pressed && skin.ripple == null && skin.rowPressedOpacity == null)
+                    (!hasTrailing && isActive) || (pressed && skin.ripple == null && skin.rowPressedOpacity == null)
                       ? skin.rowAccent(tokens)
                       : null,
                     skin.rowPressedOpacity != null && pressed ? { opacity: skin.rowPressedOpacity } : null,
@@ -400,7 +435,8 @@ export function createCommand(skin: CommandSkin) {
                   role="option"
                   accessibilityLabel={item.description == null ? undefined : `${item.label}. ${item.description}`}
                   aria-label={item.description == null ? undefined : `${item.label}. ${item.description}`}
-                  accessibilityState={{ selected: isActive }}
+                  accessibilityState={{ selected: isActive, ...(item.checked == null ? {} : { checked: item.checked }) }}
+                  aria-checked={item.checked}
                   aria-selected={isActive}
                 >
                   {item.icon != null ? <Icon {...{ [item.icon]: true }} color={skin.iconColor(tokens, isActive)} size={skin.iconSize} decorative /> : null}
@@ -411,7 +447,20 @@ export function createCommand(skin: CommandSkin) {
                     </View>
                   ) : <Text style={skin.rowLabel(tokens)}>{item.label}</Text>}
                   {item.shortcut != null ? <Text style={skin.shortcut(tokens, isActive)}>{item.shortcut}</Text> : null}
+                  {item.checked ? <Icon check color={skin.iconColor(tokens, isActive)} size={skin.iconSize} decorative /> : null}
                 </Pressable>
+              );
+              if (!hasTrailing) return option;
+              return (
+                <View key={key} role="none"
+                  onPointerEnter={event => { if (event.nativeEvent.pointerType !== "touch") setActive(index); }}
+                  style={[{
+                  flexDirection: "row", alignItems: "center", gap: skin.rowBase.gap,
+                  borderRadius: skin.rowBase.borderRadius, paddingRight: skin.rowBase.paddingHorizontal,
+                }, isActive && skin.rowAccent(tokens)]}>
+                  {option}
+                  {item.trailing}
+                </View>
               );
             })}
           </View>

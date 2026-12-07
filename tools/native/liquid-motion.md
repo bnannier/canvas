@@ -867,6 +867,29 @@ card with the skill's `compare-runs.mjs` (the reference row over the candidate r
 aligned at the trigger frames, one cadence), and hand the strip to a fresh-context
 judge before any completion claim.
 
+### v4-chat-motion
+
+The vendored Data page defines the appended Chat row's 400 ms rise from 16 px with cubic-bezier(.2,.8,.2,1). Its three dots run every 1200 ms, 150 ms apart, with CSS ease between stops. Each rises 2 px from opacity .25 to 1 at 40% and rests from 80%. The Component renderer appends a 7 × 14 accent caret 2 px from the text's start edge. Its one-second blink switches off for the second half. The Markdown block precedes the caret line.
+
+Canvas keeps the accessible Responding line during a stream, leaves previously mounted history still, and uses the Data entrance on the template too. The Templates reference uses 350 ms and 12 px. Under Reduce Motion the caret stays visible, dots park on the baseline and rows appear in place. Compare the appended, prepended and replaced histories at `/testing/chat-motion`.
+
+### scroll-edge-fade
+
+The mobile navbar supplies the backdrop-coloured fade. The file list on the
+[Attachment reference](https://www.shadcn.io/ui/attachment) supplies its edge
+behaviour. Check the first, middle and final snap positions. A fitting list has
+two clear edges. On an opaque surface the outermost stop matches its fill and
+reaches zero opacity 24 px inward. A glass backdrop has no single fill.
+
+### generated-image-reveal
+
+Compare the opacity of the v4 hand-off’s brisk `cvRev` entrance in `tools/v4/handoff/cv-kit-code.js` with the loaded image on `/testing/generated-image`. Select Generate, then Show image. The stationary picture fades over the placeholder for 350 ms with the hand-off’s (0.2, 0.8, 0.2, 1) curve. The shipped Reveal example cycles the same transition on `/components/generated-image/reveal`. With Reduced Motion the picture appears at load.
+
+### persona-states
+
+Compare the first [Persona preview](https://www.shadcn.io/ui/persona) in all five states, then choose Opal for its circular body. Idle breathes slowly. Listening draws three fading rings inward. Thinking turns the interior faster and shows orbiting points. Speaking adds a quicker, irregular pulse. Asleep shrinks, dims and nearly stops. Watch idle to thinking over 700 ms and speaking to asleep over 1400 ms. Check the body stays opaque during the fade, inspect a complete 24-second cycle, and toggle Reduced Motion to compare the five fixed poses. Inspect the smallest 32-point illustration in both schemes and all five palettes.
+
+
 ### ios-native-menu
 
 - **What:** the native iOS 26 `UIMenu` behind the docs header's hamburger
@@ -1326,6 +1349,19 @@ judge before any completion claim.
   skin's own. A ratio measured under glass differs from these only by the ground around
   the mark.
 
+### speech-input-listening
+
+Reference the Templates hand-off’s live order timeline pulse and the three discs behind the shadcn.io Speech Input stop control. The hand-off supplies timing and travel.
+
+- A ring grows 10 px from the stationary button edge and fades by 70% of each 2.4-second cycle.
+- A new ring leaves every 800 ms. At most two should be readily visible.
+- Destructive ink uses the scheme’s focus-ring alpha and stays behind the glyph.
+- The button’s size, position and color hold throughout. The loop wraps invisibly.
+- Starting and stopping add or remove the discs together.
+- Reduce Motion leaves the destructive square alone.
+- The 28 px control still reads as concentric rings.
+
+
 ## Runs under the version 2 contract, from 2026-09-20
 
 Every row from here on names its Surface (a harness route, or the shipped route
@@ -1739,6 +1775,16 @@ No reference: FlowEditor is a new organism with no platform counterpart (PLATFOR
 | 2026-11-08 | FlowEditor card drag, background pan, port link | Playwright Chromium headed, 1280x800, DPR 1; docs dev server | 6f6e2fe2 plus working tree (FlowEditor uncommitted) | harness `/testing/flow-editor`; web, dark, glass, violet | Grid 24, slop 8, zoom limits 0.25 to 2 | not traced (video cadence 8 fps) | Frames 15 to 21: Product tracks the pointer each frame, Feature and Ready edges re-route live, release reads "move product 312,-48" (snapped); pan and port link then complete; readouts confirm each event | no reference | /private/tmp/claude-501/-Users-bnannier--claude-spares-spare-OWpE91/7441e1fa-672a-4d06-8e82-34fd7fb70b6d/scratchpad/w4rec/harness-01 (strip-014-021.png) |
 | 2026-11-08 | FlowEditor card drag and background pan | Playwright Chromium headed, 1280x800, DPR 1; docs dev server | 6f6e2fe2 plus working tree (FlowEditor uncommitted) | shipped `/components/flow-editor` Playground; web, dark, glass, violet | as above | not traced (video cadence 8 fps) | Card tracks the pointer and returns to its prop position on release (the playground passes no onMoveNode: the controlled contract); background drag pans the graph; no console errors | no reference | /private/tmp/claude-501/-Users-bnannier--claude-spares-spare-OWpE91/7441e1fa-672a-4d06-8e82-34fd7fb70b6d/scratchpad/w4rec/docs-01 (strip-012-023.png) |
 
+## FlowEditor running edge, 2026-12-06
+
+The agent-flow reference specifies a dot moving from output to input and resting under Reduce Motion. Its period is undocumented. Canvas uses the hand-off's 1400 ms travelling loop in `src/organisms/flow-editor/flow-editor.motion.ts`. Each running dot shares that clock and follows its own cubic at the viewport's zoom. Dragging either endpoint hides the dot until release. A labelled edge parks its dot one quarter along the curve so the label stays clear.
+
+| Date | Effect | Runtime and device | Revision | Surface | Values tried | Frame p95 / max | Comparison | Versus reference | Artifacts |
+|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-06 | Running edge and camera | Chrome 158, desktop, 1440 × 900 | 9f8fa0f0f + phase 39 | Harness `/testing/flow-editor` | 1400 ms, 17 samples, zoom 0.25, 1, 2 | Timing not profiled | Sampled 4.3 seconds at each zoom after panning. Max distance to the sampled SVG line was 0.08, 0.32 and 0.64 CSS px respectively. The dot disappeared during a Design card drag and returned on release. Reduced Motion removed the animation and placed the dot at its labelled rest point. | Observed source-to-target travel and static rest. The reference provides no measured period. | Temporary captures outside Git |
+| 2026-12-06 | Running edge, pending dash and card status | Chrome 158, 390 and 1440 px layouts | 9f8fa0f0f + phase 39 | Shipped `/components/flow-editor/runstatus` and `/ai` | 6 px accent dot at zoom 1, 4 4 pending dash | Timing not profiled | The running card and its named connections appeared on the published example. The pending path had a fine dash, and the AI card showed the two branches with zoom controls. | Matches the running and waiting treatments described in the phase card on the web. Native runtime not observed. | Temporary captures outside Git |
+
+
 ## Claude desktop conversation, 2026-11-08
 
 Static layout against the `claude-desktop-chat` card; no motion was tuned, so the frame columns are not traced. Measurements are DOM rectangles and computed styles read in the built-in browser at a 1440 x 900 viewport (dark), on the Argus dev web build (127.0.0.1:8090) with this checkout's Canvas build synced in.
@@ -1824,3 +1870,64 @@ Live Reduced Motion restores unedited resting frames without discarding reader d
 | 2026-11-18 | Pinned overlay keyboard access | Chromium, 1280/390px, light and dark | Overlays Popover stage | The old local viewport produced a Tooltip scrollport with clientHeight 0, scrollHeight 28 and tabIndex −1 when offscreen. Inheriting window placement bounds retains the clipped local outlet without collapsing the scrollport. All four unchanged structure checks pass; desktop focus scrolls the trigger into view, and phone options are visible/hit-testable with arrow selection and Escape returning focus. | Real Tooltip/Dropdown components retained; no added tooltip tab stop, relaxed axe rule, or change to Reduced Motion resting examples | `e2e/a11y/structure.e2e.ts`; targeted keyboard checks on live Metro; temporary evidence only |
 | 2026-11-18 | Hero mounting and first paint | Chromium and WebKit, phone/tablet/desktop | Home on local production exports and Metro | Mount the six opening specimens and at most two transition specimens; retain the flight sequence and pointer rotation. Reserve the artboard before layout, cache equivalent aurora profiles, and keep the surrounding Sparkline 34px tall. Responsive and motion checks pass; temporary rendered comparisons preserve settled geometry within 0.25px. | Existing owner-approved motion retained; performance and first-paint changes, not a new optical-parity claim | `audit/performance-2026-11-18.json`; `e2e/behavior/home-first-paint.e2e.ts`; hero motion and responsive cases; temporary captures only |
 | 2026-11-18 | Overlay card link footers | Chromium, desktop and phone | Overlays section | All 15 links across ten cards remain visible in wrapping footers below the clipped examples. Functional examples retain their existing motion and keyboard behavior. | Requested layout correction; example skins and animation values unchanged | `e2e/behavior/section-showcase.e2e.ts`; temporary responsive captures only |
+
+### shadcn-trace
+
+The [Trace preview](https://www.shadcn.io/ui/trace) opens the third row of a five-step pnpm run. In Chromium 158 at 1440 CSS pixels, its 384 × 221 px list has a 20 px trigger, 8 px row gaps and row starts at 0, 28, 56, 173 and 201 px. Folding the diff reduces the list to 132 px. At a 390 px viewport the list measures 305 × 240.5 px and the diff wraps to three lines. The height transition takes 200 ms and the chevron turns over 150 ms. The [earlier status comparison](../../plans/ai-chat/reports/01-trace-recheck.md) observed static muted running titles in both headed and headless Chromium. Canvas currently retains its shared opacity pulse.
+
+| Date | Runtime | Surface | Observation | Versus reference |
+| --- | --- | --- | --- | --- |
+| 2026-12-06 | Chromium 158, 390 × 900, DPR 1, LTR, dark solid violet | Harness, `/testing/trace` | Over 4.35 s, the long and short titles had identical sampled opacity, 0.6000–0.9999, with a 1400 ms period. After initial layout the fixture commit count stayed at four. Across 1109 frames the rAF interval p50/p95/max was 3.9/4.1/8.6 ms. Enabling Reduced Motion removed the animation. The fixture switched to light glass. | Running ink is muted. The additional pulse on Canvas is visible while motion is enabled. |
+| 2026-12-06 | Chromium 158, 1440 × 900 and 390 × 900, DPR 1, LTR, dark scheme | Shipped component docs, `/components/trace`, bounded pnpm example | The desktop grid supplied 332.83 px. The list measured 240.5 px open and 132 px closed. Height and transform transitions were 200 and 150 ms. At 390 the list measured 301 × 240.5 px and the error title needed 270 px in a 257 px cell. | Desktop wrapping adds 19.5 px compared with the 384 px reference. At 390 the open height and row positions agree, but the error title truncates on Canvas. The [equal-width check](../../plans/ai-chat/reports/01-trace-current.md) separates component geometry from its docs parent. |
+| 2026-12-06 | Chromium 158, 1280 × 900, light solid and 1440 × 900, dark scheme | Shipped `/components/trace` and the Agent trace card on `/ai/` | With a full 384 px list on the component route, the open/closed heights were 221/132 px. The frame was 356 × 61 px with 24 px clearance. Over 6.5 s the visible showcase opened the install, build and test rows in sequence, each reporting busy and expanded with one 1400 ms title animation. | Equal-width disclosure geometry agrees with the reference. During the showcase the Canvas title pulses while the reference running title is static. Native comparison remains open. |
+
+### MessageScroller
+
+No reference timing is available for the appended-anchor settle. ScrollView supplies the motion for an animated command. Follow and history restoration use instant scrolls, as does every command with Reduced Motion enabled.
+
+| Date | Runtime | Surface | Observation | Versus reference |
+| --- | --- | --- | --- | --- |
+| 2026-12-06 | Chromium 158, 1280 × 860 and 390 × 860, Reduced Motion | MessageScroller harness, 280 px viewport | A ten-row prepend at the start preserved the old row within 0.5 px. The new question settled 63.5 px below the top edge. The finished reply and the jump command left 0 px below the viewport, and focus returned to the log. | The recorded reference specifies a 64 px previous-turn peek. Canvas uses the viewport edge as its origin. |
+| 2026-12-06 | Native runtime access | iOS and Android harness routes | CoreSimulator was unavailable, the iOS preview had no booted device, and adb listed no Android devices. | Native motion and screen-reader behavior were not observed. |
+
+### Persona presence checks, 2026-12-06
+
+| Date | Runtime | Surface | Observation | Versus reference |
+| --- | --- | --- | --- | --- |
+| 2026-12-06 | Chromium 158, dark solid violet | Harness, `/testing/persona` | Each of five state changes mounted two scenes and settled to one. After enabling Reduced Motion the active orb had zero browser animations. The stacked illustration at 128 px and its caption were inspected. | The three inward rings and dimmed sleep pose correspond to the reference states. Canvas paints a palette orb with two colored blooms. |
+| 2026-12-06 | Chromium 158, light/dark, five palettes | Harness, `/testing/persona` | The ten palette/scheme combinations produced ten distinct base inks. In the same light violet theme the solid and glass illustrations had identical base ink and layer count. Each state rendered without running animations under Reduced Motion. An RTL inline specimen placed its drawing 10 px to the right of the caption in the initial layout, before its gap was adjusted to 8 px. | The reference takes its primary color for Opal. Canvas derives the bloom inks from the palette. |
+| 2026-12-06 | Chromium 158, dark violet, 1440 × 900 and light mint, 390 × 844 | Shipped docs, `/components/persona` | All five bare illustrations were named and rendered. The three examples measured 32, 64 and 128 px. The listening illustration had 11 CSS animations and continued over a 24.4 s sample. At 390 px its box was 64 × 64 and the page width was 390. | The reference's 32, 64 and 128 px sizes are reproduced. A rendered 128 px Opal reference uses one 24 s timeline and three 2.4 s rings. The Canvas artwork uses additional compositor tracks. Native rendering and screen-reader announcements await device access. |
+
+### Attachment list edge fades, 2026-12-06
+
+| Date | Runtime | Surface | Observation | Versus reference |
+|---|---|---|---|---|
+| 2026-12-06 | Chrome 158, 390 px | Web fixture `/testing/fade-scroller` | The page, Card and sunken Card produced gradient stops of #f2f2f7, #ffffff and #fafafd in light mode. The single file fit without either fade. In dark glass mode the dialog had zero fade overlays. With Reduce Motion enabled, focusing the third file revealed it at offset 536 px. | Matches the scroll-edge-fade card on these surfaces. |
+| 2026-12-06 | Chrome 158, 1280 and 390 px | Shipped `/components/attachment` group, light solid and dark glass | Six 256 px cards with 12 px gaps snapped at 268 px intervals. The 447 px desktop viewport ended at offset 1149 and the 301 px phone viewport ended at 1295. The start showed only the trailing fade and the end only the leading fade. Both gradients matched the stage fill, #ffffff and #12121a. | Matches the reference's edge placement and measured card rhythm. On phone light mode one mid-scroll sample preceded the opacity update. |
+
+
+## Chat thread motion, 2026-12-06
+
+| Runtime | Surface | Observation | Versus reference |
+|---|---|---|---|
+| Chromium | `/testing/chat-motion` | An appended row sampled at opacity .415, 9.36 px below rest, then 1 and 0 px. The caret measured 7 × 14. The React profiler count stayed at 101 over a 1.5 second sample. | The destination and caret dimensions match the authored values. Full frame cadence was not measured. |
+| Chromium | `components/chat/inathread` | Opened the build step and read the code output at 1280 and 390 px. | Shows the new body slot. The accessible Responding line remains alongside a text stream's decorative caret. |
+| Chromium | `data` and `templates/chat` | Both shipped pages rendered. The template exposed its Message field. | The template uses the Data entrance. A synchronized recording of both surfaces is outstanding. |
+| iOS | Chat detail, Data, template and fixture | Device motion and final bubble material unmeasured. | The browser-rendered iOS entry covers structure only. |
+| Android | Chat detail, Data, template and fixture | Device motion and scroll geometry unmeasured. | The browser-rendered Android entry covers structure only. |
+
+### GeneratedImage reveal, 2026-12-06
+
+| Runtime | Surface | Observation | Versus reference |
+|---|---|---|---|
+| Chromium 158, 1280 × 900, light solid mint | Harness, `/testing/generated-image` | The square stayed fixed from generation through decode. After Show image, 89 intermediate opacity samples spanned 345 ms, from .0344 to .999999. The loaded state exposed one named image and no progressbar. | The stationary frame uses the 350 ms opacity segment from the v4 brisk entrance. |
+| Chromium 158, 1280 × 900, dark glass | Shipped `/components/generated-image/reveal` | A 7.3 s sample included the placeholder, 89 intermediate opacity values spanning 345 ms, and the settled picture. | Matches the fixture and authored fade. Native presentation and screen-reader speech were not observed. |
+
+## SpeechInput listening ring
+
+The reference run sampled the timeline dot’s original markup and pulse keyframes from the vendored Templates page in Chrome over three cycles. The external Speech Input preview rendered three 1.8 s rings with a simulated recognizer. A second run captured 19 frames across 7.7 s while the original control reported listening and Stop voice input. Canvas uses its own timeline timing of 2.4 s. All frames and recordings were temporary.
+
+| Date | Effect and profile | Runtime and device | Revision (dirty?) | Surface | Values tried | rAF p50 / p95 / max (ms) | What the comparison showed | Versus reference | Artifacts |
+|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-06 | Listening pulse, sizes and reduced motion | Chrome 158, macOS | Phase 45 working tree | Harness `/testing/speech-input`, dark solid violet | 28, 32 and 40 px controls, 10 px travel, 800 ms staggering | Not sampled | The 13 px square was centered at all sizes. Three layers shared the same destructive ink. Enter stopped, Space restarted, and live Reduce Motion removed all three layers while preserving the square. The 28 px crop stayed circular with distinct edges. | No reference verdict on the harness | Temporary samples and 7.4 s capture |
+| 2026-12-06 | Dictation, listening and stop | Chrome 158, macOS, 1440 and 390 px | Phase 45 working tree | Shipped `/components/speech-input/listening`, dark solid violet and light glass mint at 1440, light solid violet and dark glass mint at 390 | Hand-off curve, 2.4 s period, 10 px spread, alpha .35 dark and .28 light | Not sampled | Across four 7.3 s runs the stationary 32 px button had a centered 13 px square. The three discs expanded to 52 px, reached zero opacity, disappeared on stop, and returned on restart. Light and dark capture strips showed distinct soft rings behind the square. Some desktop dark capture frames missed the button during a layout change; geometry and opacity sampling completed in all four runs. | Partial visual comparison: independent review confirmed the light sequence and centered dark square in the first four crops. Later dark crops were empty; dark continuity has measured evidence only. | Temporary crops and compositor style samples |

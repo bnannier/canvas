@@ -3,10 +3,14 @@ import type { ComponentDocs } from "./scope";
 import { docs as d_molecules_accordion } from "./examples/molecules/accordion/accordion-docs";
 import { docs as d_molecules_action_panels } from "./examples/molecules/action-panels/action-panels-docs";
 import { docs as d_organisms_action_sheet } from "./examples/organisms/action-sheet/action-sheet-docs";
+import { docs as d_organisms_agent_card } from "./examples/organisms/agent-card/agent-card-docs";
 import { docs as d_molecules_alert } from "./examples/molecules/alert/alert-docs";
 import { docs as d_molecules_alert_dialog } from "./examples/molecules/alert-dialog/alert-dialog-docs";
 import { docs as d_organisms_app_frame } from "./examples/organisms/app-frame/app-frame-docs";
 import { docs as d_charts_area_chart } from "./examples/charts/area-chart/area-chart-docs";
+import { docs as d_organisms_artifact } from "./examples/organisms/artifact/artifact-docs";
+import { docs as d_molecules_attachment } from "./examples/molecules/attachment/attachment-docs";
+import { docs as d_molecules_audio_player } from "./examples/molecules/audio-player/audio-player-docs";
 import { docs as d_atoms_autocomplete } from "./examples/atoms/autocomplete/autocomplete-docs";
 import { docs as d_atoms_avatar } from "./examples/atoms/avatar/avatar-docs";
 import { docs as d_atoms_badge } from "./examples/atoms/badge/badge-docs";
@@ -14,6 +18,7 @@ import { docs as d_charts_bar_list } from "./examples/charts/bar-list/bar-list-d
 import { docs as d_organisms_board } from "./examples/organisms/board/board-docs";
 import { docs as d_charts_box_plot } from "./examples/charts/box-plot/box-plot-docs";
 import { docs as d_atoms_breadcrumb } from "./examples/atoms/breadcrumb/breadcrumb-docs";
+import { docs as d_atoms_bubble } from "./examples/atoms/bubble/bubble-docs";
 import { docs as d_charts_bullet_chart } from "./examples/charts/bullet-chart/bullet-chart-docs";
 import { docs as d_atoms_button } from "./examples/atoms/button/button-docs";
 import { docs as d_atoms_button_group } from "./examples/atoms/button-group/button-group-docs";
@@ -21,15 +26,21 @@ import { docs as d_organisms_calendar } from "./examples/organisms/calendar/cale
 import { docs as d_charts_candlestick_chart } from "./examples/charts/candlestick-chart/candlestick-chart-docs";
 import { docs as d_molecules_card } from "./examples/molecules/card/card-docs";
 import { docs as d_organisms_carousel } from "./examples/organisms/carousel/carousel-docs";
+import { docs as d_molecules_chain_of_thought } from "./examples/molecules/chain-of-thought/chain-of-thought-docs";
 import { docs as d_charts_chart } from "./examples/charts/chart/chart-docs";
 import { docs as d_organisms_chat } from "./examples/organisms/chat/chat-docs";
 import { docs as d_atoms_checkbox } from "./examples/atoms/checkbox/checkbox-docs";
+import { docs as d_molecules_checkpoint } from "./examples/molecules/checkpoint/checkpoint-docs";
 import { docs as d_atoms_chip } from "./examples/atoms/chip/chip-docs";
 import { docs as d_molecules_code_block } from "./examples/molecules/code-block/code-block-docs";
+import { docs as d_molecules_code_editor } from "./examples/molecules/code-editor/code-editor-docs";
 import { docs as d_molecules_collapsible } from "./examples/molecules/collapsible/collapsible-docs";
 import { docs as d_organisms_command } from "./examples/organisms/command/command-docs";
+import { docs as d_molecules_commit } from "./examples/molecules/commit/commit-docs";
 import { docs as d_charts_composed_chart } from "./examples/charts/composed-chart/composed-chart-docs";
+import { docs as d_molecules_confirmation } from "./examples/molecules/confirmation/confirmation-docs";
 import { docs as d_atoms_container } from "./examples/atoms/container/container-docs";
+import { docs as d_molecules_context_meter } from "./examples/molecules/context-meter/context-meter-docs";
 import { docs as d_organisms_dashboard_grid } from "./examples/organisms/dashboard-grid/dashboard-grid-docs";
 import { docs as d_organisms_data_table } from "./examples/organisms/data-table/data-table-docs";
 import { docs as d_charts_depth_chart } from "./examples/charts/depth-chart/depth-chart-docs";
@@ -41,13 +52,16 @@ import { docs as d_organisms_drawer } from "./examples/organisms/drawer/drawer-d
 import { docs as d_atoms_dropdown } from "./examples/atoms/dropdown/dropdown-docs";
 import { docs as d_atoms_emblem } from "./examples/atoms/emblem/emblem-docs";
 import { docs as d_molecules_empty_state } from "./examples/molecules/empty-state/empty-state-docs";
+import { docs as d_molecules_environment_variables } from "./examples/molecules/environment-variables/environment-variables-docs";
 import { docs as d_molecules_feeds } from "./examples/molecules/feeds/feeds-docs";
 import { docs as d_molecules_field } from "./examples/molecules/field/field-docs";
+import { docs as d_molecules_file_tree } from "./examples/molecules/file-tree/file-tree-docs";
 import { docs as d_organisms_filter_panel } from "./examples/organisms/filter-panel/filter-panel-docs";
 import { docs as d_organisms_flow_editor } from "./examples/organisms/flow-editor/flow-editor-docs";
 import { docs as d_molecules_form } from "./examples/molecules/form/form-docs";
 import { docs as d_charts_funnel_chart } from "./examples/charts/funnel-chart/funnel-chart-docs";
 import { docs as d_charts_gauge } from "./examples/charts/gauge/gauge-docs";
+import { docs as d_molecules_generated_image } from "./examples/molecules/generated-image/generated-image-docs";
 import { docs as d_charts_geo_map } from "./examples/charts/geo-map/geo-map-docs";
 import { docs as d_atoms_grid } from "./examples/atoms/grid/grid-docs";
 import { docs as d_molecules_grid_lists } from "./examples/molecules/grid-lists/grid-lists-docs";
@@ -55,6 +69,7 @@ import { docs as d_charts_heatmap } from "./examples/charts/heatmap/heatmap-docs
 import { docs as d_charts_histogram } from "./examples/charts/histogram/histogram-docs";
 import { docs as d_atoms_icon } from "./examples/atoms/icon/icon-docs";
 import { docs as d_atoms_image } from "./examples/atoms/image/image-docs";
+import { docs as d_molecules_inline_citation } from "./examples/molecules/inline-citation/inline-citation-docs";
 import { docs as d_atoms_input } from "./examples/atoms/input/input-docs";
 import { docs as d_atoms_input_otp } from "./examples/atoms/input-otp/input-otp-docs";
 import { docs as d_atoms_kbd } from "./examples/atoms/kbd/kbd-docs";
@@ -62,51 +77,78 @@ import { docs as d_atoms_layout } from "./examples/atoms/layout/layout-docs";
 import { docs as d_charts_line_chart } from "./examples/charts/line-chart/line-chart-docs";
 import { docs as d_atoms_listbox } from "./examples/atoms/listbox/listbox-docs";
 import { docs as d_molecules_media_objects } from "./examples/molecules/media-objects/media-objects-docs";
+import { docs as d_molecules_message } from "./examples/molecules/message/message-docs";
+import { docs as d_molecules_message_branch } from "./examples/molecules/message-branch/message-branch-docs";
+import { docs as d_organisms_message_scroller } from "./examples/organisms/message-scroller/message-scroller-docs";
 import { docs as d_charts_metric_breakdown } from "./examples/charts/metric-breakdown/metric-breakdown-docs";
+import { docs as d_organisms_mic_selector } from "./examples/organisms/mic-selector/mic-selector-docs";
+import { docs as d_molecules_model_selector } from "./examples/molecules/model-selector/model-selector-docs";
 import { docs as d_organisms_navbars } from "./examples/organisms/navbars/navbars-docs";
+import { docs as d_molecules_open_in_chat } from "./examples/molecules/open-in-chat/open-in-chat-docs";
+import { docs as d_molecules_package_info } from "./examples/molecules/package-info/package-info-docs";
 import { docs as d_atoms_pagination } from "./examples/atoms/pagination/pagination-docs";
+import { docs as d_atoms_persona } from "./examples/atoms/persona/persona-docs";
 import { docs as d_molecules_phone_input } from "./examples/molecules/phone-input/phone-input-docs";
 import { docs as d_charts_pie_chart } from "./examples/charts/pie-chart/pie-chart-docs";
+import { docs as d_molecules_plan } from "./examples/molecules/plan/plan-docs";
 import { docs as d_atoms_popover } from "./examples/atoms/popover/popover-docs";
 import { docs as d_atoms_pressable } from "./examples/atoms/pressable/pressable-docs";
 import { docs as d_atoms_progress } from "./examples/atoms/progress/progress-docs";
 import { docs as d_charts_progress_ring } from "./examples/charts/progress-ring/progress-ring-docs";
 import { docs as d_atoms_qrcode } from "./examples/atoms/qrcode/qrcode-docs";
+import { docs as d_molecules_queue } from "./examples/molecules/queue/queue-docs";
 import { docs as d_charts_radar_chart } from "./examples/charts/radar-chart/radar-chart-docs";
 import { docs as d_charts_radial_bar_chart } from "./examples/charts/radial-bar-chart/radial-bar-chart-docs";
 import { docs as d_atoms_radio } from "./examples/atoms/radio/radio-docs";
 import { docs as d_charts_range_area_chart } from "./examples/charts/range-area-chart/range-area-chart-docs";
+import { docs as d_molecules_reasoning } from "./examples/molecules/reasoning/reasoning-docs";
 import { docs as d_atoms_reveal } from "./examples/atoms/reveal/reveal-docs";
 import { docs as d_organisms_row_menu } from "./examples/organisms/row-menu/row-menu-docs";
+import { docs as d_organisms_sandbox } from "./examples/organisms/sandbox/sandbox-docs";
+import { docs as d_organisms_sandbox_run } from "./examples/organisms/sandbox-run/sandbox-run-docs";
 import { docs as d_charts_scatter_plot } from "./examples/charts/scatter-plot/scatter-plot-docs";
+import { docs as d_organisms_schema_display } from "./examples/organisms/schema-display/schema-display-docs";
 import { docs as d_atoms_scroll_view } from "./examples/atoms/scroll-view/scroll-view-docs";
 import { docs as d_atoms_select } from "./examples/atoms/select/select-docs";
 import { docs as d_charts_service_health_list } from "./examples/charts/service-health-list/service-health-list-docs";
 import { docs as d_organisms_sidebar } from "./examples/organisms/sidebar/sidebar-docs";
 import { docs as d_atoms_skeleton } from "./examples/atoms/skeleton/skeleton-docs";
 import { docs as d_atoms_slider } from "./examples/atoms/slider/slider-docs";
+import { docs as d_molecules_sources } from "./examples/molecules/sources/sources-docs";
 import { docs as d_charts_sparkline } from "./examples/charts/sparkline/sparkline-docs";
+import { docs as d_molecules_speech_input } from "./examples/molecules/speech-input/speech-input-docs";
 import { docs as d_atoms_spinner } from "./examples/atoms/spinner/spinner-docs";
+import { docs as d_molecules_stack_trace } from "./examples/molecules/stack-trace/stack-trace-docs";
 import { docs as d_charts_stacked_bar } from "./examples/charts/stacked-bar/stacked-bar-docs";
 import { docs as d_molecules_stacked_lists } from "./examples/molecules/stacked-lists/stacked-lists-docs";
 import { docs as d_molecules_stats } from "./examples/molecules/stats/stats-docs";
 import { docs as d_atoms_stepper } from "./examples/atoms/stepper/stepper-docs";
 import { docs as d_organisms_steps } from "./examples/organisms/steps/steps-docs";
+import { docs as d_molecules_subagent } from "./examples/molecules/subagent/subagent-docs";
+import { docs as d_molecules_suggestions } from "./examples/molecules/suggestions/suggestions-docs";
 import { docs as d_atoms_swatch } from "./examples/atoms/swatch/swatch-docs";
 import { docs as d_atoms_switch } from "./examples/atoms/switch/switch-docs";
 import { docs as d_organisms_tab_bar } from "./examples/organisms/tab-bar/tab-bar-docs";
 import { docs as d_organisms_tabs } from "./examples/organisms/tabs/tabs-docs";
+import { docs as d_molecules_task } from "./examples/molecules/task/task-docs";
+import { docs as d_molecules_terminal } from "./examples/molecules/terminal/terminal-docs";
+import { docs as d_molecules_test_results } from "./examples/molecules/test-results/test-results-docs";
 import { docs as d_atoms_text } from "./examples/atoms/text/text-docs";
 import { docs as d_atoms_text_input } from "./examples/atoms/text-input/text-input-docs";
 import { docs as d_atoms_textarea } from "./examples/atoms/textarea/textarea-docs";
 import { docs as d_organisms_toast } from "./examples/organisms/toast/toast-docs";
+import { docs as d_molecules_tool_call } from "./examples/molecules/tool-call/tool-call-docs";
 import { docs as d_atoms_tooltip } from "./examples/atoms/tooltip/tooltip-docs";
+import { docs as d_molecules_trace } from "./examples/molecules/trace/trace-docs";
+import { docs as d_molecules_transcription } from "./examples/molecules/transcription/transcription-docs";
 import { docs as d_charts_treemap } from "./examples/charts/treemap/treemap-docs";
 import { docs as d_atoms_typography } from "./examples/atoms/typography/typography-docs";
 import { docs as d_charts_uptime_bar } from "./examples/charts/uptime-bar/uptime-bar-docs";
 import { docs as d_atoms_video } from "./examples/atoms/video/video-docs";
 import { docs as d_atoms_view } from "./examples/atoms/view/view-docs";
+import { docs as d_organisms_voice_selector } from "./examples/organisms/voice-selector/voice-selector-docs";
 import { docs as d_charts_waterfall_chart } from "./examples/charts/waterfall-chart/waterfall-chart-docs";
+import { docs as d_organisms_web_preview } from "./examples/organisms/web-preview/web-preview-docs";
 import { docs as d_organisms_wizard } from "./examples/organisms/wizard/wizard-docs";
 
 /** Every documented component's docs, eagerly, in source-directory order. */
@@ -114,10 +156,14 @@ export const ALL_COMPONENT_DOCS: readonly ComponentDocs[] = [
   d_molecules_accordion,
   d_molecules_action_panels,
   d_organisms_action_sheet,
+  d_organisms_agent_card,
   d_molecules_alert,
   d_molecules_alert_dialog,
   d_organisms_app_frame,
   d_charts_area_chart,
+  d_organisms_artifact,
+  d_molecules_attachment,
+  d_molecules_audio_player,
   d_atoms_autocomplete,
   d_atoms_avatar,
   d_atoms_badge,
@@ -125,6 +171,7 @@ export const ALL_COMPONENT_DOCS: readonly ComponentDocs[] = [
   d_organisms_board,
   d_charts_box_plot,
   d_atoms_breadcrumb,
+  d_atoms_bubble,
   d_charts_bullet_chart,
   d_atoms_button,
   d_atoms_button_group,
@@ -132,15 +179,21 @@ export const ALL_COMPONENT_DOCS: readonly ComponentDocs[] = [
   d_charts_candlestick_chart,
   d_molecules_card,
   d_organisms_carousel,
+  d_molecules_chain_of_thought,
   d_charts_chart,
   d_organisms_chat,
   d_atoms_checkbox,
+  d_molecules_checkpoint,
   d_atoms_chip,
   d_molecules_code_block,
+  d_molecules_code_editor,
   d_molecules_collapsible,
   d_organisms_command,
+  d_molecules_commit,
   d_charts_composed_chart,
+  d_molecules_confirmation,
   d_atoms_container,
+  d_molecules_context_meter,
   d_organisms_dashboard_grid,
   d_organisms_data_table,
   d_charts_depth_chart,
@@ -152,13 +205,16 @@ export const ALL_COMPONENT_DOCS: readonly ComponentDocs[] = [
   d_atoms_dropdown,
   d_atoms_emblem,
   d_molecules_empty_state,
+  d_molecules_environment_variables,
   d_molecules_feeds,
   d_molecules_field,
+  d_molecules_file_tree,
   d_organisms_filter_panel,
   d_organisms_flow_editor,
   d_molecules_form,
   d_charts_funnel_chart,
   d_charts_gauge,
+  d_molecules_generated_image,
   d_charts_geo_map,
   d_atoms_grid,
   d_molecules_grid_lists,
@@ -166,6 +222,7 @@ export const ALL_COMPONENT_DOCS: readonly ComponentDocs[] = [
   d_charts_histogram,
   d_atoms_icon,
   d_atoms_image,
+  d_molecules_inline_citation,
   d_atoms_input,
   d_atoms_input_otp,
   d_atoms_kbd,
@@ -173,50 +230,77 @@ export const ALL_COMPONENT_DOCS: readonly ComponentDocs[] = [
   d_charts_line_chart,
   d_atoms_listbox,
   d_molecules_media_objects,
+  d_molecules_message,
+  d_molecules_message_branch,
+  d_organisms_message_scroller,
   d_charts_metric_breakdown,
+  d_organisms_mic_selector,
+  d_molecules_model_selector,
   d_organisms_navbars,
+  d_molecules_open_in_chat,
+  d_molecules_package_info,
   d_atoms_pagination,
+  d_atoms_persona,
   d_molecules_phone_input,
   d_charts_pie_chart,
+  d_molecules_plan,
   d_atoms_popover,
   d_atoms_pressable,
   d_atoms_progress,
   d_charts_progress_ring,
   d_atoms_qrcode,
+  d_molecules_queue,
   d_charts_radar_chart,
   d_charts_radial_bar_chart,
   d_atoms_radio,
   d_charts_range_area_chart,
+  d_molecules_reasoning,
   d_atoms_reveal,
   d_organisms_row_menu,
+  d_organisms_sandbox,
+  d_organisms_sandbox_run,
   d_charts_scatter_plot,
+  d_organisms_schema_display,
   d_atoms_scroll_view,
   d_atoms_select,
   d_charts_service_health_list,
   d_organisms_sidebar,
   d_atoms_skeleton,
   d_atoms_slider,
+  d_molecules_sources,
   d_charts_sparkline,
+  d_molecules_speech_input,
   d_atoms_spinner,
+  d_molecules_stack_trace,
   d_charts_stacked_bar,
   d_molecules_stacked_lists,
   d_molecules_stats,
   d_atoms_stepper,
   d_organisms_steps,
+  d_molecules_subagent,
+  d_molecules_suggestions,
   d_atoms_swatch,
   d_atoms_switch,
   d_organisms_tab_bar,
   d_organisms_tabs,
+  d_molecules_task,
+  d_molecules_terminal,
+  d_molecules_test_results,
   d_atoms_text,
   d_atoms_text_input,
   d_atoms_textarea,
   d_organisms_toast,
+  d_molecules_tool_call,
   d_atoms_tooltip,
+  d_molecules_trace,
+  d_molecules_transcription,
   d_charts_treemap,
   d_atoms_typography,
   d_charts_uptime_bar,
   d_atoms_video,
   d_atoms_view,
+  d_organisms_voice_selector,
   d_charts_waterfall_chart,
+  d_organisms_web_preview,
   d_organisms_wizard,
 ];

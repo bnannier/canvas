@@ -3,7 +3,7 @@
 // every component under, in the hand-off's order. Kept apart from detail-specs.ts so the
 // components registry, which every page loads, carries only this.
 
-export type Section = "Foundations" | "Layout" | "Controls" | "Inputs" | "Navigation" | "Surfaces & data" | "Charts" | "Overlays & feedback";
+export type Section = "Foundations" | "Layout" | "Controls" | "Inputs" | "Navigation" | "Surfaces & data" | "Charts" | "Overlays & feedback" | "AI";
 
 /** Each section and its components' URL slugs, in the hand-off's order. */
 export const SECTIONS: readonly { title: Section; slugs: readonly string[] }[] = [
@@ -12,9 +12,10 @@ export const SECTIONS: readonly { title: Section; slugs: readonly string[] }[] =
   { title: "Controls", slugs: ["button","button-group","switch","checkbox","radio","slider","stepper","chip","avatar","badge","kbd"] },
   { title: "Inputs", slugs: ["input","text-input","textarea","select","input-otp","autocomplete","listbox","phone-input","field","form","filter-panel"] },
   { title: "Navigation", slugs: ["tabs","tab-bar","navbars","sidebar","breadcrumb","pagination","steps","row-menu"] },
-  { title: "Surfaces & data", slugs: ["card","stats","data-table","stacked-lists","grid-lists","media-objects","feeds","description-lists","action-panels","accordion","collapsible","code-block","carousel","image","video","qrcode","calendar","chat","board","flow-editor","drag-drop"] },
+  { title: "Surfaces & data", slugs: ["card","stats","data-table","stacked-lists","grid-lists","media-objects","feeds","description-lists","action-panels","accordion","collapsible","carousel","image","video","qrcode","calendar","board","flow-editor","drag-drop"] },
   { title: "Charts", slugs: ["chart","line-chart","area-chart","range-area-chart","composed-chart","sparkline","histogram","box-plot","scatter-plot","waterfall-chart","pie-chart","treemap","stacked-bar","funnel-chart","gauge","progress-ring","radial-bar-chart","bullet-chart","radar-chart","metric-breakdown","bar-list","depth-chart","heatmap","candlestick-chart","uptime-bar","service-health-list","geo-map"] },
   { title: "Overlays & feedback", slugs: ["dialog","alert-dialog","drawer","action-sheet","popover","tooltip","dropdown","command","wizard","toast","alert","empty-state","progress","spinner","skeleton"] },
+  { title: "AI", slugs: ["chat","trace","message-scroller","bubble","message","attachment","reasoning","tool-call","confirmation","chain-of-thought","subagent","task","plan","queue","checkpoint","sources","inline-citation","suggestions","model-selector","context-meter","message-branch","persona","open-in-chat","terminal","stack-trace","test-results","commit","file-tree","package-info","environment-variables","sandbox-run","generated-image","artifact","agent-card","schema-display","code-editor","web-preview","sandbox","transcription","audio-player","voice-selector","speech-input","mic-selector","code-block"] },
 ];
 
 /** The section of every component, by URL slug. */
@@ -75,13 +76,11 @@ export const SECTION_OF: Readonly<Record<string, Section>> = {
   "action-panels": "Surfaces & data",
   "accordion": "Surfaces & data",
   "collapsible": "Surfaces & data",
-  "code-block": "Surfaces & data",
   "carousel": "Surfaces & data",
   "image": "Surfaces & data",
   "video": "Surfaces & data",
   "qrcode": "Surfaces & data",
   "calendar": "Surfaces & data",
-  "chat": "Surfaces & data",
   "board": "Surfaces & data",
   "flow-editor": "Surfaces & data",
   "drag-drop": "Surfaces & data",
@@ -127,4 +126,48 @@ export const SECTION_OF: Readonly<Record<string, Section>> = {
   "progress": "Overlays & feedback",
   "spinner": "Overlays & feedback",
   "skeleton": "Overlays & feedback",
+  "chat": "AI",
+  "trace": "AI",
+  "message-scroller": "AI",
+  "bubble": "AI",
+  "message": "AI",
+  "attachment": "AI",
+  "reasoning": "AI",
+  "tool-call": "AI",
+  "confirmation": "AI",
+  "chain-of-thought": "AI",
+  "subagent": "AI",
+  "task": "AI",
+  "plan": "AI",
+  "queue": "AI",
+  "checkpoint": "AI",
+  "sources": "AI",
+  "inline-citation": "AI",
+  "suggestions": "AI",
+  "model-selector": "AI",
+  "context-meter": "AI",
+  "message-branch": "AI",
+  "persona": "AI",
+  "open-in-chat": "AI",
+  "terminal": "AI",
+  "stack-trace": "AI",
+  "test-results": "AI",
+  "commit": "AI",
+  "file-tree": "AI",
+  "package-info": "AI",
+  "environment-variables": "AI",
+  "sandbox-run": "AI",
+  "generated-image": "AI",
+  "artifact": "AI",
+  "agent-card": "AI",
+  "schema-display": "AI",
+  "code-editor": "AI",
+  "web-preview": "AI",
+  "sandbox": "AI",
+  "transcription": "AI",
+  "audio-player": "AI",
+  "voice-selector": "AI",
+  "speech-input": "AI",
+  "mic-selector": "AI",
+  "code-block": "AI",
 };

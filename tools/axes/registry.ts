@@ -1,3 +1,10 @@
+import { flowNodeStatus, flowEdgeStatus } from "../../src/organisms/flow-editor/flow-editor.logic.ts";
+import { sizeOf as voiceSelectorSize } from "../../src/organisms/voice-selector/voice-selector.shared.tsx";
+import { sizeOf as micSelectorSize } from "../../src/organisms/mic-selector/mic-selector.shared.tsx";
+import { statusOf as speechStatus, intentOf as speechIntent, sizeOf as speechSize } from "../../src/molecules/speech-input/speech-input.shared.tsx";
+import { stateOf as audioPlayerStateOf } from "../../src/molecules/audio-player/audio-player.shared.tsx";
+import { statusOf as messageStatus } from "../../src/molecules/message/message.shared.js";
+import { intentOf as bubbleIntent } from "../../src/atoms/bubble/bubble.shared.js";
 import { panelOf } from "../../src/molecules/card/card.shared.js";
 import { brandCardModeOf, artworkInsetOf } from "../../src/molecules/card/card.brand.tsx";
 import { referenceModeOf } from "../../src/molecules/card/card.reference.tsx";
@@ -70,10 +77,26 @@ import { toneOf as actionPanelTone, layoutOf as actionPanelLayout } from "../../
 import { toneOf as alertTone } from "../../src/molecules/alert/alert.shared.tsx";
 import { widthOf as alertDialogWidth } from "../../src/molecules/alert-dialog/alert-dialog.shared.tsx";
 import { elevationOf, densityOf as cardDensity, cornerOf as cardCorner, mediaWellOf, contentDensityOf } from "../../src/molecules/card/card.shared.tsx";
+import { densityOf as codeEditorDensity } from "../../src/molecules/code-editor/code-editor.shared.tsx";
 import { variantOf as codeBlockVariant, densityOf as codeBlockDensity } from "../../src/molecules/code-block/code-block.shared.tsx";
 import { layoutOf as descriptionLayout, rowsOf as descriptionRows, densityOf as descriptionDensity, valueFormOf, valueInkOf } from "../../src/molecules/description-lists/description-lists.shared.tsx";
 import { densityOf as kbdDensity, sizeOf as kbdSize, edgeOf as kbdEdge } from "../../src/atoms/kbd/kbd.shared.tsx";
+import { stateOf as attachmentState, sizeOf as attachmentSize } from "../../src/molecules/attachment/attachment.shared.tsx";
+import { terminalStatus } from "../../src/molecules/terminal/terminal.logic.ts";
+import { testRunStatus, outcomeOf } from "../../src/molecules/test-results/test-results.logic.ts";
+import { fileStatusOf } from "../../src/molecules/commit/commit.shared.tsx";
+import { statusOf as sandboxRunStatusOf } from "../../src/organisms/sandbox-run/sandbox-run.shared.tsx";
+import { changeOf as packageInfoChangeOf } from "../../src/molecules/package-info/package-info.shared.tsx";
+import { copiesOf as environmentVariablesCopiesOf } from "../../src/molecules/environment-variables/environment-variables.shared.tsx";
+import { nodeStatusOf } from "../../src/molecules/file-tree/file-tree.shared.tsx";
 import { leadOf } from "../../src/molecules/feeds/feeds.shared.tsx";
+import { stateOf as contextMeterStateOf } from "../../src/molecules/context-meter/context-meter.shared.tsx";
+import { statusOf as toolCallStatusOf } from "../../src/molecules/tool-call/tool-call.shared.tsx";
+import { sendingOf } from "../../src/molecules/confirmation/confirmation.shared.tsx";
+import { openingOf } from "../../src/organisms/message-scroller/message-scroller.shared.tsx";
+import { statusOf as generatedImageStatus } from "../../src/molecules/generated-image/generated-image.shared.tsx";
+import { stateOf as personaState, sizeOf as personaSize } from "../../src/atoms/persona/persona.shared.tsx";
+import { statusOf as traceStatusOf } from "../../src/molecules/trace/trace.shared.tsx";
 import { columnsOf } from "../../src/molecules/grid-lists/grid-lists.shared.tsx";
 import { alignOf as mediaAlign, directionOf } from "../../src/molecules/media-objects/media-objects.shared.tsx";
 import { sizeOf as phoneInputSize } from "../../src/molecules/phone-input/phone-input.shared.tsx";
@@ -85,6 +108,7 @@ import { sizeOf as dialogSize } from "../../src/organisms/dialog/dialog.shared.t
 import { edgeOf } from "../../src/organisms/drawer/drawer.shared.tsx";
 import { densityOf as filterPanelDensity } from "../../src/organisms/filter-panel/filter-panel.shared.tsx";
 import { surfaceOf as navbarSurface, densityOf as navbarDensity } from "../../src/organisms/navbars/navbars.shared.tsx";
+import { arrangementOf as sandboxArrangement } from "../../src/organisms/sandbox/sandbox.logic.ts";
 import { densityOf as sidebarDensity, frameOf, drawerEdgeOf } from "../../src/organisms/sidebar/sidebar.shared.tsx";
 import { layoutOf as stepsLayout } from "../../src/organisms/steps/steps.shared.tsx";
 import { variantOf as tabsVariant, wrapsOf, type TabsProps } from "../../src/organisms/tabs/tabs.shared.tsx";
@@ -243,8 +267,10 @@ export const SUBJECTS: readonly AnySubject[] = [
     resolve: buttonIntent,
     notes: ["`raised` applies to the primary intent only."],
   }),
-  subject({ id: "Button.iconBox", components: ["Button"], pages: ["button"], resolver: "src/atoms/button/button.shared.tsx#iconBoxOf", members: ["compactIcon", "mediumIcon", "largeIcon"], resolve: iconBoxOf }),
+  subject({ id: "Button.iconBox", components: ["Button"], pages: ["button"], resolver: "src/atoms/button/button.shared.tsx#iconBoxOf", members: ["tinyIcon", "compactIcon", "mediumIcon", "largeIcon"], resolve: iconBoxOf }),
   subject({ id: "GlassSurface.frost", components: ["GlassSurface"], pages: ["glass"], resolver: "src/style/glass-surface/material-resolution.ts#frostedKindOf", members: ["veil", "frosted"], resolve: frostedKindOf }),
+  subject({ id: "VoiceSelector.size", components: ["VoiceSelector"], pages: ["voice-selector"], resolver: "src/organisms/voice-selector/voice-selector.shared.tsx#sizeOf", members: SIZES, resolve: voiceSelectorSize }),
+  subject({ id: "MicSelector.size", components: ["MicSelector"], pages: ["mic-selector"], resolver: "src/organisms/mic-selector/mic-selector.shared.tsx#sizeOf", members: SIZES, resolve: micSelectorSize }),
   subject({ id: "Button.size", components: ["Button"], pages: ["button"], resolver: "src/atoms/button/button.shared.tsx#sizeOf", members: SIZES, resolve: buttonSize }),
   subject({ id: "ButtonGroup.kind", components: ["ButtonGroup"], pages: ["button-group"], resolver: "src/atoms/button-group/button-group.shared.tsx#kindOf", members: ["segmented", "split", "stepper", "spaced", "attached"], resolve: kindOf }),
   subject({ id: "ButtonGroup.size", components: ["ButtonGroup"], pages: ["button-group"], resolver: "src/atoms/button-group/button-group.shared.tsx#sizeOf", members: SIZES, resolve: buttonGroupSize }),
@@ -280,7 +306,7 @@ export const SUBJECTS: readonly AnySubject[] = [
     components: ["Chip"],
     pages: ["chip"],
     resolver: "src/atoms/chip/chip.shared.tsx#lookOf",
-    members: ["token", "option", "link"],
+    members: ["token", "option", "link", "suggestion"],
     resolve: chipLook,
     notes: [
       "A ChipGroup's `option` sets the option look on a chip that passes neither.",
@@ -380,6 +406,9 @@ export const SUBJECTS: readonly AnySubject[] = [
   subject({ id: "Skeleton.size (button)", components: ["Skeleton"], pages: ["skeleton"], resolver: "src/atoms/skeleton/skeleton.shared.tsx#buttonSize", members: SIZES_LARGE_FIRST, resolve: skeletonButton }),
   subject({ id: "Skeleton.length", components: ["Skeleton"], pages: ["skeleton"], resolver: "src/atoms/skeleton/skeleton.shared.tsx#lengthOf", members: ["short", "long"], resolve: lengthOf, notes: ["Applies to the text shape only."] }),
   subject({ id: "Slider.size", components: ["Slider"], pages: ["slider"], resolver: "src/atoms/slider/slider.shared.tsx#sizeOf", members: SIZES_LARGE_FIRST, resolve: sliderSize }),
+  subject({ id: "GeneratedImage.status", components: ["GeneratedImage"], pages: ["generated-image"], resolver: "src/molecules/generated-image/generated-image.shared.tsx#statusOf", members: ["error", "running"], resolve: generatedImageStatus }),
+  subject({ id: "Persona.state", components: ["Persona"], pages: ["persona"], resolver: "src/atoms/persona/persona.shared.tsx#stateOf", members: ["asleep", "speaking", "thinking", "listening"], resolve: personaState }),
+  subject({ id: "Persona.size", components: ["Persona"], pages: ["persona"], resolver: "src/atoms/persona/persona.shared.tsx#sizeOf", members: SIZES_LARGE_FIRST, resolve: personaSize }),
   subject({ id: "Spinner.tone", components: ["Spinner"], pages: ["spinner"], resolver: "src/atoms/spinner/spinner.shared.tsx#toneOf", members: ["primary", "muted", "foreground"], resolve: spinnerTone }),
   subject({ id: "Spinner.size", components: ["Spinner"], pages: ["spinner"], resolver: "src/atoms/spinner/spinner.shared.tsx#sizeKeyOf", members: SIZES_LARGE_FIRST, resolve: spinnerSize }),
   subject({ id: "Stepper.size", components: ["Stepper"], pages: ["stepper"], resolver: "src/atoms/stepper/stepper.shared.tsx#sizeOf", members: SIZES_LARGE_FIRST, resolve: stepperSize }),
@@ -416,6 +445,8 @@ export const SUBJECTS: readonly AnySubject[] = [
   subject({ id: "Typography.numerals", components: ["Typography"], pages: ["typography"], resolver: "src/atoms/typography/typography.shared.tsx#numeralsOf", members: ["tabular"], resolve: numeralsOf }),
   subject({ id: "Video.fit", components: ["Video"], pages: ["video"], resolver: "src/atoms/video/video.shared.tsx#fitOf", members: ["contain", "cover", "stretch"], resolve: videoFit }),
 
+  subject({ id: "Message.status", components: ["Message"], pages: ["message"], resolver: "src/molecules/message/message.shared.tsx#statusOf", members: ["error", "streaming"], resolve: messageStatus }),
+  subject({ id: "Bubble.intent", components: ["Bubble"], pages: ["bubble"], resolver: "src/atoms/bubble/bubble.shared.tsx#intentOf", members: ["primary", "destructive", "secondary", "outline", "ghost"], resolve: bubbleIntent }),
   subject({ id: "Badge.intent", components: ["Badge"], pages: ["badge"], resolver: "src/atoms/badge/badge.shared.tsx#badgeIntentOf", members: ["action", "primary", "reference", "success", "warning", "error", "info", "cyan", "mint"], resolve: badgeIntentOf }),
   subject({ id: "Badge.metrics", components: ["Badge"], pages: ["badge"], resolver: "src/atoms/badge/badge.shared.tsx#badgeMetricOf", members: ["notification", "marker", "disc", "step", "reference", "navigationCount", "count", "tier", "band", "tick", "token", "tiny", "small"], resolve: badgeMetricOf }),
   subject({ id: "Badge.corners", components: ["Badge"], pages: ["badge"], resolver: "src/atoms/badge/badge.shared.tsx#badgeCornerOf", members: ["keyCorners"], resolve: badgeCornerOf, notes: ["`reference` and `step` keep their own corners."] }),
@@ -458,6 +489,7 @@ export const SUBJECTS: readonly AnySubject[] = [
     resolve: cardDensity,
     notes: ["A density pads the surface on its own and wins over `padded` and `flush`; on a sectioned card it reshapes the sections' inset and rhythm."],
   }),
+  subject({ id: "CodeEditor.density", components: ["CodeEditor"], pages: ["code-editor"], resolver: "src/molecules/code-editor/code-editor.shared.tsx#densityOf", members: ["compact"], resolve: codeEditorDensity }),
   subject({ id: "CodeBlock.variant", components: ["CodeBlock"], pages: ["code-block"], resolver: "src/molecules/code-block/code-block.shared.tsx#variantOf", members: ["transcript", "terminal", "numbered", "inline"], resolve: codeBlockVariant }),
   subject({ id: "CodeBlock.density", components: ["CodeBlock"], pages: ["code-block"], resolver: "src/molecules/code-block/code-block.shared.tsx#densityOf", members: ["compact", "playground", "snippet", "guide"], resolve: codeBlockDensity }),
   subject({ id: "DescriptionList.layout", components: ["DescriptionList"], pages: ["description-lists"], resolver: "src/molecules/description-lists/description-lists.shared.tsx#layoutOf", members: ["inline", "twoColumn", "stacked"], resolve: descriptionLayout }),
@@ -489,7 +521,28 @@ export const SUBJECTS: readonly AnySubject[] = [
     resolve: valueFormOf,
     notes: ["An item's `avatars` or `copyValue` take the value before any of these."],
   }),
+  subject({ id: "Attachment.state", components: ["Attachment"], pages: ["attachment"], resolver: "src/molecules/attachment/attachment.shared.tsx#stateOf", members: ["error", "uploading", "processing", "pending"], resolve: attachmentState }),
+  subject({ id: "Attachment.size", components: ["Attachment", "AttachmentGroup"], pages: ["attachment"], resolver: "src/molecules/attachment/attachment.shared.tsx#sizeOf", members: ["tiny", "small"], resolve: attachmentSize }),
+  subject({ id: "Terminal.status", components: ["Terminal"], pages: ["terminal"], resolver: "src/molecules/terminal/terminal.logic.ts#terminalStatus", members: ["error", "running", "pending"], resolve: terminalStatus }),
+  subject({ id: "TestResults.status", components: ["TestResults"], pages: ["test-results"], resolver: "src/molecules/test-results/test-results.logic.ts#testRunStatus", members: ["error", "running"], resolve: testRunStatus }),
+  subject({ id: "TestResults.test outcome", components: ["TestResults"], pages: ["test-results"], resolver: "src/molecules/test-results/test-results.logic.ts#outcomeOf", members: ["failed", "skipped"], resolve: outcomeOf }),
+  subject({ id: "Commit.file status", components: ["Commit"], pages: ["commit"], resolver: "src/molecules/commit/commit.shared.tsx#fileStatusOf", members: ["deleted", "added", "renamed", "modified"], resolve: fileStatusOf }),
+  subject({ id: "SandboxRun.status", components: ["SandboxRun"], pages: ["sandbox-run"], resolver: "src/organisms/sandbox-run/sandbox-run.shared.tsx#statusOf", members: ["error", "running", "pending"], resolve: sandboxRunStatusOf }),
+  subject({ id: "PackageInfo.change", components: ["PackageInfo"], pages: ["package-info"], resolver: "src/molecules/package-info/package-info.shared.tsx#changeOf", members: ["major", "minor", "patch", "added", "removed"], resolve: packageInfoChangeOf }),
+  subject({ id: "EnvironmentVariables.copies", components: ["EnvironmentVariables"], pages: ["environment-variables"], resolver: "src/molecules/environment-variables/environment-variables.shared.tsx#copiesOf", members: ["copiesExport", "copiesName"], resolve: environmentVariablesCopiesOf }),
+  subject({ id: "SpeechInput.status", components: ["SpeechInput"], pages: ["speech-input"], resolver: "src/molecules/speech-input/speech-input.shared.tsx#statusOf", members: ["unsupported", "denied", "processing", "listening"], resolve: speechStatus }),
+  subject({ id: "SpeechInput.intent", components: ["SpeechInput"], pages: ["speech-input"], resolver: "src/molecules/speech-input/speech-input.shared.tsx#intentOf", members: ["secondary", "outline", "ghost"], resolve: speechIntent }),
+  subject({ id: "SpeechInput.size", components: ["SpeechInput"], pages: ["speech-input"], resolver: "src/molecules/speech-input/speech-input.shared.tsx#sizeOf", members: SIZES, resolve: speechSize }),
+  subject({ id: "AudioPlayer.state", components: ["AudioPlayer"], pages: ["audio-player"], resolver: "src/molecules/audio-player/audio-player.shared.tsx#stateOf", members: ["error", "pending"], resolve: audioPlayerStateOf }),
+  subject({ id: "FileTree.node status", components: ["FileTree"], pages: ["file-tree"], resolver: "src/molecules/file-tree/file-tree.shared.tsx#nodeStatusOf", members: ["deleted", "added", "renamed", "modified"], resolve: nodeStatusOf }),
+  subject({ id: "FlowNode.status", components: ["FlowEditor"], pages: ["flow-editor"], resolver: "src/organisms/flow-editor/flow-editor.logic.ts#flowNodeStatus", members: ["error", "running", "pending"], resolve: flowNodeStatus, notes: ["Flags on each nodes item."] }),
+  subject({ id: "FlowEdge.status", components: ["FlowEditor"], pages: ["flow-editor"], resolver: "src/organisms/flow-editor/flow-editor.logic.ts#flowEdgeStatus", members: ["running", "pending"], resolve: flowEdgeStatus, notes: ["Flags on each edges item."] }),
   subject({ id: "Feed.lead", components: ["Feed"], pages: ["feeds"], resolver: "src/molecules/feeds/feeds.shared.tsx#leadOf", members: ["activity", "trace", "connector", "avatar"], resolve: leadOf }),
+  subject({ id: "ContextMeter.state", components: ["ContextMeter"], pages: ["context-meter"], resolver: "src/molecules/context-meter/context-meter.shared.tsx#stateOf", members: ["full", "warning"], resolve: contextMeterStateOf }),
+  subject({ id: "ToolCall.status", components: ["ToolCall"], pages: ["tool-call"], resolver: "src/molecules/tool-call/tool-call.shared.tsx#statusOf", members: ["error", "running", "denied", "pending"], resolve: toolCallStatusOf }),
+  subject({ id: "Confirmation.sending", components: ["Confirmation"], pages: ["confirmation"], resolver: "src/molecules/confirmation/confirmation.shared.tsx#sendingOf", members: ["denying", "approving"], resolve: sendingOf }),
+  subject({ id: "MessageScroller.opening", components: ["MessageScroller"], pages: ["message-scroller"], resolver: "src/organisms/message-scroller/message-scroller.shared.tsx#openingOf", members: ["opensAtAnchor", "opensAtStart"], resolve: openingOf }),
+  subject({ id: "TraceLine.status", components: ["TraceLine"], pages: ["trace"], resolver: "src/molecules/trace/trace.shared.tsx#statusOf", members: ["error", "running", "pending"], resolve: traceStatusOf }),
   subject({
     id: "GridList.columns",
     components: ["GridList"],
@@ -520,6 +573,7 @@ export const SUBJECTS: readonly AnySubject[] = [
   subject({ id: "FilterPanel.density", components: ["FilterPanel"], pages: ["filter-panel"], resolver: "src/organisms/filter-panel/filter-panel.shared.tsx#densityOf", members: ["compact"], resolve: filterPanelDensity }),
   subject({ id: "Navbar.surface", components: ["Navbar"], pages: ["navbars"], resolver: "src/organisms/navbars/navbars.shared.tsx#surfaceOf", members: ["bordered", "floating", "bare"], resolve: navbarSurface }),
   subject({ id: "Navbar.density", components: ["Navbar"], pages: ["navbars"], resolver: "src/organisms/navbars/navbars.shared.tsx#densityOf", members: ["compact"], resolve: navbarDensity }),
+  subject({ id: "Sandbox.arrangement", components: ["Sandbox"], pages: ["sandbox"], resolver: "src/organisms/sandbox/sandbox.logic.ts#arrangementOf", members: ["stacked", "tabbed"], resolve: p => sandboxArrangement(p, false), notes: ["A narrow container defaults to tabbed."] }),
   subject({ id: "Sidebar.density", components: ["Sidebar"], pages: ["sidebar"], resolver: "src/organisms/sidebar/sidebar.shared.tsx#densityOf", members: ["compact"], resolve: sidebarDensity }),
   subject({ id: "Sidebar.frame", components: ["Sidebar"], pages: ["sidebar"], resolver: "src/organisms/sidebar/sidebar.shared.tsx#frameOf", members: ["bordered", "floating"], resolve: frameOf }),
   subject({

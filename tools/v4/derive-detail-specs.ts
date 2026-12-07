@@ -52,10 +52,6 @@ const TEXT_INPUT_DISABLED =
 // Hand-off knobs (by slug, then the knob's prop name) the repository's API has no prop for,
 // each with its reason. They are written to the spec's `dropped` list.
 const DROPPED_KNOBS: Record<string, Record<string, string>> = {
-  chat: {
-    streaming:
-      "Chat streaming is stored on messages[].streaming, not a root prop.",
-  },
   "text-input": {
     disabled: TEXT_INPUT_DISABLED,
   },
@@ -226,6 +222,9 @@ function states(slug: string, st: string, dropped: { knob: string; reason: strin
 function build() {
   const { kit, docs } = loadHandoff();
   const sections = docs.rooms.map((r) => ({ title: r.room, slugs: [...r.slugs] }));
+  const aiSlugs = ["chat", "code-block"];
+  for (const section of sections) section.slugs = section.slugs.filter((slug) => !aiSlugs.includes(slug));
+  sections.push({ title: "AI", slugs: aiSlugs });
   for (const [slug, own] of Object.entries(REPOSITORY_COMPONENTS)) {
     if (docs.rooms.some((r) => r.slugs.includes(slug))) throw new Error(`${slug}: the hand-off lists it now; drop it from REPOSITORY_COMPONENTS`);
     const section = sections.find((x) => x.title === own.section);

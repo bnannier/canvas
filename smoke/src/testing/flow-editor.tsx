@@ -24,6 +24,8 @@ export function FlowEditorBody() {
   const [edges, setEdges] = useState(START_EDGES);
   const [selected, setSelected] = useState<FlowSelection | null>(null);
   const [readOnly, setReadOnly] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [showZoom, setShowZoom] = useState(false);
   const [event, setEvent] = useState("none");
   const [added, setAdded] = useState(0);
   const reset = () => { setNodes(START_NODES); setEdges(START_EDGES); setSelected(null); setEvent("reset"); };
@@ -32,9 +34,13 @@ export function FlowEditorBody() {
       <Row wrap>
         <Button outline testID="flow-reset" onPress={reset}>Reset graph</Button>
         <Button outline testID="flow-read-only" onPress={() => setReadOnly((v) => !v)}>{readOnly ? "Edit" : "Read only"}</Button>
+        <Button outline testID="flow-run" onPress={() => setRunning(v => !v)}>{running ? "Stop run" : "Run"}</Button>
+        <Button outline testID="flow-zoom" onPress={() => setShowZoom(v => !v)}>Zoom controls</Button>
         <Button outline testID="flow-empty" onPress={() => { setNodes([]); setEdges([]); setEvent("emptied"); }}>Empty graph</Button>
       </Row>
-      <FlowEditor label="Harness workflow" testID="flow" nodes={nodes} edges={edges} readOnly={readOnly}
+      <FlowEditor label="Harness workflow" testID="flow" readOnly={readOnly} showZoom={showZoom}
+        nodes={nodes.map(n => running && n.id === "design" ? { ...n, running, label: "Designing" } : n)}
+        edges={edges.map(e => ({ ...e, running: running && e.id === "product-design", pending: running && e.id === "engineering-done" }))}
         palette={[{ id: "review", label: "Review" }, { id: "support", label: "Support" }]}
         selected={selected} onSelectionChange={setSelected}
         onMoveNode={(id, point) => { setNodes((ns) => ns.map((n) => (n.id === id ? { ...n, ...point } : n))); setEvent(`move ${id} ${point.x},${point.y}`); }}

@@ -1,6 +1,7 @@
 import { useState, type Ref } from "react";
 import { Platform } from "react-native";
 import { View, ScrollView, Row, Column, Container, Card, CardMedia, Divider, Typography, Button, ButtonGroup, Chip, ChipGroup, Switch, Input, Slider, Icon, ICON_NAMES, useMeasuredWidth, type ColorTokens } from "@nannier/canvas";
+import { CELL_AXIS, LayoutAxisProvider, ROW_AXIS } from "../../../../src/style/sizing";
 import { CodeBlock as KitCodeBlock } from "@nannier/canvas";
 import { buildScopes } from "../../core/build-scopes";
 import type { DetailSpec, Knob } from "../../core/data/detail-specs";
@@ -225,19 +226,14 @@ export function PlaygroundSection({ spec, component, props, examples, state, onC
         {/* The hand-off's frame (line 155): `border:1px solid var(--ln);border-radius:20px;
             overflow:hidden;background:var(--sf)`, no shadow. */}
         <Card flush clip stageCorners outlined>
-          {stacked ? (
-            <Column flush>
+          {/* Keep the specimen mounted when the measured frame changes direction. */}
+          <View style={{ flexDirection: stacked ? "column" : "row" }}>
+            <LayoutAxisProvider value={stacked ? CELL_AXIS : ROW_AXIS}>
               {stage}
-              <Divider />
-              {panel}
-            </Column>
-          ) : (
-            <Row flush>
-              {stage}
-              <Divider vertical />
-              <View style={KNOB_COLUMN}>{panel}</View>
-            </Row>
-          )}
+              <Divider vertical={!stacked} />
+              <View style={stacked ? undefined : KNOB_COLUMN}>{panel}</View>
+            </LayoutAxisProvider>
+          </View>
         </Card>
       </View>
       {/* The hand-off's JSX card (lines 171 to 174) is the page's own card, not its CodeBlock

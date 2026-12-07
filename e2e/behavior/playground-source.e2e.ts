@@ -103,3 +103,23 @@ for (const [slug, endpoint] of [["scatter-plot", "800"], ["depth-chart", "193"],
     }), { message: "endpoint labels retain readable space from neighboring tick labels" }).toBe(true);
   });
 }
+
+test("the Sandbox playground retains its edited file across stage and component breakpoints", async ({ page }) => {
+  await gotoDocs(page, "/components/sandbox", { viewport: { width: 1440, height: 1000 } });
+  const stage = page.locator('[data-detail-section="pg"] [data-playground-source]');
+  await stage.getByRole("tab", { name: "app.js" }).click();
+  const editor = stage.getByRole("textbox", { name: "app.js" });
+  const draft = 'console.log("retain this edit")';
+  await editor.fill(draft);
+  await editor.evaluate(node => (node as HTMLTextAreaElement).setSelectionRange(2, 6));
+  await page.setViewportSize({ width: 390, height: 844 });
+  const preview = stage.getByRole("tab", { name: "Preview", exact: true });
+  await expect(preview).toBeVisible();
+  await expect(editor).toHaveValue(draft);
+  expect(await editor.evaluate(node => [(node as HTMLTextAreaElement).selectionStart, (node as HTMLTextAreaElement).selectionEnd])).toEqual([2, 6]);
+  await preview.click();
+  await stage.getByRole("tab", { name: "Code", exact: true }).click();
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await expect(preview).toHaveCount(0);
+  await expect(editor).toHaveValue(draft);
+});

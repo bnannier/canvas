@@ -234,6 +234,26 @@ On Android a token tag is the Material 3 chip.
 </Row>
 ```
 
+### Suggestion
+
+Use a suggestion chip for an action that sends its label.
+<!-- only: web android -->
+On Android it takes the Material 3 suggestion chip shape.
+<!-- /only -->
+
+```tsx
+<Stateful initial="">
+  {(sent, setSent) => (
+    <Column snug>
+      <Row snug wrap>
+        {["Review the diff", "Draft a reply", "Find issues"].map(text => <Chip key={text} suggestion onPress={() => setSent(text)}>{text}</Chip>)}
+      </Row>
+      {sent && <Typography small>{sent}</Typography>}
+    </Column>
+  )}
+</Stateful>
+```
+
 ## Do & Don't
 
 ### Removable filter

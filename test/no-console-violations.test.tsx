@@ -9,8 +9,10 @@ import { RowMenu } from "../src/organisms/row-menu/row-menu.tsx";
 import { Toast } from "../src/organisms/toast/toast.tsx";
 import { Select } from "../src/atoms/select/select.tsx";
 import { Autocomplete } from "../src/atoms/autocomplete/autocomplete.tsx";
+import { OpenInChat } from "../src/molecules/open-in-chat/open-in-chat.tsx";
+import { ModelSelector } from "../src/molecules/model-selector/model-selector.tsx";
 import { Dropdown } from "../src/atoms/dropdown/dropdown.tsx";
-import { AvatarMenu } from "../src/atoms/avatar/avatar.tsx";
+import { Avatar, AvatarMenu } from "../src/atoms/avatar/avatar.tsx";
 import { Command } from "../src/organisms/command/command.tsx";
 import { TabBar } from "../src/organisms/tab-bar/tab-bar.tsx";
 import { Tabs } from "../src/organisms/tabs/tabs.tsx";
@@ -20,9 +22,12 @@ import { ButtonGroup } from "../src/atoms/button-group/button-group.tsx";
 import { Listbox } from "../src/atoms/listbox/listbox.tsx";
 import { Board } from "../src/organisms/board/board.tsx";
 import { DashboardGrid } from "../src/organisms/dashboard-grid/dashboard-grid.tsx";
+import { Commit } from "../src/molecules/commit/commit.tsx";
 import { StackedList } from "../src/molecules/stacked-lists/stacked-lists.tsx";
 import { Tooltip } from "../src/atoms/tooltip/tooltip.tsx";
 import { Button } from "../src/atoms/button/button.tsx";
+import { Attachment } from "../src/molecules/attachment/attachment.tsx";
+import { Trace, TraceLine } from "../src/molecules/trace/trace.tsx";
 
 // A console-error gate: React DOM (which react-native-web renders through) logs a
 // DOM-nesting violation whenever one interactive element ends up inside another —
@@ -67,6 +72,14 @@ function nestingViolationsDuringRender(node: ReactNode): string[] {
 }
 
 describe("no DOM-nesting console violations at render", () => {
+  it("Commit keeps the disclosure, copy and action buttons independent", () => {
+    expect(nestingViolationsDuringRender(<Commit copy defaultOpen message="Add a route" hash="bb12a37" files={[{ path: "route.ts" }]}
+      actions={[{ icon: "check", label: "Mark reviewed", onPress: () => {} }]} />)).toEqual([]);
+  });
+  it("Attachment with four press targets has no nested button", () => {
+    expect(nestingViolationsDuringRender(<Attachment name="notes.txt" error onPress={() => {}} onRemove={() => {}} onRetry={() => {}}
+      actions={[{ icon: "copy", label: "Copy notes.txt", onPress: () => {} }]} />)).toEqual([]);
+  });
   it("ActionSheet (open) renders no nested interactive elements", () => {
     const violations = nestingViolationsDuringRender(
       <ActionSheet
@@ -115,6 +128,8 @@ describe("no DOM-nesting console violations at render", () => {
         <Toast message="Changes saved" action={{ label: "Undo", onPress: () => {} }} onDismiss={() => {}} />
         <Select open options={["Low", "Medium", "High"]} value="Medium" onSelect={() => {}} />
         <Autocomplete open options={["Apple", "Banana"]} value="Banana" onSelect={() => {}} />
+        <OpenInChat open copy prompt="Hello" items={[{ name: "Assistant", url: "https://example.com/", param: "q", mark: <Avatar tiny initials="A" /> }]} />
+        <ModelSelector open options={[{ value: "alpha", label: "Alpha", mark: <Avatar tiny initials="A" /> }]} />
         <Dropdown label="Actions" items={[{ label: "Rename" }, { label: "Move" }]} />
         {/* The identity pill is Dropdown's custom trigger, so its capsule must stay a
             plain View: a Pressable there would nest a button inside the trigger button. */}
@@ -179,6 +194,14 @@ describe("no DOM-nesting console violations at render", () => {
         <Tooltip open label="Glass on">
           <Button ghost icon accessibilityLabel="Glass on" iconLeft={<Text>G</Text>} onPress={() => {}} />
         </Tooltip>
+        <Trace label="Agent steps">
+          <TraceLine title="Build report" defaultOpen>
+            <Trace>
+              <TraceLine title="Read build logs" href="/logs" />
+              <TraceLine title="Show warnings" onPress={() => {}} />
+            </Trace>
+          </TraceLine>
+        </Trace>
       </>,
     );
     expect(violations).toEqual([]);

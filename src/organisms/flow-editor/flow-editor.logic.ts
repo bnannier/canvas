@@ -22,14 +22,26 @@ export function flowArrowHead(tip: FlowPoint, angle: number): string {
 export interface FlowNode {
   /** Stable id, unique within the editor. */
   id: string;
-  /** The card's title. */
+  /** The card's title. Write the state in its words: "Running the tests", "Ran the tests". */
   label: string;
   /** A muted second line under the title. */
   description?: string;
-  /** Who acts on this card, as a compact third line (for example a role and its skill count). */
+  /** Who acts on this card, as a compact third line. */
   agent?: string;
   /** Why this card needs attention; shows a warning mark and joins the card's accessible name. */
   attention?: string;
+  /** A short trailing value on the title row, such as a duration ("2.1s") or a count. Joins the accessible name after the title. */
+  detail?: string | number;
+  /** The step's work is in progress: the title pulses and the card is busy to assistive technology. */
+  running?: boolean;
+  /** The step failed: the title takes the destructive ink. Say so in `label`. */
+  error?: boolean;
+  /** The step has not started: the title takes the faded ink. */
+  pending?: boolean;
+  /** Where the flow starts: no input port, and no edge may end at this card. */
+  entry?: boolean;
+  /** Where the flow ends: no output port, and no edge may start at this card. */
+  exit?: boolean;
   /** Top-left corner in content units. */
   x: number;
   y: number;
@@ -45,6 +57,10 @@ export interface FlowEdge {
   label?: string;
   /** Draw the edge dashed: a path that returns work upstream. */
   rework?: boolean;
+  /** Work is passing along this edge now: a dot travels from source to target. Both cards name the connection with ", running". */
+  running?: boolean;
+  /** A connection not made yet, such as one an agent proposes: drawn dashed in the faded ink. Both cards name it with ", pending". */
+  pending?: boolean;
 }
 
 /** An entry in the palette: a kind of node the user can add. */
@@ -251,5 +267,81 @@ export function flowFreeSpot(nodes: readonly FlowNode[], point: FlowPoint, grid 
 
 /** Whether an edge between these nodes may be added: both exist, and it is not a duplicate. */
 export function flowCanConnect(nodes: readonly FlowNode[], edges: readonly FlowEdge[], from: string, to: string): boolean {
-  return nodes.some((n) => n.id === from) && nodes.some((n) => n.id === to) && !edges.some((e) => e.from === from && e.to === to);
+  return nodes.some((n) => n.id === from && !n.exit) && nodes.some((n) => n.id === to && !n.entry) && !edges.some((e) => e.from === from && e.to === to);
+}
+
+export function flowNodeStatus(node: Pick<FlowNode, "error" | "running" | "pending">) {
+  if (node.error) return "error";
+  if (node.running) return "running";
+  if (node.pending) return "pending";
+  return null;
+}
+
+export function flowEdgeStatus(edge: Pick<FlowEdge, "running" | "pending">) {
+  if (edge.running) return "running";
+  if (edge.pending) return "pending";
+  return null;
+}
+
+function pointOnCurve([a, b, c, d]: FlowEdgeGeometry["curve"], t: number): FlowPoint {
+  return { x: cubicAt(a.x, b.x, c.x, d.x, t), y: cubicAt(a.y, b.y, c.y, d.y, t) };
+}
+
+export function flowEdgePointAt(from: FlowNode, to: FlowNode, t: number): FlowPoint {
+  return pointOnCurve(flowEdgeGeometry(from, to).curve, t);
+}
+
+const FLOW_EDGE_TRACK_SAMPLES = 16;
+export function flowEdgeTrack(from: FlowNode, to: FlowNode) {
+  const curve = flowEdgeGeometry(from, to).curve;
+  const inputRange = Array.from({ length: FLOW_EDGE_TRACK_SAMPLES + 1 }, (_, i) => i / FLOW_EDGE_TRACK_SAMPLES);
+  const samples = inputRange.map(t => pointOnCurve(curve, t));
+  return { inputRange, xs: samples.map(p => p.x), ys: samples.map(p => p.y) };
+}
+
+const arrows: Record<string, { dx: number; dy: number; direction: string }> = {
+  ArrowLeft: { dx: 1, dy: 0, direction: "left" },
+  ArrowRight: { dx: -1, dy: 0, direction: "right" },
+  ArrowUp: { dx: 0, dy: 1, direction: "up" },
+  ArrowDown: { dx: 0, dy: -1, direction: "down" },
+};
+
+export function flowPanKey(key: string) {
+  const step = arrows[key];
+  return step ? { dx: step.dx, dy: step.dy } : null;
+}
+
+export type FlowRequest =
+  | { kind: "move"; id: string; key?: string }
+  | { kind: "connect"; from: string; to: string }
+  | { kind: "add" }
+  | { kind: "delete"; selection: FlowSelection };
+type Graph = { nodes: readonly FlowNode[]; edges: readonly FlowEdge[] };
+
+export function flowAnnouncement(request: FlowRequest, before: Graph, after: Graph): string | null {
+  const name = (id: string) => before.nodes.find(node => node.id === id)?.label ?? id;
+  switch (request.kind) {
+    case "move": {
+      const old = before.nodes.find(n => n.id === request.id), next = after.nodes.find(n => n.id === request.id);
+      if (!old || !next || (old.x === next.x && old.y === next.y)) return null;
+      const direction = request.key && arrows[request.key]?.direction;
+      return `${old.label} moved${direction ? ` ${direction}` : ""}`;
+    }
+    case "connect": {
+      const matches = (edge: FlowEdge) => edge.from === request.from && edge.to === request.to;
+      return !before.edges.some(matches) && after.edges.some(matches) ? `Connected ${name(request.from)} to ${name(request.to)}` : null;
+    }
+    case "add": {
+      const added = after.nodes.find(n => !before.nodes.some(old => old.id === n.id));
+      return added ? `Added ${added.label}` : null;
+    }
+    case "delete": {
+      const { id, kind } = request.selection;
+      if (kind === "node") {
+        return before.nodes.some(n => n.id === id) && !after.nodes.some(n => n.id === id) ? `Removed ${name(id)}` : null;
+      }
+      const edge = before.edges.find(e => e.id === id);
+      return edge && !after.edges.some(e => e.id === id) ? `Removed the connection from ${name(edge.from)} to ${name(edge.to)}` : null;
+    }
+  }
 }

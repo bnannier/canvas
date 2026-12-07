@@ -7,4 +7,4 @@ import { webSkin } from "./code-block.styles.js";
  * alternatives.
  */
 export const CodeBlock = createCodeBlock(webSkin);
-export type { CodeBlockProps, CodeBlockTab } from "./code-block.shared.js";
+export type { CodeBlockProps, CodeBlockTab, CodeBlockAction } from "./code-block.shared.js";

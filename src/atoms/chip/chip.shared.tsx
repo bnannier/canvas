@@ -9,6 +9,8 @@ import { reachSlop, useClipSlop } from "../../style/clip-slop.js";
 import { inlineSide, rowSeam, slopSides } from "../../style/touch-seam.js";
 import { leastLine, styleBox, styleInsets, useSeededMinTargetSlop } from "../../style/touch-target-seed.js";
 import { useHover } from "../../style/hover.js";
+import { useTheme } from "../../style/theme.js";
+import { innerFill } from "../../style/glass-fill.js";
 import { primaryText } from "../../style/primary-text.js";
 import { useMaterialTheme } from "../../style/glass-surface/use-material-theme.js";
 import { Icon } from "../icon/icon.js";
@@ -118,6 +120,8 @@ export interface ChipSkin {
    * assist chip).
    */
   link?: Pick<ChipSkin, "base" | "sidePadding" | "labelType" | "selectedCheck"> & { steadyPress: boolean };
+  /** Suggestion pill geometry where the platform uses the hand-off look. */
+  suggestion?: Pick<ChipSkin, "base" | "sidePadding" | "labelType" | "selectedCheck">;
   /** Smaller passive-tag geometry where the platform supports it. */
   small?: Pick<ChipSkin, "base" | "sidePadding" | "labelType" | "bodyMinTarget">;
 }
@@ -223,7 +227,7 @@ export interface ChipProps {
   secondary?: boolean;
   primary?: boolean;
   outline?: boolean;
-  // Look (pick one; omit for the chip itself). Precedence: `token` > `option` > `link`.
+  // Look (pick one; omit for the chip itself). Precedence: `token` > `option` > `link` > `suggestion`.
   /**
    * A compact option in a settings panel, the hand-off playground's knob pick: 26 tall at a
    * small corner, a 500 12px label and no check, idle a bare field-border edge around the
@@ -256,6 +260,13 @@ export interface ChipProps {
    * <!-- /only -->
    */
   link?: boolean;
+  /** A suggested prompt. Its bare pill takes a hover wash and sends an action.
+   * A selectable chip keeps its selection behavior and geometry.
+   * <!-- only: web android -->
+   * On Android it uses the Material 3 suggestion chip.
+   * <!-- /only -->
+   */
+  suggestion?: boolean;
   /**
    * Forces an `option` chip to the 30 px square an icon-only option takes, even when it
    * carries a label and no icon; a label inside the square is set in the tile's own type,
@@ -300,12 +311,13 @@ export function colorOf(p: ChipProps): { tone: StatusColorTone | null; hue: Hue 
   return { tone: null, hue: null, mutedGray: false };
 }
 
-/** The chip's look: `token` wins over `option`, and `option` over `link`; null is the chip itself. */
-export type ChipLook = "token" | "option" | "link";
-export function lookOf(p: Pick<ChipProps, "token" | "option" | "link">): ChipLook | null {
+/** The chip's look: `token` wins over `option`, then `link` and finally `suggestion`; null is the chip itself. */
+export type ChipLook = "token" | "option" | "link" | "suggestion";
+export function lookOf(p: Pick<ChipProps, "token" | "option" | "link" | "suggestion">): ChipLook | null {
   if (p.token) return "token";
   if (p.option) return "option";
   if (p.link) return "link";
+  if (p.suggestion) return "suggestion";
   return null;
 }
 
@@ -409,36 +421,37 @@ export function createChip(platformSkin: ChipSkin) {
     const option = group != null && props.value !== undefined ? group : null;
     // The look (on the chip, or `option` from its group) swaps in the skin's geometry for
     // it, where the skin has one: Android has neither, and keeps its Material chip.
-    const look = lookOf(props) ?? (option?.option === true ? "option" : null);
-    const optionLook = look === "option" && platformSkin.option != null ? platformSkin.option : null;
-    const tokenLook = look === "token" && platformSkin.token != null ? platformSkin.token : null;
-    const linkLook = look === "link" && platformSkin.link != null ? platformSkin.link : null;
-    // The 30 px tile: an icon-only option, or any option asked to be `square`; a label
-    // inside it takes the tile's own type.
-    const iconOnly = optionLook != null && (props.square === true || (icon != null && children == null)) ? optionLook.iconOnly : null;
-    const skin: ChipSkin = optionLook
-      ? { ...platformSkin, ...optionLook, ...(iconOnly ? { labelType: optionLook.tileLabelType } : null) }
-      : tokenLook
-        ? { ...platformSkin, ...tokenLook }
-        : linkLook
-          ? { ...platformSkin, ...linkLook }
-          : props.small && platformSkin.small
-            ? { ...platformSkin, ...platformSkin.small }
-            : platformSkin;
-    // A press keeps the resting look where asked, or where the link look says so.
-    const steadyPress = props.steadyPress === true || linkLook?.steadyPress === true;
-    const paneShape = iconOnly ? StyleSheet.flatten([skin.base, iconOnly]) : skin.base;
-    const disabled = props.disabled === true || option?.disabled === true;
     const selectable =
       option != null ||
       props.selectable === true ||
       props.selected !== undefined ||
       props.defaultSelected !== undefined ||
       props.onSelectedChange !== undefined;
+    const requestedLook = lookOf(props);
+    const look = requestedLook === "suggestion" && selectable
+      ? (option?.option ? "option" : null)
+      : requestedLook ?? (option?.option ? "option" : null);
+    const optionLook = look === "option" && platformSkin.option != null ? platformSkin.option : null;
+    const tokenLook = look === "token" && platformSkin.token != null ? platformSkin.token : null;
+    const linkLook = look === "link" && platformSkin.link != null ? platformSkin.link : null;
+    const suggestion = look === "suggestion";
+    const suggestionLook = suggestion ? platformSkin.suggestion : undefined;
+    // The 30 px tile: an icon-only option, or any option asked to be `square`; a label
+    // inside it takes the tile's own type.
+    const iconOnly = optionLook != null && (props.square === true || (icon != null && children == null)) ? optionLook.iconOnly : null;
+    const otherLook = tokenLook ?? linkLook ?? suggestionLook ?? (props.small ? platformSkin.small : undefined);
+    const skin: ChipSkin = optionLook
+      ? { ...platformSkin, ...optionLook, ...(iconOnly ? { labelType: optionLook.tileLabelType } : null) }
+      : otherLook ? { ...platformSkin, ...otherLook } : platformSkin;
+    // A press keeps the resting look where asked, or where the link look says so.
+    const steadyPress = props.steadyPress === true || linkLook?.steadyPress === true;
+    const paneShape = iconOnly ? StyleSheet.flatten([skin.base, iconOnly]) : skin.base;
+    const disabled = props.disabled === true || option?.disabled === true;
     // A link chip: a destination, never a toggle.
     const link = href != null && !selectable;
     // Removing metadata does not make its body an action surface.
     const staticMaterial = !(onPress || selectable || link);
+    const requestedTheme = useTheme();
     const theme = useMaterialTheme({ static: staticMaterial, layer: "control" });
     const { tokens, dark } = theme;
     // Under glass the chip is a CONTROL-layer puck: a GlassPane paints the material
@@ -476,7 +489,7 @@ export function createChip(platformSkin: ChipSkin) {
     const accent = props.primary === true; // the solid accent
     const outline = props.outline === true;
     const selectedActive = option ? option.value === props.value : selectable && selectedState;
-    const surfaced = !outline || selectedActive;
+    const surfaced = !suggestion && (!outline || selectedActive);
     // The selected filter chip leads with a checkmark: on M3 it replaces any leading icon,
     // on the web and iOS it leads only a chip with no icon of its own.
     const selectedCheck = selectedActive && skin.selectedCheck != null && (skin.selectedCheck.replacesIcon || icon == null) ? skin.selectedCheck.size : undefined;
@@ -495,7 +508,7 @@ export function createChip(platformSkin: ChipSkin) {
       appearance = hueTint(tokens, hue, dark, outline);
     } else if (accent) {
       appearance = outline ? outlineOf(tokens, primaryText(tokens)) : solidTint(tokens);
-    } else if (optionLook) {
+    } else if (optionLook || suggestionLook) {
       appearance = { bg: "transparent", border: tokens["field-border"] ?? tokens.input, text: tokens["muted-foreground"] };
     } else if (tokenLook) {
       // The hand-off's token chip (Component.dc.html line 294): `background:var(--sf)` is
@@ -514,6 +527,8 @@ export function createChip(platformSkin: ChipSkin) {
     // chips), a state edge like the selected chip's, where the skin brightens a chip on hover.
     const linkHover = link && hovered && !disabled && skin.hoverBrightness != null;
     if (linkHover) appearance = { ...appearance, border: tokens.primary, text: primaryText(tokens) };
+
+    if (suggestionLook && hovered && !disabled) appearance = { ...appearance, bg: innerFill(requestedTheme, "secondary", "soft"), text: tokens.foreground };
 
     const handlePress = (event?: GestureResponderEvent) => {
       if (option) option.select(props.value as string | number);
@@ -553,8 +568,8 @@ export function createChip(platformSkin: ChipSkin) {
           }
         : {
             accessibilityRole: "button" as const,
-            accessibilityState: { selected: isSelected, disabled },
-            "aria-pressed": isSelected,
+            accessibilityState: suggestion ? { disabled } : { selected: isSelected, disabled },
+            "aria-pressed": suggestion ? undefined : isSelected,
           };
 
     // An icon-bearing side pads tighter than a text side, and the remove control's side
@@ -584,7 +599,7 @@ export function createChip(platformSkin: ChipSkin) {
       disabled && !liquid ? { opacity: skin.disabledOpacity } : null,
       // The hover brightens the chip; a filter would cut a glass pane off from the backdrop
       // it samples, so a puck brightens nothing.
-      hovered && !disabled && !puck && !link && skin.hoverBrightness != null ? { filter: `brightness(${skin.hoverBrightness})` } : null,
+      hovered && !disabled && !puck && !link && !suggestion && skin.hoverBrightness != null ? { filter: `brightness(${skin.hoverBrightness})` } : null,
       hug,
       style,
     ];
@@ -626,7 +641,7 @@ export function createChip(platformSkin: ChipSkin) {
           icon != null ? <AnatomyPart part={leadingPart}>{tint(icon, leadInk)}</AnatomyPart> : null
         )}
         {children != null ? (
-          <Text ref={labelPart?.ref} onLayout={labelPart?.onLayout} style={[skin.labelType, { color: appearance.text }]}>
+          <Text numberOfLines={suggestion ? 1 : undefined} ref={labelPart?.ref} onLayout={labelPart?.onLayout} style={[skin.labelType, { color: appearance.text }]}>
             {children}
           </Text>
         ) : null}

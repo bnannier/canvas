@@ -70,6 +70,7 @@ export const CATEGORIES: readonly { label: string; sources: readonly string[] }[
       "menu", "ellipsis", "ellipsis-vertical", "settings", "settings-2", "cog", "funnel",
       "sliders-horizontal", "sliders-vertical", "toggle-left", "toggle-right",
       "text-cursor-input", "type", "text-align-start", "text-align-center", "text-align-justify",
+      "text-wrap",
       "list", "list-checks", "list-ordered", "list-tree", "layout-list", "layout-dashboard",
       "layout-grid", "panels-top-left", "panel-right", "columns-2", "app-window", "layers",
       "grip", "grip-vertical", "grip-horizontal", "zoom-in", "zoom-out", "maximize", "minimize",
@@ -144,7 +145,7 @@ export const CATEGORIES: readonly { label: string; sources: readonly string[] }[
   {
     label: "Media",
     sources: [
-      "image", "images", "camera", "video", "film", "clapperboard", "music", "play", "pause",
+      "image", "image-off", "images", "camera", "video", "film", "clapperboard", "music", "play", "pause",
       "square-play", "circle-play", "skip-forward", "skip-back", "rewind", "fast-forward",
       "volume", "volume-1", "volume-2", "volume-x", "mic", "mic-off", "headphones", "speaker",
       "radio", "disc", "podcast",
@@ -171,7 +172,7 @@ export const CATEGORIES: readonly { label: string; sources: readonly string[] }[
   {
     label: "Development & data",
     sources: [
-      "code", "code-xml", "terminal", "square-terminal", "braces", "brackets", "bug", "binary",
+      "code", "code-xml", "terminal", "square-terminal", "braces", "brackets", "bug", "flask-conical", "binary",
       "command", "bot", "variable", "git-branch", "git-commit-horizontal", "git-merge",
       "git-pull-request", "git-compare", "database", "table", "activity", "gauge", "chart-line",
       "chart-no-axes-column", "chart-area", "chart-pie", "chart-column", "chart-bar",

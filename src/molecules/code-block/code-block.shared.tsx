@@ -1,7 +1,7 @@
 import { useMaterialTheme } from "../../style/glass-surface/use-material-theme.js";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { type GestureResponderEvent, StyleSheet } from "react-native";
-import { useHorizontalScrollFocus } from "../../style/use-scroll-focus.js";
+import { memo, useContext, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { type GestureResponderEvent, type ScrollView as NativeScrollView, StyleSheet } from "react-native";
+import { useScrollFocus, useHorizontalScrollFocus } from "../../style/use-scroll-focus.js";
 import { useFocusFrame } from "../../style/focus-frame.js";
 import { View, Pressable, Text, ScrollView, useTheme, useControllableState, surfaceRipple, pressDim, RippleClip, cornerRadii, splitElevation, devWarn, FOCUS_RESET, type ColorTokens, type StyleProp, type ViewStyle, type TextStyle, type TouchTargetSkin, type LayoutStyle, GlassSurface, isGlass, withInnerFill, GlassPane, paneStyle, paneRipple, useHugStyle } from "../../style/index.js";
 import { useHover, webHover } from "../../style/hover.js";
@@ -9,7 +9,15 @@ import { Icon } from "../../atoms/icon/icon.js";
 import { AnatomyPart, AnatomyScope, useAnatomyPart } from "../../style/anatomy.js";
 import { useSeededMinTargetSlop, styleBox } from "../../style/touch-target-seed.js";
 import { MONO, TRANSCRIPT_MONO, type Variant } from "./code-block.styles.js";
-import { tokenize, syntaxColor, type CodeToken } from "./tokenize.js";
+import { tokenize, syntaxColor, sameSpans, type CodeToken } from "./tokenize.js";
+
+import { useCopy, COPY_WORDS } from "../../style/clipboard.js";
+import { useTailFollow } from "../../style/tail-follow.js";
+import { TraceOutputContext } from "../../style/trace-output-context.js";
+import { darkColors } from "../../style/tokens.js";
+import { destructiveText } from "../../style/destructive-text.js";
+import { parseAnsi, stripAnsi, ansiInk, ansiWash, sameAnsiSpans, type AnsiSpan } from "./ansi.js";
+import type { IconName } from "../../atoms/icon/icon.glyphs.js";
 
 // Shared CodeBlock shell. The structure (the muted code surface and its terminal /
 // numbered / inline variants, the header/tab strip, the copy affordance, the
@@ -88,7 +96,7 @@ export interface CodeBlockSkin extends TouchTargetSkin {
   /** Header adjustments when it hosts the tab strip. */
   headerBarWithTabs: ViewStyle;
   /** Header label type (the file/language name). */
-  headerLabel: (t: ColorTokens) => TextStyle;
+  headerLabel: (t: ColorTokens, density?: Density) => TextStyle;
   /** The trailing language badge (shown when both filename and language are set). */
   headerBadge: (t: ColorTokens) => TextStyle;
   /** Squares off the surface's top corners when a header bar sits above it. */
@@ -165,7 +173,28 @@ export interface CodeBlockTab {
   filename?: string;
 }
 
+export interface CodeBlockAction {
+  /** Icon glyph. */
+  icon: IconName;
+  /** Accessible action name. */
+  label: string;
+  /** Activate the action. */
+  onPress?: (event: GestureResponderEvent) => void;
+  /** When present, exposes a toggle's pressed state. */
+  selected?: boolean;
+}
+
 export interface CodeBlockProps {
+  /** One string child; code and active tabs take precedence. */
+  children?: string;
+  /** Read ANSI terminal escapes instead of diff or syntax tokens. */
+  ansi?: boolean;
+  /** Destructive edge, title and base ink for failed output. */
+  error?: boolean;
+  /** Hold copy while text is arriving; reports busy. */
+  streaming?: boolean;
+  /** Exact copy payload, stripped of escapes under ansi. */
+  copyValue?: string;
   /** The code to render. Newlines are preserved (RN Text honors "\n"). */
   code?: string;
   /**
@@ -295,6 +324,16 @@ export interface CodeBlockProps {
 
   /** Composition within a parent only, never a restyle hook and never a width: the parent layout container provides the bounds. */
   style?: LayoutStyle;
+  // Output
+  /** Maximum visible code lines before vertical scrolling. No cap by default. */
+  maxLines?: number;
+  /** Follow the end until the reader scrolls up. Requires maxLines. */
+  follows?: boolean;
+  // Header and footer
+  /** Named icon actions before the copy control. */
+  actions?: ReadonlyArray<CodeBlockAction>;
+  /** Content below the code and expander; terminal nodes own their colours. */
+  footer?: ReactNode;
 }
 
 // Variant precedence when more than one is passed: first match wins.
@@ -319,37 +358,6 @@ export function densityOf(p: CodeBlockProps): Density {
 }
 
 const DEFAULT_CODE = 'const theme = getTheme();\nsetTheme(theme === "dark" ? "light" : "dark");';
-
-// --- clipboard backends ------------------------------------------------------
-
-// expo-clipboard is an OPTIONAL peer: consumers who never render a copy chip (or
-// only target the web, where navigator.clipboard covers it) skip the install.
-// Guarded literal require, mirroring qrcode.shared.tsx.
-declare const require: (id: string) => unknown;
-interface ExpoClipboardModule {
-  setStringAsync?: (text: string) => Promise<unknown>;
-}
-let ExpoClipboard: ExpoClipboardModule | undefined;
-try {
-  // Directly in the try block: an intervening `if` makes Metro treat this as
-  // a REQUIRED dependency. See src/style/glass-surface/material-runtime.ts.
-  ExpoClipboard = require("expo-clipboard") as ExpoClipboardModule;
-} catch {
-  ExpoClipboard = undefined;
-}
-
-// Write `text` to the platform clipboard; returns whether a backend handled it.
-function writeClipboard(text: string): boolean {
-  if (ExpoClipboard?.setStringAsync) {
-    void ExpoClipboard.setStringAsync(text);
-    return true;
-  }
-  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-    void navigator.clipboard.writeText(text);
-    return true;
-  }
-  return false;
-}
 
 // --- pure helpers ------------------------------------------------------------
 
@@ -419,19 +427,79 @@ const FLEX_FILL: ViewStyle = { flexGrow: 1, flexShrink: 1, flexBasis: "0%" };
 // soft-wrap long lines instead of letting them extend and scroll (seen on iOS).
 const GROW: ViewStyle = { flexGrow: 1 };
 // The floating copy chip's anchor (measured so code rows reserve an end inset).
-const FLOATING_CHIP: ViewStyle = { position: "absolute", top: 8, end: 8, zIndex: 10 };
+const FLOATING_CHIP: ViewStyle = { flexDirection: "row", gap: 4, position: "absolute", top: 8, end: 8, zIndex: 10 };
 // The header's trailing cluster (badge + copy chip).
-const HEADER_END: ViewStyle = { flexDirection: "row", alignItems: "center", gap: 8, marginStart: "auto" };
+const HEADER_END: ViewStyle = { flexDirection: "row", alignItems: "center", gap: 4, marginStart: "auto" };
 // The chrome/tab strip wrapper next to the traffic dots.
 const CHROME_TABS: ViewStyle = { marginStart: 8, flexDirection: "row", flexShrink: 1 };
-const ROW: ViewStyle = { flexDirection: "row" };
+const ROW: ViewStyle = { flexDirection: "row", direction: "ltr" };
 const WRAP_TEXT: TextStyle = { flexShrink: 1 };
+const DOCS_CODE_TYPE: TextStyle = { fontSize: 13, lineHeight: 22.1 };
+
+function footerStyle(tokens: ColorTokens, density: Density): ViewStyle {
+  return { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingHorizontal: density === "compact" ? 10 : 12, paddingBottom: density === "compact" ? 10 : 12, gap: 8 };
+}
+
+type OutputAreaProps = {
+  cap?: number; follows: boolean; frame: ReturnType<typeof useFocusFrame>;
+  lineHeight: number; children: ReactNode;
+};
+function OutputArea(props: OutputAreaProps) {
+  return props.cap == null ? props.children : <OutputViewport {...props} cap={props.cap} />;
+}
+function OutputViewport({ cap, follows, frame, lineHeight, children }: OutputAreaProps & { cap: number }) {
+  const scroll = useRef<NativeScrollView>(null);
+  const inactive = useRef<NativeScrollView>(null);
+  const tail = useTailFollow(follows ? scroll : inactive, lineHeight);
+  const focus = useScrollFocus("vertical");
+  return <ScrollView {...focus} {...frame.target} ref={node => { scroll.current = node; frame.target.ref(node); }}
+    nestedScrollEnabled scrollEventThrottle={16}
+    style={[{ maxHeight: cap }, FOCUS_RESET]}
+    onLayout={event => { focus.onLayout(event); tail.onLayout(event.nativeEvent.layout.height); }}
+    onContentSizeChange={(width, height) => { focus.onContentSizeChange(width, height); tail.onContentSizeChange(height); }}
+    onScroll={event => { const e = event.nativeEvent; tail.onScroll(e.contentOffset.y, e.layoutMeasurement.height, e.contentSize.height); }}
+  >{children}</ScrollView>;
+}
 
 export function createCodeBlock(skin: CodeBlockSkin) {
+  const AnsiText = memo(function AnsiText({ spans, base, dark, terminal = false }: { spans: AnsiSpan[]; base: StyleProp<TextStyle>; dark: boolean; terminal?: boolean }) {
+    const theme = useTheme();
+    const tokens = terminal ? darkColors : theme.tokens;
+    const bed = terminal ? tokens.background : tokens["surface-sunken"];
+    const baseInk = StyleSheet.flatten(base)?.color as string | undefined;
+    return <Text selectable style={base}>{spans.map((span, i) => {
+      const a = span.style;
+      const ink = a.foreground == null ? undefined : ansiInk(a.foreground, tokens, dark);
+      const fill = a.background == null ? undefined : ansiWash(a.background, tokens, dark);
+      const style: TextStyle = {
+        color: a.inverse ? bed : ink ?? (a.dim ? tokens["muted-foreground"] : undefined),
+        backgroundColor: a.inverse ? ink ?? (a.dim ? tokens["muted-foreground"] : baseInk ?? tokens.foreground) : fill,
+        fontWeight: a.bold ? "700" : undefined,
+        fontStyle: a.italic ? "italic" : undefined,
+        textDecorationLine: a.underline && a.strikethrough ? "underline line-through" : a.underline ? "underline" : a.strikethrough ? "line-through" : undefined,
+      };
+      return <Text key={i} style={style}>{span.text}</Text>;
+    })}</Text>;
+  }, (a, b) => a.dark === b.dark && a.terminal === b.terminal && a.base === b.base && sameAnsiSpans(a.spans, b.spans));
+  function ActionChip({ action, dark, density }: { action: CodeBlockAction; dark: boolean; density: Density }) {
+    const theme = useTheme();
+    const tokens = dark ? darkColors : theme.tokens;
+    const side = density === "playground" ? 28 : 24;
+    const box: ViewStyle = { ...skin.copyButton(tokens, dark, false, density), width: side, height: side, minHeight: side, paddingHorizontal: 0, paddingVertical: 0, justifyContent: "center", backgroundColor: action.selected ? tokens["primary-soft"] : undefined };
+    const target = useSeededMinTargetSlop(skin.minTarget, styleBox(box, side), { axis: "vertical" });
+    return <RippleClip shape={cornerRadii(box)} hitSlop={target.hitSlop}>
+      <Pressable {...target} accessibilityRole="button" accessibilityLabel={action.label}
+        accessibilityState={action.selected == null ? undefined : { selected: action.selected }} aria-pressed={action.selected}
+        onPress={action.onPress} style={box} android_ripple={surfaceRipple(tokens)}>
+        <Icon {...{ [action.icon]: true }} decorative size={12} color={action.selected ? tokens["primary-text"] : tokens["muted-foreground"]} />
+      </Pressable>
+    </RippleClip>;
+  }
+
   // One tokenized code line as nested spans. Kind "text" spans inherit the base
   // color (so the terminal's fixed-dark body keeps its own foreground), and every
   // other kind gets its theme-aware syntax color.
-  function LineSpans({
+  const LineSpans = memo(function LineSpans({
     spans,
     base,
     dark,
@@ -454,7 +522,7 @@ export function createCodeBlock(skin: CodeBlockSkin) {
         )}
       </Text>
     );
-  }
+  }, (a, b) => a.dark === b.dark && a.base === b.base && sameSpans(a.spans, b.spans));
 
   // The copy chip. Positioning belongs to the caller (header slot or the
   // measured floating wrapper); the chip itself is just the bordered pill.
@@ -463,6 +531,8 @@ export function createCodeBlock(skin: CodeBlockSkin) {
     floating,
     density = "default",
     copied,
+    failed = false,
+    disabled = false,
     onPress,
   }: {
     dark: boolean;
@@ -470,6 +540,8 @@ export function createCodeBlock(skin: CodeBlockSkin) {
     /** The block's density: the playground card's Copy is the hand-off's 28 px button. */
     density?: Density;
     copied: boolean;
+    failed?: boolean;
+    disabled?: boolean;
     onPress: (event: GestureResponderEvent) => void;
   }) {
     const { tokens } = useTheme();
@@ -482,28 +554,26 @@ export function createCodeBlock(skin: CodeBlockSkin) {
       skin.copyButton(tokens, dark, floating, density),
     ) as ViewStyle & { elevation?: number };
     const { parent: elevParent } = splitElevation({ elevation });
-    // The copy chip is a 26pt pill of label plus glyph: deliberately quiet chrome on
-    // a code surface, and under both native minimums. The slop is seeded from the chip's
-    // padding and border around its one line of label, so it is in place before the first
-    // layout: the floating chip's wrapper (absolute, with a zIndex) is a native view that
-    // hugs it (src/style/touch-target-seed.ts).
-    const target = useSeededMinTargetSlop(skin.minTarget, styleBox(box, skin.copyText(tokens, dark).lineHeight));
+    // Seed the tap area before layout from the skin's icon box or labelled pill.
+    // Its clipping wrapper must carry the same slop as the pressable.
+    const target = useSeededMinTargetSlop(skin.minTarget, styleBox(box, skin.copyText(tokens, dark).lineHeight), { axis: "vertical" });
     return (
       <RippleClip shape={cornerRadii(box)} hitSlop={target.hitSlop} style={elevParent}>
         <Pressable
           {...target}
           android_ripple={surfaceRipple(tokens)}
-          style={({ pressed }) => [box, pressDim(pressed, skin.copyPressedOpacity)]}
+          style={({ pressed }) => [box, pressDim(pressed, skin.copyPressedOpacity), disabled ? { opacity: 0.5 } : null]}
           onPress={onPress}
           accessibilityRole="button"
-          accessibilityLabel={copied ? "Copied" : "Copy code"}
+          disabled={disabled} accessibilityState={{ disabled }} aria-disabled={disabled}
+          accessibilityLabel={failed ? COPY_WORDS.failed : copied ? COPY_WORDS.copied : "Copy code"}
         >
-          {copied ? (
-            <Icon check size={13} decorative color={skin.copyText(tokens, dark).color as string} />
+          {failed ? <Icon x size={12} decorative color={destructiveText(dark ? darkColors : tokens)} /> : copied ? (
+            <Icon check size={12} decorative color={skin.copyText(tokens, dark).color as string} />
           ) : (
-            <Icon copy size={13} decorative color={skin.copyText(tokens, dark).color as string} />
+            <Icon copy size={12} decorative color={skin.copyText(tokens, dark).color as string} />
           )}
-          <Text style={skin.copyText(tokens, dark)}>{copied ? "Copied" : "Copy"}</Text>
+          {density !== "default" && density !== "compact" ? <Text style={skin.copyText(tokens, dark)}>{failed ? COPY_WORDS.failed : copied ? "Copied" : "Copy"}</Text> : null}
         </Pressable>
       </RippleClip>
     );
@@ -521,12 +591,14 @@ export function createCodeBlock(skin: CodeBlockSkin) {
   function InlineCopy({
     code,
     copied,
+    failed,
     onPress,
     testID,
     style,
   }: {
     code: string;
     copied: boolean;
+    failed: boolean;
     onPress: (event: GestureResponderEvent) => void;
     testID?: string;
     style?: LayoutStyle;
@@ -551,12 +623,12 @@ export function createCodeBlock(skin: CodeBlockSkin) {
           android_ripple={paneRipple(theme, surfaceRipple(tokens))}
           style={({ pressed }) => [container, pressDim(pressed, skin.copyPressedOpacity)]}
           accessibilityRole="button"
-          accessibilityLabel={copied ? "Copied" : `Copy ${code}`}
+          accessibilityLabel={failed ? COPY_WORDS.failed : copied ? "Copied" : `Copy ${code}`}
         >
           <GlassPane layer="control" shape={box} stateBorder={hovered} />
           <Text selectable={false} style={[type, MONO]}>{code}</Text>
           <Icon
-            {...(copied ? { check: true, success: true } : { copy: true, color: type.color as string })}
+            {...(failed ? { x: true, color: destructiveText(tokens) } : copied ? { check: true, success: true } : { copy: true, color: type.color as string })}
             size={skin.inlineCopyIcon}
             decorative
           />
@@ -609,8 +681,8 @@ export function createCodeBlock(skin: CodeBlockSkin) {
   return function CodeBlock(props: CodeBlockProps) {
     const {
       copy,
-      wrap,
-      diff,
+      wrap: wrapProp,
+      diff: diffProp,
       onCopy,
       testID,
       style,
@@ -623,6 +695,20 @@ export function createCodeBlock(skin: CodeBlockSkin) {
     } = props;
     const variant = variantOf(props);
     const density = densityOf(props);
+    const traceOutput = useContext(TraceOutputContext);
+    const wrap = wrapProp ?? traceOutput;
+    const supportsOutput = variant !== "inline" && variant !== "transcript";
+    const ansi = supportsOutput && !!props.ansi;
+    const error = supportsOutput && !!props.error;
+    const streaming = supportsOutput && !!props.streaming;
+    const actions = supportsOutput ? props.actions : undefined;
+    const diff = !ansi && diffProp;
+    const regionId = useId();
+    const outputFrame = useFocusFrame();
+    const codeCopy = useCopy("CodeBlock");
+    const copied = codeCopy.state === "copied";
+    const failed = codeCopy.state === "failed";
+    devWarn(supportsOutput && !!props.follows && !props.maxLines, "[canvas] CodeBlock: follows needs maxLines.");
     const scrollFocus = useHorizontalScrollFocus();
     // The overflowing scroller is a keyboard stop that sits flush inside the block's
     // clipping card, so the card draws its focus ring (src/style/focus-frame.tsx).
@@ -649,7 +735,7 @@ export function createCodeBlock(skin: CodeBlockSkin) {
     const active = tabList ? Math.min(Math.max(activeRaw, 0), tabList.length - 1) : 0;
     const tab = tabList?.[active];
 
-    const code = (tab?.code ?? props.code ?? DEFAULT_CODE).replace(/\r\n/g, "\n");
+    const code = (tab?.code ?? props.code ?? props.children ?? DEFAULT_CODE).replace(/\r\n/g, "\n");
     const language = tab?.language ?? props.language;
     const filename = tab?.filename ?? props.filename;
 
@@ -659,47 +745,38 @@ export function createCodeBlock(skin: CodeBlockSkin) {
       props.onExpandedChange,
     );
 
-    // Copied feedback: flips the chip for a beat after a successful copy.
-    const [copied, setCopied] = useState(false);
-    const copiedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    useEffect(
-      () => () => {
-        if (copiedTimer.current) clearTimeout(copiedTimer.current);
-      },
-      [],
-    );
-
     // The floating chip's measured width, reserved as an end inset so long first
     // lines never render (or scroll) underneath it.
     const [copyInset, setCopyInset] = useState(0);
 
+    const ansiLines = useMemo(() => ansi ? parseAnsi(code) : undefined, [ansi, code]);
     // Tokenized body for the plain/numbered variants (diff strips markers first
     // so highlighting sees clean code).
     const parsed = useMemo(() => {
       if (variant === "transcript") return { diffLines: undefined, contentLines: [], tokenLines: [] };
-      const rawLines = code.split("\n");
+      const rawLines = ansiLines ? ansiLines.map(line => line.map(span => span.text).join("")) : code.split("\n");
       const diffLines = diff ? rawLines.map(parseDiffLine) : undefined;
       const contentLines = diffLines ? diffLines.map((d) => d.text) : rawLines;
-      const tokenLines = tokenize(contentLines.join("\n"), language);
+      const tokenLines = ansiLines ? contentLines.map(text => [{ text, kind: "text" as const }]) : tokenize(contentLines.join("\n"), language);
       return { diffLines, contentLines, tokenLines };
-    }, [code, language, diff, variant]);
+    }, [code, language, diff, variant, ansiLines]);
 
     // Terminal rows: transcript mode (any line carrying the prompt marker) marks
     // the rest as dimmed output; otherwise every line is a command.
     const term = useMemo(() => {
       if (variant !== "terminal") return undefined;
-      const rawLines = code.split("\n");
+      const rawLines = ansiLines ? ansiLines.map(line => line.map(span => span.text).join("")) : code.split("\n");
       const marker = `${prompt} `;
       const transcript = rawLines.some((l) => l.startsWith(marker));
       const rows = rawLines.map((line) => {
-        if (transcript && !line.startsWith(marker)) {
+        if ((transcript && !line.startsWith(marker)) || (ansi && !transcript)) {
           return { kind: "out" as const, text: line, spans: [] as CodeToken[] };
         }
-        const text = transcript ? line.slice(marker.length) : line;
+        const text = ansi ? stripAnsi(transcript ? line.slice(marker.length) : line) : transcript ? line.slice(marker.length) : line;
         return { kind: "cmd" as const, text, spans: tokenize(text, language ?? "bash")[0] ?? [] };
       });
       return { transcript, rows };
-    }, [variant, code, prompt, language]);
+    }, [variant, code, prompt, language, ansi, ansiLines]);
 
     // What the copy chip yields: the runnable result, never chrome. A transcript
     // copies its commands (prompts stripped); a diff copies the post-change code
@@ -714,36 +791,39 @@ export function createCodeBlock(skin: CodeBlockSkin) {
       return code;
     }, [term, parsed, code]);
 
+    const payload = ansi ? stripAnsi(props.copyValue ?? copyPayload) : props.copyValue ?? copyPayload;
     function handleCopy(event: GestureResponderEvent) {
-      onCopy?.(copyPayload, event);
-      const wrote = writeClipboard(copyPayload);
-      devWarn(
-        !wrote && !onCopy,
-        "[canvas] <CodeBlock />: no clipboard backend is available (install the optional expo-clipboard peer for native copy) and no onCopy handler is set; the copy chip does nothing.",
-      );
-      if (wrote || onCopy) {
-        setCopied(true);
-        if (copiedTimer.current) clearTimeout(copiedTimer.current);
-        copiedTimer.current = setTimeout(() => setCopied(false), 1600);
-      }
+      if (streaming) return;
+      onCopy?.(payload, event);
+      codeCopy.copy(payload, !!onCopy);
     }
 
     const highlights = useMemo(() => parseHighlightLines(highlightLines), [highlightLines]);
 
-    const type = density === "compact" ? skin.codeTypeCompact : density === "guide" ? skin.codeTypeGuide : skin.codeType;
+    const type = density === "compact" ? skin.codeTypeCompact : density === "guide" ? skin.codeTypeGuide : density === "playground" || density === "snippet" ? DOCS_CODE_TYPE : skin.codeType;
+    const terminalBase = useMemo(() => [type, MONO, skin.terminalLine, wrap ? WRAP_TEXT : null,
+      error ? { color: destructiveText(darkColors) } : null], [type, wrap, error]);
+    const terminalOutputBase = useMemo(() => [type, MONO, skin.terminalOutput, wrap ? WRAP_TEXT : null,
+      error ? { color: destructiveText(darkColors) } : null], [type, wrap, error]);
+    const codeBase = useMemo(() => [type, skin.codeText(tokens), MONO, wrap ? WRAP_TEXT : null,
+      error ? { color: destructiveText(tokens) } : null], [type, tokens, wrap, error]);
+    const maxLines = supportsOutput && props.maxLines != null && Number.isFinite(props.maxLines)
+      ? Math.max(1, Math.floor(props.maxLines)) : undefined;
+    const outputCap = maxLines == null ? undefined : maxLines * (type.lineHeight ?? 20) + Number(skin.bodyPad(density).paddingVertical ?? 0) * 2;
+    const margin = (density === "default" || density === "compact") ? { marginTop: traceOutput ? 16 : 24 } : null;
     // Empty lines render an empty Text; the row keeps its height via minHeight.
     const rowMin: ViewStyle = { minHeight: type.lineHeight };
 
     // Preserve the execution stream as one selectable text node: no prompt parsing,
     // syntax highlighting, line-number gutter or collapse machinery.
     if (variant === "transcript") {
-      return <View testID={testID} style={[{ width: "100%", minWidth: 0 }, style]}><Text selectable style={[type, TRANSCRIPT_MONO, skin.codeText(tokens), WRAP_TEXT]}>{tab?.code ?? props.code ?? ""}</Text></View>;
+      return <View testID={testID} style={[{ width: "100%", minWidth: 0 }, style]}><Text selectable style={[type, TRANSCRIPT_MONO, skin.codeText(tokens), WRAP_TEXT]}>{tab?.code ?? props.code ?? props.children ?? ""}</Text></View>;
     }
 
     // Inline: a short token rendered as an inline pill. No header or wrap; `copy` turns
     // the pill into the copy button itself.
     if (variant === "inline" && copy) {
-      return <InlineCopy code={code} copied={copied} onPress={handleCopy} testID={testID} style={style} />;
+      return <InlineCopy code={code} copied={copied} failed={failed} onPress={handleCopy} testID={testID} style={style} />;
     }
     if (variant === "inline") {
       const inlineSpans = parsed.tokenLines.flatMap((line, i) =>
@@ -764,22 +844,24 @@ export function createCodeBlock(skin: CodeBlockSkin) {
     // hosts the label (or the tab strip) and the copy chip; command lines get a
     // non-selectable prompt, transcript output lines render dimmed.
     if (variant === "terminal" && term) {
-      const label = language ?? filename ?? "bash";
+      const label = filename ?? language ?? "bash";
+      const terminalFolds = !!collapsible && term.rows.length > collapsedLines;
+      const terminalCount = terminalFolds && !expanded ? collapsedLines : term.rows.length;
       const rows = (
-        <View style={[GROW, skin.terminalBody(density)]}>
-          {term.rows.map((row, i) => (
+        <View nativeID={regionId} style={[GROW, { direction: "ltr" }, skin.terminalBody(density)]}>
+          {term.rows.slice(0, terminalCount).map((row, i) => (
             <View key={i} style={[skin.rowPad(density, false), rowMin]}>
               {row.kind === "cmd" ? (
                 <>
                   <Text style={[type, MONO, skin.terminalPrompt]}>{`${prompt} `}</Text>
                   <LineSpans
                     spans={row.spans}
-                    base={[type, MONO, skin.terminalLine, wrap ? WRAP_TEXT : null]}
+                    base={terminalBase}
                     dark
                   />
                 </>
-              ) : (
-                <Text selectable style={[type, MONO, skin.terminalOutput, wrap ? WRAP_TEXT : null]}>
+              ) : ansi ? <AnsiText spans={ansiLines?.[i] ?? []} base={terminalOutputBase} dark terminal /> : (
+                <Text selectable style={[type, MONO, skin.terminalOutput, wrap ? WRAP_TEXT : null, error ? { color: destructiveText(darkColors) } : null]}>
                   {row.text}
                 </Text>
               )}
@@ -788,7 +870,7 @@ export function createCodeBlock(skin: CodeBlockSkin) {
         </View>
       );
       return (
-        <View testID={testID} style={[skin.terminalOuter(tokens), attached ? skin.attachedTop : null, style, focusFrame.ring()]}>
+        <View testID={testID} aria-busy={streaming || undefined} accessibilityState={{ busy: streaming || undefined }} style={[skin.terminalOuter(tokens), margin, error ? { borderColor: darkColors.destructive } : null, outputFrame.ring(), attached ? skin.attachedTop : null, style, focusFrame.ring()]}>
           {/* Chrome bar: three traffic-light dots, the label or tab strip, the copy chip. */}
           <View style={[skin.terminalChrome, tabList ? skin.terminalChromeWithTabs : null]}>
             <View style={skin.trafficDot("red")} />
@@ -799,14 +881,16 @@ export function createCodeBlock(skin: CodeBlockSkin) {
                 <TabStrip tabs={tabList} active={active} onSelect={setActive} dark />
               </View>
             ) : (
-              <Text style={[skin.terminalLabel, MONO]}>{label}</Text>
+              <Text style={[skin.terminalLabel, MONO, error ? { color: destructiveText(darkColors) } : null]}>{label}</Text>
             )}
-            {copy ? (
-              <View style={HEADER_END}>
-                <CopyChip dark floating={false} copied={copied} onPress={handleCopy} />
+            {copy || actions?.length ? (
+              <View style={[HEADER_END, (density === "default" || density === "compact") ? { marginVertical: -4, marginEnd: -6 } : null]}>
+                {actions?.map((action, i) => <ActionChip key={i} action={action} dark density={density} />)}
+                {copy ? <CopyChip dark floating={false} density={density} copied={copied} failed={failed} disabled={streaming} onPress={handleCopy} /> : null}
               </View>
             ) : null}
           </View>
+          <OutputArea cap={terminalFolds && !expanded ? undefined : outputCap} follows={!!props.follows} frame={outputFrame} lineHeight={type.lineHeight ?? 20}>
           {wrap ? (
             rows
           ) : (
@@ -814,6 +898,12 @@ export function createCodeBlock(skin: CodeBlockSkin) {
               {rows}
             </ScrollView>
           )}
+          </OutputArea>
+          {terminalFolds ? <Pressable accessibilityRole="button" accessibilityState={{ expanded }} aria-expanded={expanded} aria-controls={regionId}
+            onPress={() => setExpanded(!expanded)} style={skin.expanderBar(darkColors)}>
+            <Text style={skin.expanderLabel(darkColors)}>{expanded ? "Show less" : `Show all ${term.rows.length} lines`}</Text>
+          </Pressable> : null}
+          {props.footer != null ? <View style={footerStyle(darkColors, density)}>{typeof props.footer === "string" ? <Text style={skin.terminalLabel}>{props.footer}</Text> : props.footer}</View> : null}
         </View>
       );
     }
@@ -832,7 +922,7 @@ export function createCodeBlock(skin: CodeBlockSkin) {
     const headerLeft = props.headerless ? undefined : (filename ?? language);
     const hasHeader = !!(tabList || headerLeft);
     // The chip floats over the code only when no header can host it.
-    const floatingCopy = !!copy && !hasHeader;
+    const floatingCopy = (!!copy || !!actions?.length) && !hasHeader;
 
     const rowTint = (i: number): ViewStyle | null => {
       if (highlights.has(startLine + i)) return skin.highlightRow(tokens, dark);
@@ -846,21 +936,22 @@ export function createCodeBlock(skin: CodeBlockSkin) {
         style={[
           GROW,
           skin.bodyPad(density),
+          hasHeader && (density === "compact" || density === "default") ? { paddingTop: density === "compact" ? 6 : 8 } : null,
+          props.footer != null && (density === "compact" || density === "default") ? { paddingBottom: density === "compact" ? 6 : 8 } : null,
           copyInset > 0 ? { paddingEnd: copyInset } : null,
         ]}
       >
         {tokenLines.slice(0, visibleCount).map((spans, i) => (
-          <View key={i} style={[skin.rowPad(density, gutter), rowMin, rowTint(i)]}>
+          <View key={i} style={[skin.rowPad(density, gutter && !wrap), rowMin, rowTint(i)]}>
+            {gutter && wrap ? <Text ref={i === 0 ? lineNumbersPart?.ref : undefined} onLayout={i === 0 ? lineNumbersPart?.onLayout : undefined}
+              aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+              style={[type, MONO, skin.gutterText(tokens), { marginEnd: 12, minWidth: String(startLine + total - 1).length * (type.fontSize ?? 14) * 0.65, textAlign: "right" }]}>{String(startLine + i)}</Text> : null}
             {diffLines ? (
               <Text style={[type, MONO, skin.diffMarker(diffLines[i].kind, tokens, dark)]}>
                 {`${DIFF_GLYPH[diffLines[i].kind]} `}
               </Text>
             ) : null}
-            <LineSpans
-              spans={spans}
-              base={[type, skin.codeText(tokens), MONO, wrap ? WRAP_TEXT : null]}
-              dark={dark}
-            />
+            {ansiLines ? <AnsiText spans={ansiLines[i] ?? []} base={codeBase} dark={dark} /> : <LineSpans spans={spans} base={codeBase} dark={dark} />}
           </View>
         ))}
       </View>
@@ -872,11 +963,14 @@ export function createCodeBlock(skin: CodeBlockSkin) {
       <AnatomyPart part={framePart}>
       <GlassSurface
         layer="content"
+        stateBorder={error}
         testID={testID}
         style={[
-          RELATIVE,
+          RELATIVE, margin,
           glass ? skin.surface(tokens, density) : null,
           glass ? GLASS_ROOT : null,
+          glass && error ? { borderColor: tokens.destructive } : null,
+          outputFrame.ring(),
           style,
           // Under glass the root carries the card's corners; in solid mode the header
           // and the surface round their own, so the ring takes the card's shape.
@@ -889,28 +983,43 @@ export function createCodeBlock(skin: CodeBlockSkin) {
               glass ? withInnerFill(theme, { ...skin.headerBar(tokens, density), borderWidth: 0, borderBottomWidth: 0 }, "soft") : skin.headerBar(tokens, density),
               tabList ? skin.headerBarWithTabs : null,
               attached ? skin.attachedTop : null,
+              error ? { borderColor: tokens.destructive } : null,
             ]}
           >
             {tabList ? (
               <TabStrip tabs={tabList} active={active} onSelect={setActive} dark={false} />
             ) : (
-              <Text ref={filenamePart?.ref} onLayout={filenamePart?.onLayout} style={[skin.headerLabel(tokens), MONO]} numberOfLines={1}>
+              <Text ref={filenamePart?.ref} onLayout={filenamePart?.onLayout} style={[skin.headerLabel(tokens, density), error ? { color: destructiveText(tokens) } : null]} numberOfLines={1}>
                 {headerLeft}
               </Text>
             )}
-            <View style={HEADER_END}>
+            <View style={[HEADER_END, (density === "default" || density === "compact") ? { marginVertical: -4, marginEnd: -6 } : null]}>
               {/* The hand-off's playground bar (Component.dc.html lines 171 to 174) is the
                   "JSX · <Interface>" label and the Copy button only; `unbadged` drops the
                   badge for a filename that already names the language. */}
               {!tabList && filename && language && !props.unbadged ? (
                 <Text style={[skin.headerBadge(tokens), MONO]}>{language}</Text>
               ) : null}
+              {actions?.map((action, i) => <ActionChip key={i} action={action} dark={false} density={density} />)}
               {copy ? (
                 <AnatomyPart part={copyPart}>
-                  <CopyChip dark={false} floating={false} density={density} copied={copied} onPress={handleCopy} />
+                  <CopyChip dark={false} floating={false} density={density} copied={copied} failed={failed} disabled={streaming} onPress={handleCopy} />
                 </AnatomyPart>
               ) : null}
             </View>
+          </View>
+        ) : null}
+        {floatingCopy ? (
+          <View
+            style={FLOATING_CHIP}
+            onLayout={(e) => {
+              const width = e.nativeEvent.layout?.width ?? 0;
+              // 16 = the chip's end offset (8) plus a small clearance gap.
+              setCopyInset((prev) => Math.max(prev, Math.ceil(width) + 16));
+            }}
+          >
+            {actions?.map((action, i) => <ActionChip key={i} action={action} dark={false} density={density} />)}
+            {copy ? <CopyChip dark={false} floating density={density} copied={copied} failed={failed} disabled={streaming} onPress={handleCopy} /> : null}
           </View>
         ) : null}
         <View
@@ -918,11 +1027,13 @@ export function createCodeBlock(skin: CodeBlockSkin) {
             glass ? { ...skin.surface(tokens, density), backgroundColor: "transparent", borderWidth: 0, borderTopWidth: 0, borderRadius: 0 } : skin.surface(tokens, density),
             hasHeader ? skin.surfaceUnderHeader : null,
             !hasHeader && attached ? skin.attachedTop : null,
+            error ? { borderColor: tokens.destructive } : null,
           ]}
         >
-          <View ref={codePart?.ref} onLayout={codePart?.onLayout} style={ROW}>
-            {gutter ? (
-              <View style={[skin.gutterCol(density), skin.bodyPad(density)]}>
+          <OutputArea cap={folds && !expanded ? undefined : outputCap} follows={!!props.follows} frame={outputFrame} lineHeight={type.lineHeight ?? 20}>
+          <View nativeID={regionId} aria-busy={streaming || undefined} accessibilityState={{ busy: streaming || undefined }} ref={codePart?.ref} onLayout={codePart?.onLayout} style={ROW}>
+            {gutter && !wrap ? (
+              <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[skin.gutterCol(density), skin.bodyPad(density), hasHeader && (density === "default" || density === "compact") ? { paddingTop: density === "compact" ? 6 : 8 } : null]}>
                 {Array.from({ length: visibleCount }, (_, i) => (
                   <View
                     key={i}
@@ -952,6 +1063,7 @@ export function createCodeBlock(skin: CodeBlockSkin) {
               </ScrollView>
             )}
           </View>
+          </OutputArea>
           {folds ? (
             <RippleClip shape={skin.expanderClip(density)}>
               <Pressable
@@ -961,6 +1073,7 @@ export function createCodeBlock(skin: CodeBlockSkin) {
                 // Dual alias: RNW drops accessibilityState (see test/a11y-state.test.tsx).
                 accessibilityState={{ expanded }}
                 aria-expanded={expanded}
+                aria-controls={regionId}
                 style={({ pressed }) => [skin.expanderBar(tokens), pressDim(pressed, skin.copyPressedOpacity)]}
               >
                 <Icon {...(expanded ? { chevronUp: true } : { chevronDown: true })} muted decorative size={14} />
@@ -970,19 +1083,9 @@ export function createCodeBlock(skin: CodeBlockSkin) {
               </Pressable>
             </RippleClip>
           ) : null}
+          {props.footer != null ? <View style={footerStyle(tokens, density)}>{typeof props.footer === "string" ? <Text style={skin.headerLabel(tokens, density)}>{props.footer}</Text> : props.footer}</View> : null}
         </View>
-        {floatingCopy ? (
-          <View
-            style={FLOATING_CHIP}
-            onLayout={(e) => {
-              const width = e.nativeEvent.layout?.width ?? 0;
-              // 16 = the chip's end offset (8) plus a small clearance gap.
-              setCopyInset((prev) => Math.max(prev, Math.ceil(width) + 16));
-            }}
-          >
-            <CopyChip dark={false} floating density={density} copied={copied} onPress={handleCopy} />
-          </View>
-        ) : null}
+
       </GlassSurface>
       </AnatomyPart>
       </AnatomyScope>

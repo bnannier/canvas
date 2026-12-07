@@ -1,0 +1,60 @@
+// The drawing and its compositor tracks share a 24-second cycle.
+export const PERSONA_MOTION = {
+  clocks: {
+    drift: 24000,
+    breath: 4000,
+    sleep: 8000,
+    ripple: 2400,
+    churn: 3000,
+    flicker: 1500,
+    voiceSlow: 960,
+    voiceFast: 600,
+  },
+  voice: [
+    [0, 0],
+    [0.22, 1],
+    [1, 0],
+  ],
+  settle: 700,
+  settleAsleep: 1400,
+  asleepScale: 0.86,
+  drawing: {
+    blooms: [
+      [0.28, 0.34],
+      [0.72, 0.66],
+    ],
+    bloomRadius: 0.61,
+    bloomAlpha: 0.86,
+    ringStroke: { small: 1, base: 1.5, large: 2 },
+    sparkRadius: { small: 1, base: 1.3, large: 2.2 },
+    orbits: [0.3, 0.45, 0.6],
+    offsets: [0, 1 / 3, 2 / 3],
+  },
+  idle: { pulse: "breath", swell: [1, 1.04], halo: [0.82, 0.9], intensity: [0.35, 0.6] },
+  listening: {
+    pulse: "breath",
+    swell: [1, 1.02],
+    halo: [0.82, 0.86],
+    intensity: [0.25, 0.4],
+    ringTime: [0, 0.25, 1],
+    ringAlpha: [0, 0.9, 0],
+  },
+  thinking: { pulse: "flicker", swell: [1, 1.03], halo: [0.82, 0.88], intensity: [0.35, 0.55], sparkAlpha: [0.35, 1] },
+  speaking: { pulse: "voiceSlow", swell: [1, 1.06], beat: [1, 1.08], halo: [0.86, 1], intensity: [0.55, 1] },
+  asleep: { pulse: "sleep", swell: [1, 1.02] },
+  turns: { forward: [0, 360], reverse: [360, 0], churnReverse: [720, 0], reverseOffset: 0.5 },
+  stills: {
+    idle: { swell: 1, halo: [0.82, 0.45] },
+    listening: {
+      swell: 1,
+      halo: [0.82, 0.3],
+      rings: [
+        [1, 0.5],
+        [0.86, 0.9],
+      ],
+    },
+    thinking: { swell: 1, halo: [0.82, 0.45], sparks: [0, 120, 240] },
+    speaking: { swell: 1.12, halo: [1, 1] },
+    asleep: { swell: 1, bloomTurn: 180 },
+  },
+} as const;

@@ -49,6 +49,6 @@ export const docs: ComponentDocs = {
   // Read from the component's source by tools/docgen/scan-detail.ts: what its shell tells
   // assistive tech, the colour roles its skins read, and the components it is used with.
   semantics: {"roles":["tab","tablist"],"states":["disabled","selected"],"aria":["aria-disabled","aria-selected"],"touchTarget":[]},
-  tokens: ["border","card","foreground","glow","muted-foreground","primary","primary-soft","ring","secondary","surface-raised"],
+  tokens: ["border","card","foreground","glow","muted","muted-foreground","primary","primary-soft","ring","secondary","surface-raised"],
   related: ["tab-bar","navbars","sidebar","breadcrumb","pagination","steps","row-menu"],
 };
