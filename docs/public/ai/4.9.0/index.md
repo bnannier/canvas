@@ -3,7 +3,7 @@
 Package: @nannier/canvas
 Version: 4.9.0
 Status: source-snapshot (not proof of an npm release)
-Source SHA-256: 510dbbf312911bebccf1b0c3797fe2ebf5192e1111bd806d77dbf2a63ab93d7d
+Source SHA-256: 3166e66284f30b17a7bcd644873a0aa24cda82f1b1606160f748e1261568a0a6
 
 This generated source snapshot describes `@nannier/canvas` at repository package version `4.9.0`. Check the application's installed package version and its declarations before using an API. A source snapshot is not a claim that npm has published this version.
 

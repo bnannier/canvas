@@ -1,5 +1,5 @@
 import { createRef, type ComponentRef, type RefCallback } from "react";
-import { Button, Checkbox, Radio, Select, Slider, Switch, Input, Autocomplete, Form, ThemeProvider, OverlayProvider, type ButtonProps } from "@nannier/canvas";
+import { Button, Checkbox, Radio, Select, Slider, Switch, Input, Autocomplete, Form, MessageBranch, Popover, ThemeProvider, OverlayProvider, type ButtonProps } from "@nannier/canvas";
 import type { View, TextInput } from "react-native";
 
 const host = createRef<View>();
@@ -17,6 +17,10 @@ export const consumer = <ThemeProvider light><OverlayProvider>
     <Slider ref={host} defaultValue={30} />
     <Switch ref={host} defaultChecked>Updates</Switch>
   </Form>
+  <MessageBranch defaultValue={0} onValueChange={(index) => { index.toFixed(); }}>
+    <Popover opensOnHover trigger="Source" title="First version" />
+    <Popover opensOnHover trigger="Source" title="Revised version" />
+  </MessageBranch>
 </OverlayProvider></ThemeProvider>;
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;

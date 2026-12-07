@@ -89,6 +89,7 @@ import { overlayLayerOf, OverlayFrameContext, PortalInto } from "./overlay-layer
 import { GlassSurface } from "./glass-surface/glass-surface.js";
 import { PlainSurface } from "./glass-surface/glass-surface.shared.js";
 import { Entrance } from "./entrance.js";
+import type { HoverOpeningHandlers } from "./hover-opening.js";
 import { EntranceReadinessContext } from "./entrance-readiness.js";
 import { fitOverlayHeight, type OverlayBesideSide, type OverlaySide, type OverlayVerticalSide } from "./overlay-layout.js";
 import { isRTL } from "./rtl.js";
@@ -130,7 +131,7 @@ const BACKDROP: ViewStyle = { position: "absolute", top: 0, right: 0, bottom: 0,
  */
 export interface AnchoredOverlayProps {
   /** Keep a hover or focus preview open across the whole card, including its padding. */
-  panelEvents?: Pick<ViewProps, "onPointerEnter" | "onPointerLeave" | "onFocus" | "onBlur">;
+  panelEvents?: HoverOpeningHandlers;
   /** Whether the card is shown. */
   open: boolean;
   /** Called when a tap off the card should dismiss it. */

@@ -13,13 +13,14 @@
 // place the moment it is ready.
 
 import { type ReactNode, forwardRef, useContext } from "react";
-import { View, type StyleProp, type ViewStyle, type ViewProps } from "react-native";
+import { View, type StyleProp, type ViewStyle } from "react-native";
+import type { HoverOpeningHandlers } from "./hover-opening.js";
 import { EntranceReadinessContext } from "./entrance-readiness.js";
 
 /** The props of Entrance, the readiness hold an anchored card's owner applies to it. */
 export interface EntranceProps {
   /** Pointer and focus can hold a preview anywhere inside its full painted bounds. */
-  panelEvents?: Pick<ViewProps, "onPointerEnter" | "onPointerLeave" | "onFocus" | "onBlur">;
+  panelEvents?: HoverOpeningHandlers;
   /**
    * Whether the owner is ready to show the card (AnchoredOverlay: its placement is
    * measured). Defaults to true, a pass-through. While false, or while an enclosing

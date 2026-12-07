@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { ViewProps } from "react-native";
+import type { PressableProps, ViewProps } from "react-native";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
 
 export const HOVER_OPENING = { openDelay: 150, closeDelay: 100 } as const;
@@ -10,13 +10,13 @@ export interface HoverOpeningOptions {
   onRequest: (open: boolean) => void;
 }
 
-type Handlers = Pick<ViewProps, "onPointerEnter" | "onPointerLeave" | "onFocus" | "onBlur">;
+export type HoverOpeningHandlers = Pick<PressableProps, "onPointerEnter" | "onPointerLeave" | "onFocus" | "onBlur">;
 export interface HoverOpening {
   previewing: boolean;
   /** A preview control owns keyboard focus and can return it on Escape. */
   cardFocused: boolean;
-  trigger: Handlers & Pick<ViewProps, "onPointerDown" | "onPointerUp" | "onPointerCancel">;
-  card: Handlers;
+  trigger: HoverOpeningHandlers & Pick<ViewProps, "onPointerDown" | "onPointerUp" | "onPointerCancel">;
+  card: HoverOpeningHandlers;
 }
 
 /** Track the pointer and keyboard independently across the trigger and its portalled panel. */
@@ -79,7 +79,7 @@ export function useHoverOpening({ enabled, open, onRequest }: HoverOpeningOption
       if (state.enabled && state.open && !state.held.size) state.onRequest(false);
     }, HOVER_OPENING.closeDelay);
   }
-  function handlers(place: "card" | "trigger"): Handlers {
+  function handlers(place: "card" | "trigger"): HoverOpeningHandlers {
     const pointer = place + "-pointer";
     const focus = place + "-focus";
     return {
