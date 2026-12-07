@@ -55,6 +55,21 @@ describe("the docs' sample photo wrapper", () => {
     for (const source of sources) expect(source.uri).toEndWith("/docs/public/video-sample.mp4");
   });
 
+  it("resolves Attachment thumbnails to bundled assets", () => {
+    const sources: string[] = [];
+    function Attachment({ src }: { src: string }) {
+      sources.push(src);
+      return null;
+    }
+    const ScopedAttachment = scopeOf({ Attachment }).Attachment;
+    const portraits = ["ada-lovelace.jpg", "grace-hopper.jpg", "rachel-chen.jpg"];
+    render(portraits.map((portrait) => createElement(ScopedAttachment, { key: portrait, src: `/${portrait}` })));
+    expect(sources).toHaveLength(portraits.length);
+    portraits.forEach((portrait, index) => {
+      expect(sources[index]).toEndWith(`/docs/public/${portrait}`);
+    });
+  });
+
   it("resolves the Sidebar account photo to its bundled asset without changing the example data", () => {
     const original = { name: "Northwind", detail: "24 members", src: "/grace-hopper.jpg" };
     let received: typeof original | undefined;

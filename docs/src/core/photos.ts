@@ -153,7 +153,7 @@ export function withResolvedPhotos<P>(Component: ComponentType<P>): ComponentTyp
 }
 
 /** The scope keys whose components can carry a sample photo (see withResolvedPhotos). */
-export const PHOTO_COMPONENTS = ["Image", "GeneratedImage", "Avatar", "AvatarMenu", "MediaObject", "CardMedia", "GridList", "Feed", "DescriptionList", "Video", "AudioPlayer", "Sidebar"] as const;
+export const PHOTO_COMPONENTS = ["Image", "GeneratedImage", "Attachment", "Avatar", "AvatarMenu", "MediaObject", "CardMedia", "GridList", "Feed", "DescriptionList", "Video", "AudioPlayer", "Sidebar"] as const;
 
 /** Wrap every photo-bearing component in a built example scope, in place. */
 export function applyResolvedPhotos(scope: Record<string, unknown>): void {
