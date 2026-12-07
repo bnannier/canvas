@@ -7,9 +7,9 @@ import { applyPlaygroundElement, playgroundCode } from "../../../playground-exam
 export default function Example(scope: ExampleScope) {
   const { Stateful, Suggestions, Suggestion, Typography, Column } = scope;
   return (
-<Stateful initial="">
-  {(sent, setSent) => (
-    <Column snug>
+<Column snug>
+  <Stateful initial="">
+    {(sent, setSent) => <>
       <Suggestions onSelect={(text) => setSent(text)}>
         <Suggestion>Summarize this thread</Suggestion>
         <Suggestion>Draft a reply</Suggestion>
@@ -17,21 +17,21 @@ export default function Example(scope: ExampleScope) {
         <Suggestion>Explain the error</Suggestion>
       </Suggestions>
       {sent && <Typography small>{sent}</Typography>}
-    </Column>
-  )}
-</Stateful>
+    </>}
+  </Stateful>
+</Column>
   );
 }
 
 Example.playground = {
   "Suggestions": {
-    code: (input: PlaygroundInput) => playgroundCode({"code":"<Stateful initial=\"\">\n  {(sent, setSent) => (\n    <Column snug>\n      <Suggestions onSelect={(text) => setSent(text)}>\n        <Suggestion>Summarize this thread</Suggestion>\n        <Suggestion>Draft a reply</Suggestion>\n        <Suggestion>Fix the failing build</Suggestion>\n        <Suggestion>Explain the error</Suggestion>\n      </Suggestions>\n      {sent && <Typography small>{sent}</Typography>}\n    </Column>\n  )}\n</Stateful>","start":70,"end":347,"component":"Suggestions","attributes":[{"name":"onSelect","source":"onSelect={(text) => setSent(text)}"}],"children":"\n        <Suggestion>Summarize this thread</Suggestion>\n        <Suggestion>Draft a reply</Suggestion>\n        <Suggestion>Fix the failing build</Suggestion>\n        <Suggestion>Explain the error</Suggestion>\n      "}, input),
+    code: (input: PlaygroundInput) => playgroundCode({"code":"<Column snug>\n  <Stateful initial=\"\">\n    {(sent, setSent) => <>\n      <Suggestions onSelect={(text) => setSent(text)}>\n        <Suggestion>Summarize this thread</Suggestion>\n        <Suggestion>Draft a reply</Suggestion>\n        <Suggestion>Fix the failing build</Suggestion>\n        <Suggestion>Explain the error</Suggestion>\n      </Suggestions>\n      {sent && <Typography small>{sent}</Typography>}\n    </>}\n  </Stateful>\n</Column>","start":71,"end":348,"component":"Suggestions","attributes":[{"name":"onSelect","source":"onSelect={(text) => setSent(text)}"}],"children":"\n        <Suggestion>Summarize this thread</Suggestion>\n        <Suggestion>Draft a reply</Suggestion>\n        <Suggestion>Fix the failing build</Suggestion>\n        <Suggestion>Explain the error</Suggestion>\n      "}, input),
     render: (scope: ExampleScope, input: PlaygroundInput) => {
   const { Stateful, Suggestions, Suggestion, Typography, Column } = scope;
       return (
-<Stateful initial="">
-  {(sent, setSent) => (
-    <Column snug>
+<Column snug>
+  <Stateful initial="">
+    {(sent, setSent) => <>
       {applyPlaygroundElement((<Suggestions onSelect={(text) => setSent(text)}>
         <Suggestion>Summarize this thread</Suggestion>
         <Suggestion>Draft a reply</Suggestion>
@@ -39,9 +39,9 @@ Example.playground = {
         <Suggestion>Explain the error</Suggestion>
       </Suggestions>), input, scope.Suggestions)}
       {sent && <Typography small>{sent}</Typography>}
-    </Column>
-  )}
-</Stateful>
+    </>}
+  </Stateful>
+</Column>
       );
     },
   },

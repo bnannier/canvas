@@ -51,12 +51,12 @@ All 46 phases are implemented. The AI room links to 45 component pages. Prompt I
 
 ## Integration checks
 
-The repository suite passed 10,059 tests with 8 skipped and 0 failures. TypeScript, lint, package verification and generated documentation checks passed. All 45 linked routes returned their component pages. In Chromium, the AI room fit both 320 px and 1440 px without horizontal overflow.
+At the phase implementation checkpoint, the repository suite passed 10,059 tests with 8 skipped and 0 failures. TypeScript, lint, package verification and generated documentation checks passed. All 45 linked routes returned their component pages. In Chromium, the AI room fit both 320 px and 1440 px without horizontal overflow.
 
 ## Whole-kit size
 
-The pinned Bun 1.4.0 package build measured these gzip sizes against the approved 389,415-byte ceiling. All named-import and CSS checks passed.
+The final integration build with pinned Bun 1.4.0 measured these gzip sizes. The flush-editor focus stroke and narrow title/description layout add 67 bytes to the whole-kit maximum, under the owner's measured-increase policy in DECISIONS §12.1. All named-import and CSS limits remain in force.
 
 | Web | iOS | Android |
 | ---: | ---: | ---: |
-| 386,970 bytes | 388,339 bytes | 389,415 bytes |
+| 386,994 bytes | 388,411 bytes | 389,482 bytes |

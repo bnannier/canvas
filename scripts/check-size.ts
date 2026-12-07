@@ -170,7 +170,10 @@ const CORE_FILE_GZIP_OVERRIDES: Record<string, number> = {
 // With FlowEditor updates and VoiceSelector: web 384,419 B, iOS 385,836 B, Android 386,745 B.
 // With SpeechInput: web 385,566 B, iOS 386,911 B, Android 387,817 B.
 // With MicSelector and picker accessibility updates: web 386,970 B, iOS 388,339 B, Android 389,415 B.
-export const JS_MAX_GZIP = 389_415;
+// Final AI release integration restores the flush-editor focus stroke and narrow
+// title/description layout: web 386,994 B, iOS 388,411 B, Android 389,482 B.
+// The owner's measured whole-kit increase policy is recorded in plans/ai-chat/DECISIONS.md §12.1.
+export const JS_MAX_GZIP = 389_482;
 
 export interface JavaScriptBudget {
   label: string;

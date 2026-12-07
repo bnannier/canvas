@@ -180,7 +180,7 @@ export function rowRuled(tokens: ColorTokens, skin: DescriptionListSkin, layout:
 // The ruled row's term column: `minmax(120px,auto)` (line 258), the term's own width with a
 // floor at the skin's `ruled.termMinWidth`, where the two-column term is a fixed column.
 export function termRuled(skin: DescriptionListSkin): TextStyle {
-  return { minWidth: skin.ruled.termMinWidth };
+  return { minWidth: skin.ruled.termMinWidth, flexShrink: 1 };
 }
 
 // The compact ruled row's term column: the semantics card's fixed `110px` (line 263), the
@@ -203,6 +203,12 @@ export const twoColumnValueCell: ViewStyle = {
   justifyContent: "space-between",
   gap: 16,
 };
+
+// Reserve one label column for the value before distributing spare space.
+// A long term can then wrap while a term that fits keeps its natural width.
+export function ruledValueCell(skin: DescriptionListSkin): ViewStyle {
+  return { ...twoColumnValueCell, flexBasis: skin.ruled.termMinWidth };
+}
 
 // A node value (the caller's own rendering, a wrapping Row of Badges for one) sits in
 // this box so it can yield to the cell. React Native gives every box `flexShrink: 0`,

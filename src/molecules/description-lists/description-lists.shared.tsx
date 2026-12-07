@@ -418,6 +418,7 @@ export function createDescriptionList(
     // ruled list's is the hand-off's fixed 110 column.
     const termColumn = layout === "twoColumn" ? (ruled ? (compact ? s.termRuledCompact(skin) : s.termRuled(skin)) : [s.termColumn, narrowTermColumn ? s.termColumnNarrow : null]) : null;
 
+    const twoColumnValue = ruled && !compact ? s.ruledValueCell(skin) : s.twoColumnValueCell;
     const firstAction = items.findIndex((item) => item.update && isText(item.value));
     const rows = items.map((item, index) => {
       const last = index === items.length - 1;
@@ -455,7 +456,7 @@ export function createDescriptionList(
             // width so the values still line up.
             <View ref={index === 0 ? termPart?.ref : undefined} onLayout={index === 0 ? termPart?.onLayout : undefined} style={termColumn}>{item.term}</View>
           )}
-          <View style={layout === "twoColumn" ? s.twoColumnValueCell : layout === "inline" ? (isEditing ? s.editCellGrow : s.inlineValueCell) : null}>
+          <View style={layout === "twoColumn" ? twoColumnValue : layout === "inline" ? (isEditing ? s.editCellGrow : s.inlineValueCell) : null}>
             {isEditing ? (
               // The in-place editor: the draft in the row's own value type over a
               // ring-colored underline, with Save / Cancel links trailing. Enter

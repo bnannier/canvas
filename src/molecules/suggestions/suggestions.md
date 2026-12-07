@@ -5,9 +5,9 @@ A row of prompt chips that sends the chosen chip’s text as the user's next mes
 ## Usage
 
 ```tsx
-<Stateful initial="">
-  {(sent, setSent) => (
-    <Column snug>
+<Column snug>
+  <Stateful initial="">
+    {(sent, setSent) => <>
       <Suggestions onSelect={(text) => setSent(text)}>
         <Suggestion>Summarize this thread</Suggestion>
         <Suggestion>Draft a reply</Suggestion>
@@ -15,9 +15,9 @@ A row of prompt chips that sends the chosen chip’s text as the user's next mes
         <Suggestion>Explain the error</Suggestion>
       </Suggestions>
       {sent && <Typography small>{sent}</Typography>}
-    </Column>
-  )}
-</Stateful>
+    </>}
+  </Stateful>
+</Column>
 ```
 
 ## Variants

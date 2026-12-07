@@ -117,7 +117,8 @@ const roleTypeOf = (display: TextStyle): Record<Role, TextStyle> => {
     // The fluid headlines at their minimum; the shell sizes them by the window
     // (fluidRoles in src/style/type-scale.ts).
     hero: d(fluidType(fluidRoles.hero, 0)),
-    pageTitle: d(fluidType(fluidRoles.pageTitle, 0)),
+    // A long title in a wrapping Row can shrink below an unbroken identifier.
+    pageTitle: d({ ...fluidType(fluidRoles.pageTitle, 0), minWidth: 0, flexShrink: 1 }),
     // The hand-off pages' own titles and leads (src/style/type-scale.ts `pageRoles`).
     sectionTitle: d(pageRoles.sectionTitle),
     cardTitle: d(pageRoles.cardTitle),

@@ -92,3 +92,36 @@ test("the typography guide reports the current v4 scale", async ({ page }) => {
   await expect(main.getByText("<Typography eyebrow>", { exact: true })).toBeVisible();
   await expect.poll(() => page.locator("[data-page-scroll]").evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
 });
+
+test("a long component name wraps inside the detail header", async ({ page }) => {
+  await gotoDocs(page, "/components/environment-variables", { viewport: { width: 320, height: 844 } });
+  const title = page.locator('[data-detail-section="header"]').getByRole("heading", { name: "EnvironmentVariables", exact: true });
+  await expect.poll(() => title.evaluate(node =>
+    node.getBoundingClientRect().right <= node.parentElement!.getBoundingClientRect().right
+    && node.scrollWidth <= node.clientWidth,
+  )).toBe(true);
+});
+
+test("the keyboard card gives long key groups and their description room", async ({ page }) => {
+  // At tablet width the two cards sit side by side. Content can escape a card
+  // without ever reaching the edge of the page scroller.
+  await gotoDocs(page, "/components/queue", { viewport: { width: 768, height: 1024 } });
+  const effect = page.getByText("Scroll the focused capped list", { exact: true });
+  await expect.poll(() => effect.evaluate(node => {
+    const row = node.parentElement!.parentElement!;
+    return node.clientWidth > 0 && row.scrollWidth <= row.clientWidth;
+  })).toBe(true);
+});
+
+test("the Suggestions playground scrolls to its last prompt on a phone", async ({ page }) => {
+  await gotoDocs(page, "/components/suggestions", { viewport: { width: 390, height: 844 } });
+  const stage = page.locator("[data-playground-source]");
+  const list = stage.getByRole("list", { name: "Suggested prompts" });
+  await expect.poll(() => list.evaluate(node => node.scrollWidth - node.clientWidth)).toBeGreaterThan(0);
+  const last = list.getByRole("button", { name: "Explain the error" });
+  await last.focus();
+  await expect.poll(() => list.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
+  await last.press("Enter");
+  await expect(stage.getByText("Explain the error", { exact: true }).last()).toBeVisible();
+  await expect(stage.getByText("Explain the error", { exact: true })).toHaveCount(2);
+});

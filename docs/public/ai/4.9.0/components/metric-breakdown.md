@@ -3,7 +3,7 @@
 Package: @nannier/canvas
 Version: 4.9.0
 Status: source-snapshot (not proof of an npm release)
-Source SHA-256: 3166e66284f30b17a7bcd644873a0aa24cda82f1b1606160f748e1261568a0a6
+Source SHA-256: f4ddd8d403ce76bd900ba60e612f34c8c442e54083f386742df8177a8c7b5d75
 
 Source: `src/charts/metric-breakdown/metric-breakdown.md`
 Human reference: https://canvas.nannier.com/components/metric-breakdown

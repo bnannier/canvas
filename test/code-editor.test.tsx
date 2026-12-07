@@ -2,6 +2,7 @@ import { afterEach, expect, jest, mock, test } from "bun:test";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { CodeEditor, type CodeEditorProps } from "../src/molecules/code-editor/code-editor";
 import { ThemeProvider } from "../src/style/theme";
+import { colorsFor } from "../src/style/tokens";
 
 afterEach(cleanup);
 const editor = (p: CodeEditorProps) => <ThemeProvider solid><CodeEditor {...p} /></ThemeProvider>;
@@ -71,6 +72,28 @@ test("headerless hides filename and copy; disabled removes both tab stops; flush
   expect(screen.queryByRole("button")).toBeNull();
   expect(screen.queryByTestId("glass-material")).toBeNull();
   expect(screen.getByTestId("editor").style.borderRadius).toBe("");
+});
+
+test("the flush editor marks its visible frame on focus and clears it on blur", () => {
+  const onFocus = mock(), onBlur = mock();
+  render(<ThemeProvider light mint glass><CodeEditor flush testID="editor" defaultValue="hello" maxRows={3}
+    onFocus={onFocus} onBlur={onBlur} /></ThemeProvider>);
+  const root = screen.getByTestId("editor");
+  const ring = colorsFor("mint", "light").ring;
+  const strokes = () => [...root.querySelectorAll<HTMLElement>("*")].filter(node => node.style.borderColor === ring);
+  expect(strokes()).toHaveLength(0);
+  act(() => field().focus());
+  expect(onFocus).toHaveBeenCalledTimes(1);
+  expect(strokes()).toHaveLength(1);
+  const [stroke] = strokes();
+  expect(stroke!.parentElement).toBe(root);
+  expect(stroke!.getAttribute("aria-hidden")).toBe("true");
+  expect(getComputedStyle(stroke!).position).toBe("absolute");
+  expect(getComputedStyle(stroke!).pointerEvents).toBe("none");
+  expect(stroke!.style.borderWidth).toBe("1px");
+  act(() => field().blur());
+  expect(onBlur).toHaveBeenCalledTimes(1);
+  expect(strokes()).toHaveLength(0);
 });
 
 test("copy feedback returns to its idle label after two seconds", () => {

@@ -5,7 +5,7 @@ import type { Button as WebButton } from "../../atoms/button/button.js";
 import { Icon } from "../../atoms/icon/icon.js";
 import { useMaterialTheme } from "../../style/glass-surface/use-material-theme.js";
 import { useInputEscapeBridge } from "../../style/escape-layer.js";
-import { innerFill, GlassSurface, ScrollView, Text, View, useControllableState, useFillStyle, useTheme, type LayoutStyle } from "../../style/index.js";
+import { innerFill, GlassSurface, ScrollView, StyleSheet, Text, View, useControllableState, useFillStyle, useTheme, type LayoutStyle } from "../../style/index.js";
 import { AnatomyPart, AnatomyScope, useAnatomyPart } from "../../style/anatomy.js";
 import { useCopy, COPY_WORDS } from "../../style/clipboard.js";
 import { CodeInput, CODE_INPUT_PAINTS } from "../../style/code-input/code-input.js";
@@ -219,7 +219,10 @@ export function createCodeEditor(skin: CodeEditorSkin, { Button }: { Button: typ
     </>;
     const rootStyle = [fill, p.disabled ? { opacity: 0.45 } : null, p.style];
     return <AnatomyScope><AnatomyPart part={frame}>{p.flush
-      ? <View testID={p.testID} style={rootStyle}>{children}</View>
+      ? <View testID={p.testID} style={rootStyle}>{children}
+        {/* The parent supplies the resting frame. Keep this stroke inside its clip and above the editor's scrollports. */}
+        {focused && <View {...hidden} style={[StyleSheet.absoluteFill, { borderWidth: 1, borderColor: tokens.ring, pointerEvents: "none" }]} />}
+      </View>
       : <GlassSurface layer="content" stateBorder={focused} testID={p.testID} style={[skin.surface(tokens), rootStyle, focused && { borderColor: tokens.ring }]}>{children}</GlassSurface>}
     </AnatomyPart></AnatomyScope>;
   };
