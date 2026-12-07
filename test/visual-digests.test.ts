@@ -1,13 +1,36 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import sharp from "sharp";
 import type { Locator, Page } from "@playwright/test";
-import { alignedVisualDimensions, assertPixelDigest, assertVisualDimensions, attachVisualDigest, digestUpdateRequested, fractionalOriginClip, pixelDigest, stablePixelDigest } from "../e2e/support/visual-digests.ts";
+import { OVERLAY_RECIPES } from "../e2e/support/overlay-recipes.ts";
+import { componentRoutes } from "../e2e/support/routes.ts";
+import { alignedVisualDimensions, assertPixelDigest, assertVisualDimensions, attachVisualDigest, digestUpdateRequested, fractionalOriginClip, pixelDigest, stablePixelDigest, type PixelDigest } from "../e2e/support/visual-digests.ts";
+import pixelDigests from "../e2e/visual/pixel-digests.json";
 
 const image = (red = 12, width = 2, height = 3, compressionLevel = 6) =>
   sharp({ create: { width, height, channels: 4, background: { r: red, g: 34, b: 56, alpha: 1 } } })
     .png({ compressionLevel }).toBuffer();
 
 describe("non-reversible visual verification metadata", () => {
+  test("every browser visual state has a valid approval", () => {
+    const previews = [
+      ...componentRoutes().map(({ name }) => `components/${name}`),
+      ...OVERLAY_RECIPES.map(({ slug }) => `overlays/${slug}`),
+      "tokens",
+    ];
+    const approvals: Record<string, PixelDigest | undefined> = pixelDigests.digests;
+    const expected = previews.flatMap(preview => [`${preview}--dark`, `${preview}--light`]);
+    const missingOrInvalid = expected.filter(name => {
+      const approval = approvals[name];
+      return !approval
+        || !Number.isSafeInteger(approval.width) || approval.width <= 0
+        || !Number.isSafeInteger(approval.height) || approval.height <= 0
+        || typeof approval.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(approval.sha256);
+    });
+
+    expect(pixelDigests.format).toBe("sha256-srgb-rgba8-v1");
+    expect(missingOrInvalid, "Review the listed browser frames before updating visual approvals").toEqual([]);
+  });
+
   test("compares decoded pixels independently of PNG encoding", async () => {
     const a = await image(12, 2, 3, 0);
     const b = await image(12, 2, 3, 9);

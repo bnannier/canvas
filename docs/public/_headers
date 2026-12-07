@@ -58,7 +58,9 @@
   # it returns. Re-run the route sweep anyway whenever a dependency
   # that touches the DOM is added or upgraded, and note that a violation on an import path
   # is fatal to the entire app rather than merely to one effect.
-  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-67fhrP0+BkBqmgGGXTtgiVO/9EQs3QruYNU/7fnRkI8=' 'sha256-wt96maSwMEEC/nzVPmmPSBYbhFL7cQNXmvWbkn2xlUQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://registry.npmjs.org; frame-ancestors 'none'; form-action 'self'; require-trusted-types-for 'script'; upgrade-insecure-requests
+  # Generated speech examples use inline audio. Media stays limited to this host
+  # and data URLs; the script hashes and Trusted Types policy above still apply.
+  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-67fhrP0+BkBqmgGGXTtgiVO/9EQs3QruYNU/7fnRkI8=' 'sha256-wt96maSwMEEC/nzVPmmPSBYbhFL7cQNXmvWbkn2xlUQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; font-src 'self'; connect-src 'self' https://registry.npmjs.org; frame-ancestors 'none'; form-action 'self'; require-trusted-types-for 'script'; upgrade-insecure-requests
 
   # One year, covering this host and anything below it. `includeSubDomains` is scoped to
   # *.canvas.nannier.com and cannot affect nannier.com or its siblings, and no such
