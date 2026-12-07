@@ -1,5 +1,108 @@
 # @nannier/canvas
 
+## 4.10.0
+
+### Minor Changes
+
+- 9720691: Add AgentCard for describing an agent's model, instructions, tools and output schema. Tool disclosures support controlled, single-open and multi-open modes. Minor justification: one new public organism with AgentCardProps, AgentCardItem and AgentCardAction types for agent settings and pickers.
+- 9720691: Add Artifact, a document panel with a fixed action header, copy feedback and a scrolling body. Document actions wait while the content streams.
+
+  Minor justification: a new public component (Artifact) and its types (ArtifactProps and ArtifactAction).
+
+- 9720691: Add `Attachment` and `AttachmentGroup` for file previews with thumbnails, pending and upload states, named actions, and wrapping or snapping file lists.
+
+  Minor justification: two new public components with the types `AttachmentProps`, `AttachmentGroupProps` and `AttachmentAction`.
+
+- 9720691: Add AudioPlayer with optional expo-audio playback, app-owned controls, keyboard shortcuts and transcript synchronization. Slider gains valueText for a spoken representation of its value.
+
+  Minor justification: new public component (AudioPlayer), types (AudioPlayerProps, AudioPlayerHandle, AudioPlayerSource), and Slider option (valueText).
+
+- 9720691: Add Bubble and BubbleGroup for sender-aligned conversation text, reactions and suggested replies, with their public prop types. This minor release adds two new components.
+- 9720691: Add `ChainOfThought` and `ChainOfThoughtProps` to group an agent’s steps under one summary. The summary follows `running` until the reader toggles it. A folded summary can show an error, and expanded steps retain their state across folds. The app supplies the step lines and writes the summary with its count.
+
+  Minor justification: one new public component and its props type.
+
+- 9720691: ChatComposer and Chat gain a stop control with `onStop`, a `tools` row, and opt-in `sendsOnEnter`. Use `streaming` to block sending while editing the next draft and its attachments. Staged files use Attachment chips. The composer grows from one to seven lines before scrolling. Textarea now accepts `maxRows` for bounded growth.
+- 9720691: Chat messages accept a body for inline kit components. Chat composes MessageScroller, Message, Bubble, Attachment and Trace, with the v4 streaming caret, staggered typing dots and appended-row entrance.
+- 9720691: Add Checkpoint, a labelled rule after an assistant turn with an optional Restore button. The app owns the thread. Restore reports the reader's intent and returns keyboard focus to the title when its focused button disappears.
+
+  Minor justification: a new public component (Checkpoint) and its type (CheckpointProps).
+
+- 9720691: CodeBlock now supports tool and command output. `maxLines` caps the scrollable code area, `follows` keeps the end in view as text arrives, `ansi` renders terminal colours, `error` marks failed output, and `streaming` holds the copy control until the text is complete. Copy reports success or failure for two seconds and accepts a `copyValue` override. CodeBlock also accepts a string child, typed header `actions`, and a `footer`, with highlighting for Diff, YAML, Markdown, SQL, Go and Rust.
+
+  Minor justification. Adds public CodeBlock options and the `CodeBlockAction` type.
+
+- 9720691: Add CodeEditor for editable snippets and small files, with syntax highlighting, numbered lines, wrapping, a copy control and Tab indentation on web. Native editors wrap and colour text in the field. Minor justification: one new public molecule (CodeEditor) and its props type (CodeEditorProps).
+- 9720691: Add Commit, a git commit card with a hash copy control, author and timestamp, and a collapsible list of changed files and line counts. Minor justification: new public molecule Commit and its CommitProps, CommitFile and CommitAction types.
+- 9720691: Add Confirmation and ConfirmationProps for inline tool approval requests. Deny precedes Approve, and the app can show progress for either answer, disable a stale question, or move focus to Deny when the question appears.
+- 9720691: Add ContextMeter, a compact composer control showing the share of the model's context window in use. Hover or focus to preview its token breakdown, or press to open it on touch devices. The app supplies usage, the model limit, and the warning and full states. Minor justification: a new public component (ContextMeter) with its types (ContextMeterProps, ContextMeterItem).
+- 9720691: Add EnvironmentVariables, EnvironmentVariablesProps and EnvironmentVariablesItem for handing over project settings. A shared switch reveals the values, required settings have a badge, and optional copy buttons write the value, variable name or quoted shell export. Hidden values stay out of rendered content and accessible names. Send placeholders for secrets that must stay on the server.
+- 9720691: Add FileTree for browsing changed files with expandable folders, status marks, keyboard navigation and controlled or uncontrolled file selection. Export FileTreeProps, FileTreeNode, fileTreeFrom for building trees from paths, and fileTreeFolders for expanding all folders.
+- 9720691: FlowEditor cards support `running`, `error`, `pending` and a trailing `detail`. Running edges carry a moving dot that rests under Reduce Motion. Pending edges use a fine dash. An `entry` card accepts no incoming connection and an `exit` card offers no outgoing connection. Use `showZoom` for zoom and Fit controls on read-only graphs. Arrow keys pan the focused canvas, Escape clears selection, and completed edits are announced.
+- 9720691: Add GeneratedImage to show pictures from base64, bytes, URIs or bundled assets, with a stable aspect ratio, a generating placeholder and an error message.
+
+  Minor justification: new public component (GeneratedImage) and type (GeneratedImageProps).
+
+- 9720691: Add InlineCitation and InlineCitationProps for a source chip that previews a cited page on hover or keyboard focus. On touch, the chip opens a card with the link inside. Popover now accepts opensOnHover and a custom trigger element.
+- 9720691: Add MessageBranch for regenerated replies and edited prompts. It preserves state in previously visited versions, supports controlled and uncontrolled navigation, and announces its version count. Add the 24 px tinyIcon utility size to Button for compact message actions.
+
+  Minor justification: a new public component (MessageBranch) and type (MessageBranchProps), and a backward-compatible Button size.
+
+- 9720691: Add MessageScroller and MessageScrollerItem with anchored turns, optional tail following, prepend preservation and a jump button. A ref provides commands to reach either edge or a specific message. The transcript supports Reduced Motion, busy log or list semantics, and callbacks for scrollable edges and reading position.
+
+  Minor justification: new public components and their MessageScrollerProps, MessageScrollerItemProps, MessageScrollerHandle, MessageScrollerScrollOptions, MessageScrollerScrollable and MessageScrollerVisibility types.
+
+- 9720691: Add Message and MessageGroup for conversation turns and consecutive turns from one sender. Message supports an avatar, author, metadata, delivery or streaming status, Copy, and app-provided actions. Nested bubbles inherit the sender’s side. This minor release adds both components and their prop types.
+- 9720691: Add MicSelector, a searchable microphone picker with app-owned device discovery and permission requests, live device updates, USB identifiers, an optional level indicator and a phone sheet. Minor justification: new public organism MicSelector and its MicSelectorDevice and MicSelectorProps types.
+- 9720691: Add ModelSelector for choosing the next message’s model, effort or mode. It supports grouped options, app-owned marks, disabled options and controlled selection. Dropdown items now take a decorative mark, and a default trigger accepts a triggerLabel that includes its visible text.
+
+  Minor justification: a new public component, ModelSelectorProps and ModelSelectorOption, and an additive Dropdown item slot.
+
+- 9720691: Add OpenInChat and its item and props types to open a prompt in another AI app or copy it. Dropdown items now accept external to open a link outside the app and announce that behavior. Minor justification: these additions extend the public menu API.
+- 9720691: Add PackageInfo for reviewing an individual package change, with a change badge, accessible versions, dependency ranges and migration notes. This minor adds PackageInfo and the PackageInfoProps and PackageInfoItem public types.
+- 9720691: Add Persona, an animated assistant presence with five states and three sizes. It draws in the active palette, shares compositor clocks, eases between states, holds a distinct pose under Reduced Motion and accepts a caption that announces state changes. Minor justification: Persona and PersonaProps are new public exports for conversation and voice screens.
+- 9720691: Add Plan, a progress disclosure for the steps an agent knows before starting. It counts completed steps, marks each step by shape and accessible name, and folds on completion until the reader chooses otherwise.
+
+  Minor justification: a new public component (Plan) with its types (PlanProps, PlanItem).
+
+- 9720691: Add Queue, QueueProps and QueueItem for an agent’s evolving to-do list. Queue groups and counts remaining and completed work, opens descriptions and optionally caps each section with a keyboard-accessible scrollport. This minor release adds a public component and its types.
+- 9720691: Add `Reasoning` and `ReasoningProps` for streaming reasoning text. The disclosure reads “Thinking” as text arrives and “Thought” with an optional duration when the stream ends. A reader’s choice persists, and apps can translate both labels.
+- 9720691: Add SandboxRun and SandboxRunProps for displaying a completed or active code run. A folding status header leads to tabs for source, streaming output and written files. The output can follow new lines and the shared running indicator respects Reduce Motion.
+- 9720691: Add Sandbox, an HTML, CSS and JavaScript playground with file tabs, debounced runs, a preview and a console. Supply a published address to open the page in a browser when an inline preview is unavailable.
+
+  Minor justification: one new public organism, Sandbox, with SandboxFile and SandboxProps types.
+
+- 9720691: Add SchemaDisplay to document an HTTP endpoint with its method, path parameters, nested request and response fields and an optional example. Minor justification: one new public component, SchemaDisplay, and its SchemaDisplayProps and SchemaDisplayItem types.
+- 9720691: Add Sources, a new public molecule that counts the pages cited by a reply and opens onto one link per page. It shows the host of an untitled page, opens sources in the browser and renders nothing for an empty list. Minor justification: a new public component (Sources) with its types (SourcesProps, SourcesItem).
+- 9720691: Add SpeechInput and SpeechInputProps for app-owned dictation. The microphone switches to a stop button with three pulsing rings while listening and supports transcribing, blocked and unavailable states. Reduce Motion hides the rings.
+- 9720691: Add StackTrace, a failed trace line that opens onto a thrown error, linked application frames, and a collapsed group of framework frames. Minor justification: new public component StackTrace and companion types StackTraceProps and StackFrame.
+- 9720691: Add `Subagent` and `SubagentProps` for delegated agent work. The run shows its model, tools, task, nested calls and returned report. It opens while running, folds on completion and preserves the reader’s choices across updates.
+- 9720691: Add Suggestions and Suggestion for scrolling or wrapping lists of prompt chips. Each press sends the chip's visible text. Chip gains a suggestion look with action semantics, the Canvas prompt pill geometry and the Material 3 suggestion shape on Android.
+
+  Minor justification: two new public components, their props types and an additive Chip option.
+
+- 9720691: Add the Task molecule and its TaskProps and TaskItem types. A task opens onto the steps discovered while it runs, stays open on failure, and folds on completion. Once a reader toggles the disclosure, their choice persists. Each step can link to the file or page it opened.
+- 9720691: Add Terminal and TerminalProps for displaying a shell command and its exit status. Streaming output opens automatically, follows the newest line and scrolls after twelve lines.
+- 9720691: Add TestResults, a new public molecule for structured test runs with computed counts, expandable suites and failure messages. Export TestResultsProps, TestSuite, TestCase and TestCounts. Add the flaskConical glyph and boolean to Icon.
+
+  Minor justification: TestResults and its four public types extend the kit API. The flaskConical glyph extends IconName and IconProps.
+
+- 9720691: Add `ToolCall` and `ToolCallProps` to display an agent’s tool calls. A call opens onto its arguments and output in capped code blocks, formats structured data as JSON, and follows partial output while running. Use the running, error, denied and pending states or provide a press handler to open a result in an app-owned overlay.
+- 9720691: Add Trace and TraceLine for an agent's steps, with expandable output, links, press actions, status inks, and live disclosure that yields to the reader. Running titles share one opacity loop and honor Reduce Motion.
+
+  Minor justification: two new public components and their props types provide the foundation for assistant conversation components.
+
+- 9720691: Add Transcription, a timed transcript that highlights the current phrase, supports pointer and keyboard seeking, and follows playback in its own capped scroll box. This minor release adds the public Transcription component and its TranscriptionProps and TranscriptionSegment types.
+- 9720691: Add VoiceSelector for searching text-to-speech voices and requesting app-owned previews. Command items support stable IDs, checked choices and separate trailing controls. Popover supports dense glass for option lists.
+- 9720691: Add WebPreview with address history, reload, streaming feedback, console capture and an accessible open-in-browser action. Native apps can install the optional react-native-webview peer to display the page inline. The web and apps without the peer keep their toolbar, console and framed address. Input also forwards blurOnSubmit so address submission can preserve keyboard focus.
+
+### Patch Changes
+
+- 9f8fa0f: Remove retired design-sync configuration, audit records, and historical archives. Keep release API validation independent of local audit files.
+- 721bc1b: Let long page titles wrap within their row and let ruled two-column description lists share space between a long term and its value.
+
+  Keep a visible focus stroke on flush code editors, including the editor inside Sandbox, without moving their content. Keep the Suggestions example's scrollport within its parent bounds.
+
 ## 4.9.0
 
 ### Minor Changes
