@@ -5,6 +5,7 @@ import { type ColorTokens, type ViewStyle, type TextStyle } from "../../style/in
 import { platformShape } from "../../style/platform-shape.js";
 import { destructiveText } from "../../style/destructive-text.js";
 import { TERMINAL_FONT } from "../../style/mono.js";
+import { typeRoles } from "../../style/type-scale.js";
 import { shape, widths } from "../../style/tokens.js";
 
 // The Chat skin, drawn to the Canvas v4 hand-off (`K.def('chat')` in
@@ -112,7 +113,12 @@ export const assistantNarrowGutter: ViewStyle = { paddingHorizontal: ASSISTANT_N
 export const assistantNarrowContentGutter: ViewStyle = { paddingHorizontal: ASSISTANT_NARROW_GUTTER + ASSISTANT_INSET };
 export const assistantUserRow: ViewStyle = { justifyContent: "flex-end", paddingStart: "20%" };
 export const assistantAssistantRow: ViewStyle = { paddingStart: ASSISTANT_INSET };
-/** A question form's own stack. */
+export const welcome: ViewStyle = { alignSelf: "stretch", gap: 10 };
+export const promptGrid: ViewStyle = { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 6 };
+export const promptCell: ViewStyle = { flexGrow: 1, flexShrink: 1, flexBasis: 172, minWidth: 0 };
+export const promptIcons: ViewStyle = { flexDirection: "row", alignItems: "center", justifyContent: "space-between" };
+export const promptLabel = typeRoles.subheading;
+export const welcomeTitle = typeRoles.h4;
 export const questionStack: ViewStyle = { gap: 14, minWidth: 0 };
 export const assistantQuestionStack: ViewStyle = { gap: 28, minWidth: 0 };
 export const assistantActivity: ViewStyle = { ...activity, paddingStart: ASSISTANT_INSET };

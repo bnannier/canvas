@@ -45,6 +45,7 @@ import { exportedTags, relatedSlugs, scanSemantics, scanTokens, type Semantics }
 import { COMPONENTS } from "../../docs/src/core/data/components.ts";
 import { SECTIONS } from "../../docs/src/core/data/detail-sections.ts";
 import { DETAIL_SPECS } from "../../docs/src/core/data/detail-specs.ts";
+import { aiPlaygroundScenarios } from "./ai-playground-scenarios.ts";
 import { playgroundExample } from "./playground.ts";
 import { renderRouteMetadata } from "../api/docs.ts";
 
@@ -357,7 +358,7 @@ function buildEntry(category: Category, dir: string, doc: ParsedDoc, base?: Map<
     // A vertical divider needs its authored Row composition, not a prop swap in
     // the horizontal Column. Compile that alternative through the same source path.
     const orientationExample = dir === "divider" && ex.label === "Vertical";
-    const selected = families.filter(family => (!claimed.has(family[0]) || orientationExample) && playgroundExample(ex.code, family, family[0]));
+    const selected = families.filter(family => (!claimed.has(family[0]) || orientationExample || ex.label === aiPlaygroundScenarios[dir]) && playgroundExample(ex.code, family, family[0]));
     for (const family of selected) claimed.add(family[0]);
     const m = module(`example-${i}`, ex.code, selected);
     return { label: ex.label, code: ex.code, note: ex.note, importName: m.importName, file: m.file };

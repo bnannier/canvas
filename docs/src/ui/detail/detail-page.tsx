@@ -54,7 +54,7 @@ type SectionId = "playground" | "variants" | "sizes" | "states" | "anatomy" | "p
 
 export function DetailPage({ comp, variant }: { comp: ComponentDoc; variant?: string }) {
   const router = useRouter();
-  const query = useLocalSearchParams<{ props?: string | string[]; platform?: string }>();
+  const query = useLocalSearchParams<{ props?: string | string[]; platform?: string; scenario?: string }>();
   // Static HTML has no recipient-specific query. Match it during hydration, then
   // apply shared props and platform together without replacing the server tree.
   const hydrated = useHydrated();
@@ -68,7 +68,9 @@ export function DetailPage({ comp, variant }: { comp: ComponentDoc; variant?: st
   const selected = variantIdx < 0 ? 0 : variantIdx;
   const platform = PLATFORMS_SHOWN.find(p => p === (hydrated ? query.platform : undefined)) ?? HOST;
   const scope = useMemo(() => scopeFor(tokens, platform).scope, [tokens, platform]);
-  const initial = useMemo(() => spec && entry ? exampleKnobs(scope, spec, entry.examples, entry.props) : initialKnobs(spec?.knobs ?? []), [scope, spec, entry]);
+  const scenarios = comp.section === "AI" ? examples.filter(example => example.render.playground) : [];
+  const activeScenario = scenarios.find(example => variantSlug(example.label) === (hydrated ? query.scenario : undefined)) ?? scenarios[0];
+  const initial = useMemo(() => spec && entry ? exampleKnobs(scope, spec, activeScenario ? [activeScenario] : entry.examples, entry.props) : initialKnobs(spec?.knobs ?? []), [scope, spec, entry, activeScenario]);
   const knobEdits = useMemo(() => readPlaygroundProps(hydrated ? query.props : undefined, spec?.knobs ?? [], GLYPHS), [hydrated, query.props, spec]);
   const knobs = { ...initial, ...knobEdits };
   const sections = useRef<Partial<Record<SectionId, View | null>>>({});
@@ -151,7 +153,10 @@ export function DetailPage({ comp, variant }: { comp: ComponentDoc; variant?: st
         spec={spec}
         component={name}
         props={knobProps(edited, knobs, true)}
-        examples={examples}
+        examples={activeScenario ? [activeScenario] : examples}
+        scenarios={scenarios.map(example => example.label)}
+        activeScenario={activeScenario?.label}
+        onScenarioChange={label => router.setParams({ scenario: variantSlug(label), props: writePlaygroundProps({}) })}
         state={knobs}
         onChange={(key: string, value: KnobValue) => router.setParams({ props: writePlaygroundProps({ ...knobEdits, [key]: value }) })}
         onReset={() => router.setParams({ props: writePlaygroundProps({}) })}

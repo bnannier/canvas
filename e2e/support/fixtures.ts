@@ -24,6 +24,7 @@
  * All are `auto`, so a spec gets them without naming them.
  */
 import { test as base, expect, type BrowserContext, type Page } from "@playwright/test";
+import { desktopBrowserEndpoint } from "./mac-browser-server";
 import { hangProbeDelay, probeHang } from "./hang-probe";
 import { protocolRecorder } from "./protocol-events";
 
@@ -148,6 +149,11 @@ export async function stubRegistry(target: Page | BrowserContext): Promise<void>
 }
 
 export const test = base.extend<{ problems: PageProblems; registry: void; hangProbe: void; protocolEvents: void }>({
+  connectOptions: [async ({ connectOptions }, use) => {
+    const needsDesktop = process.platform === "darwin" && process.env.CODEX_THREAD_ID
+      && process.env.CANVAS_ALLOW_LOCAL_BROWSER !== "1";
+    await use(needsDesktop && !connectOptions ? { wsEndpoint: desktopBrowserEndpoint() } : connectOptions);
+  }, { scope: "worker" }],
   // First and with no dependencies, so its record starts before the page is created
   // and ends after it is closed.
   protocolEvents: [

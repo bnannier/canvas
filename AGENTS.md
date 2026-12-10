@@ -54,6 +54,15 @@ recorded in `tools/docs/component-usage-exceptions.ts`; they must not silently r
 unrelated examples. The release remains a separate action: showing v4.0.0 in the design
 preview does not publish a version.
 
+### Agent workflow for visible changes
+
+For visible changes to the kit or docs, run the [visual handoff](tools/audit/visual-review.md)
+at planning, on the first working render, and after each correction. Product
+records the expected action, edge case, platforms and review requirement.
+Engineering exercises the agreed cases and fixes failures before handoff.
+Run `bun run audit:visual-handoff <record.json>` after updating the ticket's
+record. Follow the returned owner and action. Only `complete` finishes this workflow.
+
 ## Design language: Canvas v4, "Light as material"
 
 On 2026-10-27 the owner chose the Canvas v4 design hand-off ("Light as material"),

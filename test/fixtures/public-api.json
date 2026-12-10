@@ -114,6 +114,7 @@
   "ChatProps": "type",
   "ChatQuestionAnswerData": "type",
   "ChatQuestionData": "type",
+  "ChatQuote": "type",
   "ChatThread": "value",
   "ChatThreadProps": "type",
   "Checkbox": "value",

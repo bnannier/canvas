@@ -23,7 +23,7 @@ export const docs: ComponentDocs = {
   dir: "confirmation",
   category: "molecules",
   examples: [
-    { label: "Default", code: "<Confirmation icon=\"terminal\" title=\"Run rm -rf dist?\" destructive description=\"The command runs in this project.\" />", render: e_molecules_confirmation_example_0 },
+    { label: "Default", code: "\n<Stateful initial=\"\">\n  {(decision, setDecision) => decision ? <Column snug>\n    <Typography small>{decision}</Typography>\n    <Button small outline onPress={() => setDecision(\"\")}>Review again</Button>\n  </Column> : <Confirmation icon=\"fileText\" title=\"Apply the proposed wording?\"\n    description=\"Update the selected requirement in this sample plan.\"\n    onApprove={() => setDecision(\"Wording updated\")} onDeny={() => setDecision(\"Original wording kept\")} />}\n</Stateful>", render: e_molecules_confirmation_example_0 },
     { label: "Destructive", code: "<Confirmation destructive icon=\"trash2\" title=\"Delete the staging database?\" description=\"The nightly backup is available for recovery.\" />", render: e_molecules_confirmation_example_1 },
     { label: "With the full input", code: "<Confirmation title=\"Apply the release tag?\" icon=\"terminal\">\n  <CodeBlock compact wrap code={'git tag -a v2.1.0 -m \"Stable release\"'} />\n</Confirmation>", render: e_molecules_confirmation_example_2 },
     { label: "Sending", code: "<Stateful initial=\"ready\">\n  {(answer, setAnswer) => (\n    <Column snug>\n      <Confirmation title=\"Send the release notes?\" approving={answer === \"approve\"} denying={answer === \"deny\"}\n        onApprove={() => setAnswer(\"approve\")} onDeny={() => setAnswer(\"deny\")} />\n      {answer !== \"ready\" && <Button small ghost onPress={() => setAnswer(\"ready\")}>Reset</Button>}\n    </Column>\n  )}\n</Stateful>", render: e_molecules_confirmation_example_3, note: ["Set the sending flag while your app submits the answer. The selected action shows progress and both buttons become inert."] },
@@ -46,5 +46,5 @@ export const docs: ComponentDocs = {
   // assistive tech, the colour roles its skins read, and the components it is used with.
   semantics: {"roles":["group"],"states":[],"aria":["aria-hidden","aria-live"],"touchTarget":[]},
   tokens: ["border","card","foreground","primary-soft","subtle-foreground"],
-  related: ["code-block","row-column","button","tool-call","input","chat","trace","message-scroller"],
+  related: ["row-column","typography","button","code-block","tool-call","input","chat","trace"],
 };

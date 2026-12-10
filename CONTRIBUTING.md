@@ -83,6 +83,14 @@ keep Bun's discovery within the test trees instead of scanning the entire
 checkout and retaining enough directory handles to break subprocess tests on
 macOS.
 
+### Browser tests from Codex on macOS
+
+From a Terminal in the Canvas checkout, run `bun run e2e:browser-server` and leave it
+open while testing. Playground tests started by Codex connect to this server on
+loopback. Playwright launches the requested browser in the Terminal's desktop
+session. Ctrl-C stops the server. A configured Playwright `connectOptions` or
+`PW_TEST_CONNECT_WS_ENDPOINT` takes precedence.
+
 ### Adding, removing or documenting an export
 
 The style foundation's public names are listed one by one in `src/style/public.ts`;

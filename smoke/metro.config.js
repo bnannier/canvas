@@ -5,6 +5,12 @@
 // a verification run installs here, never the docs app's source link.
 const path = require("node:path");
 const { createHash } = require("node:crypto");
+// Expo probes the standalone DevTools app during Metro startup. macOS aborts
+// that GUI process in Codex sessions, producing a crash dialog on each start.
+if (process.platform === "darwin" && process.env.CODEX_THREAD_ID) {
+  process.env.EXPO_UNSTABLE_HEADLESS ??= "1";
+}
+
 const { getDefaultConfig } = require("expo/metro-config");
 
 const config = getDefaultConfig(__dirname);

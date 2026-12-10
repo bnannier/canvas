@@ -42,3 +42,20 @@ it("splits activity runs at a body row and discloses an activity with only a bod
   fireEvent.click(screen.getByRole("button", { name: "Step 4, show details" }));
   expect(screen.getAllByText("Build results")).toHaveLength(2);
 });
+
+it("blocks accepting a stale passage, leaves dismissal available, and locks both while pending", () => {
+  const decisions: unknown[][] = [];
+  const proposedEdit = { id: "e1", original: "First draft", replacement: "New wording" };
+  const message = { ...row, content: "Edited elsewhere", proposedEdit };
+  const view = (pending: boolean) => <ThemeProvider light solid>
+    <ChatThread pending={pending} messages={[message]} onReviewEdit={(...args) => decisions.push(args)} />
+  </ThemeProvider>;
+  const { rerender } = render(view(false));
+  const choose = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  choose("Accept");
+  choose("Dismiss");
+  expect(decisions).toEqual([[1, "e1", "dismiss"]]);
+  rerender(view(true));
+  choose("Dismiss");
+  expect(decisions).toHaveLength(1);
+});

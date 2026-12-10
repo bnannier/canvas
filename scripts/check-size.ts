@@ -173,7 +173,9 @@ const CORE_FILE_GZIP_OVERRIDES: Record<string, number> = {
 // Final AI release integration restores the flush-editor focus stroke and narrow
 // title/description layout: web 386,994 B, iOS 388,411 B, Android 389,482 B.
 // The owner's measured whole-kit increase policy is recorded in plans/ai-chat/DECISIONS.md §12.1.
-export const JS_MAX_GZIP = 389_482;
+// Animated welcome cards, quoted drafts and inline review: web 388,107 B,
+// iOS 389,467 B, Android 390,504 B on the recorded Bun toolchain.
+export const JS_MAX_GZIP = 390_504;
 
 export interface JavaScriptBudget {
   label: string;

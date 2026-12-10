@@ -3,7 +3,7 @@
 Package: @nannier/canvas
 Version: 4.10.0
 Status: source-snapshot (not proof of an npm release)
-Source SHA-256: 2a223f8415177259eda0754778d80737f7039c9a6453636a2de004221ba3f51a
+Source SHA-256: 7a3a0d2dd55f253017103df5f49fbe32b5d647f942c9e6643720b9cc0fa93e59
 
 Source: `src/molecules/attachment/attachment.md`
 Human reference: https://canvas.nannier.com/components/attachment
@@ -21,11 +21,19 @@ Show a file with its name, thumbnail or type icon, and optional actions. Your ap
 ## Usage
 
 ```tsx
-<AttachmentGroup label="Attached files">
-  <Attachment name="report.pdf" uploading progress={0.4} onRemove={() => {}} />
-  <Attachment name="diagram.png" icon="fileImage" description="PNG · 880 KB" />
-  <Attachment name="notes.txt" error onRetry={() => {}} onRemove={() => {}} />
-</AttachmentGroup>
+
+<Stateful initial={{ removed: false, failed: true }}>
+  {(state, setState) => <Column snug>
+    <AttachmentGroup label="Attached files">
+      <Attachment name="diagram.png" icon="fileImage" description="PNG · 880 KB" />
+      {!state.removed && <Attachment name="notes.txt" error={state.failed}
+        description={state.failed ? "Upload interrupted" : "Ready to send"}
+        onRetry={state.failed ? () => setState({ ...state, failed: false }) : undefined}
+        onRemove={() => setState({ ...state, removed: true })} />}
+    </AttachmentGroup>
+    {state.removed && <Button small outline onPress={() => setState({ removed: false, failed: false })}>Attach notes again</Button>}
+  </Column>}
+</Stateful>
 ```
 
 ## Variants

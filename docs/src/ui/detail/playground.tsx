@@ -156,11 +156,14 @@ function KnobPanel({ spec, state, onChange, onReset }: { spec: DetailSpec; state
   );
 }
 
-export function PlaygroundSection({ spec, component, props, examples, state, onChange, onReset, tokens, platform, onPlatformChange, controlled, sectionRef }: {
+export function PlaygroundSection({ spec, component, props, examples, scenarios, activeScenario, onScenarioChange, state, onChange, onReset, tokens, platform, onPlatformChange, controlled, sectionRef }: {
   spec: DetailSpec;
   component: string;
   props: PropDescriptors;
   examples: readonly DocExample[];
+  scenarios: string[];
+  activeScenario?: string;
+  onScenarioChange: (label: string) => void;
   state: KnobState;
   onChange: (key: string, value: KnobValue) => void;
   onReset: () => void;
@@ -204,7 +207,11 @@ export function PlaygroundSection({ spec, component, props, examples, state, onC
           // web-only tooling attribute (the e2e checks that hold examples to the kit's rules).
           {...(Platform.OS === "web" ? ({ dataSet: { ...stageData(heldOpen(props)), playgroundSource: code, playgroundComponent: component, playgroundExample: example?.label ?? examples[0]?.label ?? "" } } as object) : null)}
         >
-          {live}
+          {scenarios.length > 1 ? <Column cozy>
+            <ButtonGroup compact segmented accessibilityLabel="Playground scenario" items={scenarios}
+              active={scenarios.indexOf(activeScenario ?? scenarios[0]!)} onSelect={index => onScenarioChange(scenarios[index]!)} />
+            {live}
+          </Column> : live}
         </View>
       </Container>
     </CardMedia>

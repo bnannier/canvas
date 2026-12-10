@@ -16,7 +16,7 @@ Pass `actions` on any message for app-owned choices beneath its content: each ha
 
 Assistant content supports paragraphs, headings, lists, quotes, fenced code, bold, emphasis, and inline code through React Native text. HTML, images, and links stay literal text and never load or execute remote content. `plain` renders all source punctuation literally; user messages are always plain text. This is a small safe markdown subset rather than a complete CommonMark renderer.
 
-`ChatThread` follows new content while the reader is within 48 points of the bottom. Scrolling up to read older messages pauses following; returning to the bottom resumes it. Message updates, streaming text, question-height changes, and viewport resizing coalesce into a tail adjustment after layout settles. Scrolling is immediate and never animated, so it does not add motion when text streams or Reduce Motion is enabled. The overflowing thread is keyboard focusable with a visible focus frame. The native app or owning Dialog handles safe areas and keyboard avoidance. Appended rows rise into place. History present at opening and rows added under Reduce Motion appear in place.
+`ChatThread` follows new content while the reader is within 48 points of the bottom. Assistant layout offers Jump to latest while reading away from the tail. Scrolling up to read older messages pauses following; returning to the bottom resumes it. Message updates, streaming text, question-height changes, and viewport resizing coalesce into a tail adjustment after layout settles. Scrolling is immediate and never animated, so it does not add motion when text streams or Reduce Motion is enabled. The overflowing thread is keyboard focusable with a visible focus frame. The native app or owning Dialog handles safe areas and keyboard avoidance. Appended rows rise into place. History present at opening and rows added under Reduce Motion appear in place.
 
 The `ChatComposer` editor grows from one to seven lines, then scrolls.
 <!-- only: web -->
@@ -56,6 +56,10 @@ Tables use Canvas DataTable's container-responsive stacked layout on narrow surf
 Checklists are read-only Canvas selection controls; reading a document never changes its source. HTML, links and image syntax remain inert text: no source is executed and no remote image is requested. `MarkdownProps` accepts the source as children, an optional accessibility label and test ID; `compact` uses dense document typography. The parent supplies width.
 
 
+Supply `welcome` and `onSelectPrompt` to show a project recap, recommended next step and starter prompts in an empty thread. A custom `emptyState` takes precedence.
+
+Pass a controlled `quote` (a `ChatQuote`) containing the source message ID and excerpt to stage it above the draft. Removing it leaves the typed text intact. Send receives the excerpt as its optional second argument. Store that snapshot on the sent message to keep the conversation readable after the source changes. To review one editable passage, use a stable message per passage and set its `proposedEdit` with an ID, the original text, and the replacement. Accept is available while the original matches. The app validates the current revision when saving, then removes the proposal on accept or dismiss.
+
 ## Usage
 
 ```tsx
@@ -66,25 +70,25 @@ Checklists are read-only Canvas selection controls; reading a document never cha
       sendsOnEnter
       meta="Local planning demo"
       style={{ height: 440 }}
-      messages={[
-        { id: "intro", role: "assistant", content: "What change are you planning? I’ll turn it into a three-step checklist." },
-        ...state.requests.flatMap((request, index) => [
+      messages={state.requests.flatMap((request, index) => [
           { id: `request-${index}`, role: "user" as const, content: request },
           { id: `plan-${index}`, role: "assistant" as const, content: "",
-            body: <Plan title={`Plan for ${request}`} steps={[
+            body: /acceptance|criteria/i.test(request) ? <Column cozy>
+              <Checkbox>A returning user can sign in.</Checkbox>
+              <Checkbox>A user can retry after entering an incorrect password.</Checkbox>
+              <Checkbox>The signed-in screen survives a refresh.</Checkbox>
+            </Column> : <Plan defaultOpen title={`Plan for ${request}`} steps={[
               { id: "scope", title: "Define the expected outcome", pending: true },
               { id: "implement", title: "Make the change", pending: true },
               { id: "verify", title: "Verify the result against the expected outcome", pending: true },
             ]} /> },
-        ]),
-      ]}
+        ])}
       value={state.draft}
       onChangeText={draft => setState({ ...state, draft })}
       onSend={content => setState({ draft: "", requests: [...state.requests, content] })}
-      footer={<Suggestions label="Try a planning prompt" onSelect={draft => setState({ ...state, draft })}>
-        <Suggestion>Plan a release</Suggestion>
-        <Suggestion>Review a component</Suggestion>
-      </Suggestions>}
+      welcome={{ title: "Release readiness", recap: "The sign-in flow is ready for review. Its acceptance criteria are still open.",
+        nextStep: "Outline the first milestone", prompts: ["Identify the acceptance criteria", "Plan release checks"] }}
+      onSelectPrompt={draft => setState({ ...state, draft })}
     />
   )}
 </Stateful>
@@ -287,6 +291,36 @@ Move through one question at a time. This example controls the saved position an
   onChangeText={() => {}}
   onSend={() => {}}
 />
+```
+
+### Review a passage
+
+Quote the requirement to ask a follow-up. Choose **Suggest wording** to try an inline revision. This local example uses your draft as the proposed wording.
+
+```tsx
+<Stateful initial={{ passage: "Test the sign-in screen.", draft: "", excerpt: "", proposed: "", turns: [] as { text: string; excerpt?: string }[] }}>
+  {(state, setState) => (
+    <Chat assistant style={{ height: 440 }} value={state.draft}
+      onChangeText={draft => setState({ ...state, draft })}
+      quote={state.excerpt ? { messageId: "requirement", text: state.excerpt } : undefined}
+      onRemoveQuote={() => setState({ ...state, excerpt: "" })}
+      messages={[
+        { id: "requirement", role: "assistant", content: state.passage,
+          actions: [{ id: "quote", label: "Quote requirement" }],
+          proposedEdit: state.proposed ? { id: "revision", original: state.passage, replacement: state.proposed } : undefined },
+        ...state.turns.map((turn, index) => ({ id: index, role: "user" as const, content: turn.text,
+          quote: turn.excerpt ? { messageId: "requirement", text: turn.excerpt } : undefined })),
+      ]}
+      onAction={() => setState({ ...state, excerpt: state.passage })}
+      tools={<Button small ghost disabled={!state.draft.trim() || !!state.proposed}
+        onPress={() => setState({ ...state, proposed: state.draft.trim(), draft: "", excerpt: "" })}>Suggest wording</Button>}
+      onReviewEdit={(_messageId, _editId, decision) => setState({ ...state,
+        passage: decision === "accept" ? state.proposed : state.passage, proposed: "" })}
+      onSend={(text, quote) => setState({ ...state, draft: "", excerpt: "",
+        turns: [...state.turns, { text, excerpt: quote?.text }] })}
+    />
+  )}
+</Stateful>
 ```
 
 ## Do & Don't

@@ -5,11 +5,19 @@ Show a file with its name, thumbnail or type icon, and optional actions. Your ap
 ## Usage
 
 ```tsx
-<AttachmentGroup label="Attached files">
-  <Attachment name="report.pdf" uploading progress={0.4} onRemove={() => {}} />
-  <Attachment name="diagram.png" icon="fileImage" description="PNG · 880 KB" />
-  <Attachment name="notes.txt" error onRetry={() => {}} onRemove={() => {}} />
-</AttachmentGroup>
+
+<Stateful initial={{ removed: false, failed: true }}>
+  {(state, setState) => <Column snug>
+    <AttachmentGroup label="Attached files">
+      <Attachment name="diagram.png" icon="fileImage" description="PNG · 880 KB" />
+      {!state.removed && <Attachment name="notes.txt" error={state.failed}
+        description={state.failed ? "Upload interrupted" : "Ready to send"}
+        onRetry={state.failed ? () => setState({ ...state, failed: false }) : undefined}
+        onRemove={() => setState({ ...state, removed: true })} />}
+    </AttachmentGroup>
+    {state.removed && <Button small outline onPress={() => setState({ removed: false, failed: false })}>Attach notes again</Button>}
+  </Column>}
+</Stateful>
 ```
 
 ## Variants

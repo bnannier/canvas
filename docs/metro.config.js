@@ -8,6 +8,12 @@
 //   - nodeModulesPaths + disableHierarchicalLookup force a single react/RN/svg copy;
 //   - the resolver maps the library's NodeNext ".js" specifiers to their .ts/.tsx
 //     source (which also restores per-OS .ios/.android skin resolution on native).
+// Expo probes the standalone DevTools app during Metro startup. macOS aborts
+// that GUI process in Codex sessions, producing a crash dialog on each start.
+if (process.platform === "darwin" && process.env.CODEX_THREAD_ID) {
+  process.env.EXPO_UNSTABLE_HEADLESS ??= "1";
+}
+
 const { getDefaultConfig } = require("expo/metro-config");
 const fs = require("fs");
 const path = require("path");

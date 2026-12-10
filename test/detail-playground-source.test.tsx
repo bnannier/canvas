@@ -3,9 +3,15 @@ import * as React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ThemeProvider } from "../src/style/theme";
 import { View, Text, Pressable } from "../src/style/primitives";
+import { Button } from "../src/atoms/button/button";
+import { Checkbox } from "../src/atoms/checkbox/checkbox";
 import { Plan } from "../src/molecules/plan/plan";
 import { Suggestions, Suggestion } from "../src/molecules/suggestions/suggestions";
 import { Chat } from "../src/organisms/chat/chat";
+import { Chat as IOSChat } from "../src/organisms/chat/chat.ios";
+import { Chat as AndroidChat } from "../src/organisms/chat/chat.android";
+import { Button as IOSButton } from "../src/atoms/button/button.ios";
+import { Button as AndroidButton } from "../src/atoms/button/button.android";
 import { Column } from "../src/atoms/layout/layout";
 import { Typography } from "../src/atoms/typography/typography";
 import { colorsFor } from "../src/style/tokens";
@@ -26,12 +32,13 @@ afterEach(cleanup);
 
 describe("the generated playground's complete executable source", () => {
   it("keeps edits in the Chat playground and appends each submitted message", () => {
-    const scope = { Stateful, Chat, Plan, Suggestions, Suggestion } as ExampleScope;
+    const scope = { Stateful, Chat, Plan, Column, Checkbox, Suggestions, Suggestion } as ExampleScope;
     const playground = ChatExample.playground.Chat;
     render(<ThemeProvider solid>{playground.render(scope, { props: {}, omit: [] })}</ThemeProvider>);
     const editor = screen.getByRole("textbox") as HTMLTextAreaElement;
-    fireEvent.click(screen.getByRole("button", { name: "Plan a release" }));
-    expect(editor.value).toBe("Plan a release");
+    fireEvent.click(screen.getByRole("button", { name: "Plan release checks" }));
+    expect(editor.value).toBe("Plan release checks");
+    expect(document.activeElement).toBe(editor);
     for (const message of ["First question", "Second question"]) {
       fireEvent.change(editor, { target: { value: message } });
       expect(editor.value).toBe(message);
@@ -41,6 +48,45 @@ describe("the generated playground's complete executable source", () => {
     }
     expect(screen.getByText("First question")).toBeTruthy();
     expect(screen.getByText("Second question")).toBeTruthy();
+  });
+
+  it("turns the acceptance criteria starter into a working checklist", () => {
+    const scope = { Stateful, Chat, Plan, Column, Checkbox } as ExampleScope;
+    render(<ThemeProvider solid>{ChatExample.playground.Chat.render(scope, { props: {}, omit: [] })}</ThemeProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Identify the acceptance criteria" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+    const first = screen.getByRole("checkbox", { name: "A returning user can sign in." });
+    fireEvent.click(first);
+    expect(first.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it.each([
+    ["web", Chat, Button],
+    ["ios", IOSChat, IOSButton],
+    ["android", AndroidChat, AndroidButton],
+  ] as const)("quotes a passage, removes context and resolves an edit on the %s skin", async (_platform, Chat, Button) => {
+    const { default: Review } = await import("../docs/src/core/examples/organisms/chat/example-18");
+    const scope = { Stateful, Chat, Button } as ExampleScope;
+    render(<ThemeProvider solid>{Review.playground.Chat.render(scope, { props: {}, omit: [] })}</ThemeProvider>);
+    const editor = screen.getByRole("textbox") as HTMLTextAreaElement;
+    const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    click("Quote requirement");
+    expect(document.activeElement).toBe(editor);
+    fireEvent.change(editor, { target: { value: "Why this screen?" } });
+    click("Remove quote");
+    expect(editor.value).toBe("Why this screen?");
+    click("Quote requirement");
+    click("Send message");
+    expect(screen.getByText("Quoted passage")).toBeTruthy();
+    for (const decision of ["Dismiss", "Accept"]) {
+      fireEvent.change(editor, { target: { value: "Test both sign-in methods." } });
+      click("Suggest wording");
+      expect(screen.getByText("Proposed edit")).toBeTruthy();
+      click(decision);
+      expect(screen.queryByText("Proposed edit")).toBeNull();
+      expect(!!screen.queryByText("Test both sign-in methods.")).toBe(decision === "Accept");
+    }
+    expect(screen.getByText("Test the sign-in screen.")).toBeTruthy();
   });
 
   it("uses the shown Pressable callback to update the surrounding live counter", () => {

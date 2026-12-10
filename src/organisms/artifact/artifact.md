@@ -78,10 +78,13 @@ Give each panel its own column. The row stacks when the panels need more room. A
 
 ```tsx
 <Row stacks>
-  <Column span={7}><Stateful initial="">
-    {(draft, setDraft) => <Chat style={{ height: 320 }} value={draft} onChangeText={setDraft} onSend={() => {}}
+  <Column span={7}><Stateful initial={{ draft: "", comments: [] as string[] }}>
+    {(state, setState) => <Chat style={{ height: 320 }} value={state.draft}
+      onChangeText={draft => setState({ ...state, draft })}
+      onSend={comment => setState({ draft: "", comments: [...state.comments, comment] })}
       messages={[{ id: "request", role: "user", content: "Draft the release notes." },
-        { id: "reply", role: "assistant", content: "The release notes are ready for review." }]} />}
+        { id: "reply", role: "assistant", content: "The release notes are ready for review." },
+        ...state.comments.map((content, id) => ({ id, role: "user" as const, content }))]} />}
   </Stateful></Column>
   <Column span={5}><Artifact title="Release notes" description="Ready" style={{ height: 320 }}>
     <Typography body>The workspace menu remembers your last project.</Typography>

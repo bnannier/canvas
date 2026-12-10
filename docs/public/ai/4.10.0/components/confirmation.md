@@ -3,7 +3,7 @@
 Package: @nannier/canvas
 Version: 4.10.0
 Status: source-snapshot (not proof of an npm release)
-Source SHA-256: 2a223f8415177259eda0754778d80737f7039c9a6453636a2de004221ba3f51a
+Source SHA-256: 7a3a0d2dd55f253017103df5f49fbe32b5d647f942c9e6643720b9cc0fa93e59
 
 Source: `src/molecules/confirmation/confirmation.md`
 Human reference: https://canvas.nannier.com/components/confirmation
@@ -21,7 +21,15 @@ Ask before an agent deletes data, spends money, or sends something. Place the qu
 ## Usage
 
 ```tsx
-<Confirmation icon="terminal" title="Run rm -rf dist?" destructive description="The command runs in this project." />
+
+<Stateful initial="">
+  {(decision, setDecision) => decision ? <Column snug>
+    <Typography small>{decision}</Typography>
+    <Button small outline onPress={() => setDecision("")}>Review again</Button>
+  </Column> : <Confirmation icon="fileText" title="Apply the proposed wording?"
+    description="Update the selected requirement in this sample plan."
+    onApprove={() => setDecision("Wording updated")} onDeny={() => setDecision("Original wording kept")} />}
+</Stateful>
 ```
 
 ## Variants

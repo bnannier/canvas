@@ -1,6 +1,6 @@
-import { FlowEditor } from "@nannier/canvas";
+import { FlowEditor, type ChatAttachmentData } from "@nannier/canvas";
 import { useState } from "react";
-import { Suggestions, Suggestion, AudioPlayer, Attachment, AttachmentGroup, Avatar, Badge, Bubble, Button, Column, Message, Persona, MessageScroller, MessageScrollerItem, Chat, CodeBlock, Confirmation, Emblem, Icon, MediaObject, Terminal, TestResults, Commit, PackageInfo, EnvironmentVariables, ChainOfThought, Reasoning, ToolCall, Trace, TraceLine, Sources, Transcription, type ChatMessageData } from "@nannier/canvas";
+import { Suggestions, Suggestion, AudioPlayer, Attachment, AttachmentGroup, Avatar, Bubble, Button, Column, Message, Persona, MessageScroller, MessageScrollerItem, Chat, CodeBlock, Checkbox, Plan, Confirmation, Terminal, TestResults, Commit, PackageInfo, EnvironmentVariables, ChainOfThought, Reasoning, ToolCall, Trace, TraceLine, Sources, Transcription, type ChatMessageData } from "@nannier/canvas";
 import { ShowcaseCard, ShowcaseGrid, VignetteStage } from "../ui/showcase";
 import { useShowcaseDemo } from "../ui/showcase/demo";
 import { AGENT_COMMIT, VOICE_SEGMENTS, AGENT_SUITES, AGENT_BUILD_LINES, PACKAGE_CHANGES, CHAT_REPLIES, CHAT_THREAD, CODE_TABS, TRACE_RESEARCH, TRACE_SOURCES, TRACE_STEPS, TRACE_THOUGHT, TRACE_LINT_ERROR, CONVERSATION_HISTORY, CONVERSATION_TURN, CONVERSATION_FOLLOW_UPS } from "./data.data";
@@ -35,6 +35,10 @@ function CodeBlockCard() {
         highlightLines={value.lines}
         testID="section-demo-code-block"
       />
+      <Button small ghost onPress={() => {
+        const index = CODE_FRAMES.findIndex(frame => frame.tab === value.tab && frame.lines[0] === value.lines[0]);
+        setValue(CODE_FRAMES[(index + 1) % CODE_FRAMES.length]!);
+      }}>Inspect next highlighted line</Button>
     </ShowcaseCard>
   );
 }
@@ -42,7 +46,7 @@ function CodeBlockCard() {
 type ChatFrame = { messages: ChatMessageData[]; pending?: boolean };
 
 const CHAT_DEMO_QUESTION: ChatMessageData = { id: 4, role: "user", content: "How does a component get its width?" };
-const CHAT_DEMO_ANSWER: ChatMessageData = { id: 5, role: "assistant", provider: "Claude", content: CHAT_REPLIES[0] };
+const CHAT_DEMO_ANSWER: ChatMessageData = { id: 5, role: "assistant", content: CHAT_REPLIES[0] };
 const CHAT_QUESTION_THREAD = [...CHAT_THREAD, CHAT_DEMO_QUESTION];
 const CHAT_COMPLETE_THREAD = [...CHAT_QUESTION_THREAD, CHAT_DEMO_ANSWER];
 const CHAT_FRAMES: ChatFrame[] = [
@@ -53,9 +57,42 @@ const CHAT_FRAMES: ChatFrame[] = [
   { messages: CHAT_COMPLETE_THREAD },
 ];
 
+const CHAT_WELCOME = {
+  title: "Plan your first release",
+  recap: "Turn a project idea into a milestone and a set of checks for release.",
+  nextStep: "Outline the first milestone",
+  prompts: ["Identify the acceptance criteria"],
+};
+
+function demoReply(prompt: string, hasFile: boolean): Pick<ChatMessageData, "content" | "body"> {
+  if (/milestone|roadmap/i.test(prompt)) return {
+    content: "Start with one workflow a teammate can complete from beginning to end.",
+    body: <Plan title="First milestone" defaultOpen steps={[
+      { id: "scope", title: "Choose the first user workflow", pending: true },
+      { id: "build", title: "Build its smallest usable version", pending: true },
+      { id: "verify", title: "Run a walkthrough with a teammate", pending: true },
+    ]} />,
+  };
+  if (/acceptance|criteria|checklist/i.test(prompt)) return {
+    content: "During the walkthrough, check each criterion you can demonstrate.",
+    body: <Column cozy>
+      <Checkbox>The user can finish the workflow without help.</Checkbox>
+      <Checkbox>An interrupted step can be retried.</Checkbox>
+      <Checkbox>The saved result is visible after reopening.</Checkbox>
+    </Column>,
+  };
+  if (/width|siz(e|ing)|layout/i.test(prompt)) return { content: CHAT_REPLIES[0] };
+  if (/glass|surface/i.test(prompt)) return { content: CHAT_REPLIES[1] };
+  if (/card|style|styling/i.test(prompt)) return { content: CHAT_THREAD[2]!.content };
+  if (hasFile && !prompt) return { content: "The sample brief is attached. Ask for a milestone to start planning." };
+  return { content: "Try asking for a milestone or acceptance criteria. This local demo can also explain Canvas sizing, glass surfaces, and cards." };
+}
+
 function ChatCard() {
   const { value, setValue, stop, active, manual } = useShowcaseDemo("c-chat", CHAT_FRAMES, { interval: 1900 });
   const [draft, setDraft] = useState("");
+  const [started, setStarted] = useState(false);
+  const [attachments, setAttachments] = useState<ChatAttachmentData[]>([]);
   const streaming = value.messages.some((message) => message.streaming);
   const pending = active && value.pending;
   const unfinished = value.pending || streaming;
@@ -63,36 +100,49 @@ function ChatCard() {
   let messages = value.messages;
   if (unfinished && manual) messages = CHAT_COMPLETE_THREAD;
   else if (unfinished && !active) messages = CHAT_QUESTION_THREAD;
+  if (!started) messages = [];
   const send = (text: string) => {
     const content = text.trim();
-    if (!content) return;
-    const thread = unfinished ? CHAT_COMPLETE_THREAD : value.messages;
-    const reply = CHAT_REPLIES[Math.floor(thread.length / 2) % CHAT_REPLIES.length]!;
+    if (!content && !attachments.length) return;
+    const thread = messages;
+    const reply = demoReply(content, attachments.length > 0);
+    setStarted(true);
     setValue({ messages: [
       ...thread,
-      { id: thread.length + 1, role: "user", content },
-      { id: thread.length + 2, role: "assistant", provider: "Claude", content: reply },
+      { id: thread.length + 1, role: "user", content, attachments },
+      { id: thread.length + 2, role: "assistant", ...reply },
     ] });
+    setAttachments([]);
     setDraft("");
   };
   return (
-    <ShowcaseCard id="c-chat" caption="<Chat> = <ChatThread> + <ChatMessage> + <ChatComposer> · replies render through <Markdown> · bubbles 18 with a 6 tail · composer 20 on glass">
-      <MediaObject
-        icon={<Emblem primary small><Icon sparkles size={16} decorative /></Emblem>}
-        title="Canvas assistant"
-        description="provider · Claude"
-        action={<Badge status success={!responding} info={responding}>{responding ? "responding" : "online"}</Badge>}
-      />
-      <Chat
+    <ShowcaseCard id="c-chat" caption="Choose a starter, edit it, and send to try the local Canvas assistant.">
+      <Chat assistant flush style={{ height: 360 }}
+        welcome={CHAT_WELCOME}
+        onSelectPrompt={text => { stop(); setDraft(text); }}
+        meta="Local demo"
         messages={messages}
-        pending={pending}
+        pending={started && pending}
         value={draft}
         onChangeText={(text) => { stop(); setDraft(text); }}
         onSend={send}
-        placeholder="Ask about a component…"
-        onAttach={stop}
+        placeholder="Ask about your plan…"
+        attachments={attachments}
+        onAttach={() => { stop(); setAttachments([{ id: "brief", name: "sample-brief.txt" }]); }}
+        onRemoveAttachment={() => setAttachments([])}
+        streaming={started && responding}
+        onStop={() => setValue({ messages: value.messages.map(message => message.streaming ? { ...message, streaming: false } : message) })}
         testID="section-demo-chat"
       />
+      {started ? <Button small ghost onPress={() => {
+        setValue({ messages: [] });
+        setDraft("");
+        setAttachments([]);
+        setStarted(false);
+      }}>New chat</Button> : <Button small ghost onPress={() => {
+        if (manual) setValue({ messages: CHAT_COMPLETE_THREAD });
+        setStarted(true);
+      }}>View sample conversation</Button>}
     </ShowcaseCard>
   );
 }
@@ -102,7 +152,7 @@ const TRACE_FRAMES = [TRACE_STEPS.length, 0, 1, 2, TRACE_STEPS.length];
 
 function AgentTraceCard() {
   const [answer, setAnswer] = useState<"initial" | "again" | "approved" | "denied">("initial");
-  const { value, active } = useShowcaseDemo("c-agent-trace", TRACE_FRAMES, { interval: 1900 });
+  const { value, active, setValue, manual } = useShowcaseDemo("c-agent-trace", TRACE_FRAMES, { interval: 1900 });
   return (
     <ShowcaseCard id="c-agent-trace" caption="<Trace> of <TraceLine running live> · the state is in the title's words · one shared pulse">
       <Trace label="Agent steps" testID="section-demo-agent-trace">
@@ -111,8 +161,8 @@ function AgentTraceCard() {
           {TRACE_RESEARCH.map(step => <ToolCall key={step.id} icon={step.icon} title={step.title} detail={step.detail} output={step.output} />)}
         </ChainOfThought>
         {TRACE_STEPS.map((step, index) => {
-          const running = active && index === value;
-          const waiting = active && index > value;
+          const running = (active || manual) && index === value;
+          const waiting = (active || manual) && index > value;
           return (
             <TraceLine key={step.id} icon="terminal" live running={running} pending={waiting}
               title={running ? step.doing : waiting ? step.todo : step.done}
@@ -124,6 +174,9 @@ function AgentTraceCard() {
         <ToolCall error icon="terminal" title="Failed to run pnpm lint" detail="1 error" ansi output={TRACE_LINT_ERROR} />
         <Sources items={TRACE_SOURCES} />
       </Trace>
+      <Button small ghost onPress={() => setValue((value + 1) % (TRACE_STEPS.length + 1))}>
+        {value === TRACE_STEPS.length ? "Replay steps" : "Advance one step"}
+      </Button>
       {answer === "initial" || answer === "again" ? (
         <Confirmation icon="terminal" destructive title="Run rm -rf dist?" description="The command runs in this project."
           autoFocus={answer === "again"} onApprove={() => setAnswer("approved")} onDeny={() => setAnswer("denied")} />
@@ -141,7 +194,7 @@ function AgentTraceCard() {
 const CONVERSATION_FRAMES = [3, 0, 1, 2, 3];
 
 function ConversationCard() {
-  const { value, active } = useShowcaseDemo("c-conversation", CONVERSATION_FRAMES, { interval: 1900 });
+  const { value, active, setValue } = useShowcaseDemo("c-conversation", CONVERSATION_FRAMES, { interval: 1900 });
   const [sent, setSent] = useState("");
   const rows = [...CONVERSATION_HISTORY, ...CONVERSATION_TURN.slice(0, value)];
   const lastReply = [...rows].reverse().find(row => !row.anchor);
@@ -167,6 +220,9 @@ function ConversationCard() {
           )}
         </MessageScrollerItem>}
       </MessageScroller>
+      <Button small ghost onPress={() => { setSent(""); setValue((value + 1) % (CONVERSATION_TURN.length + 1)); }}>
+        {value === CONVERSATION_TURN.length ? "Replay conversation" : "Show next message"}
+      </Button>
     </ShowcaseCard>
   );
 }
@@ -176,7 +232,9 @@ const OUTPUT_FRAMES = [6, 0, 1, 2, 3, 4, 5, 6] as const;
 function AgentOutputCard() {
   const { value: count, active, step } = useShowcaseDemo("c-agent-output", OUTPUT_FRAMES, { interval: 900 });
   const running = active && count < AGENT_BUILD_LINES.length;
-  const value = PACKAGE_CHANGES[Math.floor(step / 3) % PACKAGE_CHANGES.length]!;
+  const [selectedChange, setSelectedChange] = useState<number | undefined>();
+  const change = selectedChange ?? Math.floor(step / 3) % PACKAGE_CHANGES.length;
+  const value = PACKAGE_CHANGES[change]!;
   return (
     <ShowcaseCard id="c-agent-output" caption="Inspect command output, test counts and dependency changes.">
       <Column relaxed>
@@ -191,6 +249,7 @@ function AgentOutputCard() {
         <PackageInfo title={value.title} major={value.major} added={value.added} removed={value.removed}
           currentVersion={value.currentVersion} newVersion={value.newVersion}
           dependencies={value.dependencies} testID="section-demo-agent-output" />
+        <Button small ghost onPress={() => setSelectedChange((change + 1) % PACKAGE_CHANGES.length)}>Inspect next dependency</Button>
         <EnvironmentVariables copy title="Deployment settings" items={[
           { name: "ASSET_BUCKET", value: "studio-preview", required: true },
           { name: "LOG_LEVEL", value: "info" },
@@ -207,7 +266,7 @@ function VoiceCard() {
   return (
     <ShowcaseCard id="c-voice" caption="AudioPlayer plays the reply. Pick a phrase in Transcription to seek.">
       <Column snug>
-        <AudioPlayer source={require("../../public/voice-sample.m4a")} accessibilityLabel="Voice reply" currentTime={value} onCurrentTimeChange={setValue} />
+        <AudioPlayer source={require("../../public/voice-sample.m4a")} accessibilityLabel="Voice reply" showSkip showMute currentTime={value} onCurrentTimeChange={setValue} />
         <Transcription segments={VOICE_SEGMENTS} currentTime={value} onSeek={setValue} label="Reply transcript" testID="section-demo-voice" />
       </Column>
     </ShowcaseCard>
@@ -215,6 +274,7 @@ function VoiceCard() {
 }
 
 export function Cards() {
+  const [check, setCheck] = useState(0);
   return (
     <ShowcaseGrid minTileWidth={440}>
       <ChatCard />
@@ -226,10 +286,11 @@ export function Cards() {
         <FlowEditor readOnly showZoom label="Release checks" testID="section-demo-agent-workflow"
           nodes={[
             { id: "plan", label: "Planned checks", entry: true, x: 0, y: 48 },
-            { id: "test", label: "Running tests", running: true, x: 264, y: 0 },
-            { id: "lint", label: "Waiting to lint", pending: true, x: 264, y: 112 },
+            { id: "test", label: check === 0 ? "Running tests" : "Tests passed", running: check === 0, x: 264, y: 0 },
+            { id: "lint", label: ["Waiting to lint", "Checking lint", "Lint passed"][check]!, pending: check === 0, running: check === 1, x: 264, y: 112 },
           ]}
-          edges={[{ id: "tests", from: "plan", to: "test", running: true }, { id: "lint", from: "plan", to: "lint", pending: true }]} />
+          edges={[{ id: "tests", from: "plan", to: "test", running: check === 0 }, { id: "lint", from: "plan", to: "lint", pending: check === 0, running: check === 1 }]} />
+        <Button small ghost onPress={() => setCheck((check + 1) % 3)}>{["Finish tests", "Finish lint", "Replay checks"][check]}</Button>
       </ShowcaseCard>
       <CodeBlockCard />
     </ShowcaseGrid>

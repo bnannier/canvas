@@ -5,19 +5,34 @@ import type { PlaygroundInput } from "../../../scope";
 import { applyPlaygroundElement, playgroundCode } from "../../../playground-example";
 
 export default function Example(scope: ExampleScope) {
-  const { Confirmation } = scope;
+  const { Stateful, Button, Confirmation, Typography, Column } = scope;
   return (
-<Confirmation icon="terminal" title="Run rm -rf dist?" destructive description="The command runs in this project." />
+<Stateful initial="">
+  {(decision, setDecision) => decision ? <Column snug>
+    <Typography small>{decision}</Typography>
+    <Button small outline onPress={() => setDecision("")}>Review again</Button>
+  </Column> : <Confirmation icon="fileText" title="Apply the proposed wording?"
+    description="Update the selected requirement in this sample plan."
+    onApprove={() => setDecision("Wording updated")} onDeny={() => setDecision("Original wording kept")} />}
+</Stateful>
   );
 }
 
 Example.playground = {
   "Confirmation": {
-    code: (input: PlaygroundInput) => playgroundCode({"code":"<Confirmation icon=\"terminal\" title=\"Run rm -rf dist?\" destructive description=\"The command runs in this project.\" />","start":0,"end":117,"component":"Confirmation","attributes":[{"name":"icon","source":"icon=\"terminal\""},{"name":"title","source":"title=\"Run rm -rf dist?\""},{"name":"destructive","source":"destructive"},{"name":"description","source":"description=\"The command runs in this project.\""}]}, input),
+    code: (input: PlaygroundInput) => playgroundCode({"code":"\n<Stateful initial=\"\">\n  {(decision, setDecision) => decision ? <Column snug>\n    <Typography small>{decision}</Typography>\n    <Button small outline onPress={() => setDecision(\"\")}>Review again</Button>\n  </Column> : <Confirmation icon=\"fileText\" title=\"Apply the proposed wording?\"\n    description=\"Update the selected requirement in this sample plan.\"\n    onApprove={() => setDecision(\"Wording updated\")} onDeny={() => setDecision(\"Original wording kept\")} />}\n</Stateful>","start":218,"end":462,"component":"Confirmation","attributes":[{"name":"icon","source":"icon=\"fileText\""},{"name":"title","source":"title=\"Apply the proposed wording?\""},{"name":"description","source":"description=\"Update the selected requirement in this sample plan.\""},{"name":"onApprove","source":"onApprove={() => setDecision(\"Wording updated\")}"},{"name":"onDeny","source":"onDeny={() => setDecision(\"Original wording kept\")}"}]}, input),
     render: (scope: ExampleScope, input: PlaygroundInput) => {
-  const { Confirmation } = scope;
+  const { Stateful, Button, Confirmation, Typography, Column } = scope;
       return (
-applyPlaygroundElement((<Confirmation icon="terminal" title="Run rm -rf dist?" destructive description="The command runs in this project." />), input, scope.Confirmation)
+
+<Stateful initial="">
+  {(decision, setDecision) => decision ? <Column snug>
+    <Typography small>{decision}</Typography>
+    <Button small outline onPress={() => setDecision("")}>Review again</Button>
+  </Column> : applyPlaygroundElement((<Confirmation icon="fileText" title="Apply the proposed wording?"
+    description="Update the selected requirement in this sample plan."
+    onApprove={() => setDecision("Wording updated")} onDeny={() => setDecision("Original wording kept")} />), input, scope.Confirmation)}
+</Stateful>
       );
     },
   },

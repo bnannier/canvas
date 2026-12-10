@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode, type RefAttributes } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode, type RefAttributes, type RefObject } from "react";
 import { Animated, Easing, type TextInput as RNTextInput } from "react-native";
-import { View, Text, GlassSurface, useTheme, useFillStyle, useControllableState, FOCUS_RESET, LoopView, createLoopChannel, useReducedMotion, useContainerWidth, type LayoutStyle } from "../../style/index.js";
+import { View, Text, Pressable, GlassSurface, useTheme, useFillStyle, useControllableState, FOCUS_RESET, LoopView, createLoopChannel, useReducedMotion, useContainerWidth, type LayoutStyle } from "../../style/index.js";
 import { AnatomyPart, AnatomyScope, useAnatomyPart, type AnatomyTarget } from "../../style/anatomy.js";
 import { usePinnedFocus } from "../../style/interaction-override.js";
 import { focusInto } from "../../style/accessibility-focus.js";
@@ -60,7 +60,15 @@ export interface ChatQuestionAnswerData {
   customText?: string;
 }
 
+/** A snapshot of a passage. Stable message identity survives later source edits. */
+export interface ChatQuote {
+  messageId: string | number;
+  text: string;
+}
+
 interface MessageActionCallbacks {
+  /** Resolve a proposed replacement for this message. The host saves the decision. */
+  onReviewEdit?: (messageId: string | number, editId: string, decision: "accept" | "dismiss") => void;
   /** The app owns action handling, persistence, and removing resolved actions. */
   onAction?: (messageId: string | number, actionId: string) => void;
 }
@@ -92,6 +100,10 @@ export interface ChatMessageData {
    * `activity` row it sits in the expanded panel under the markdown.
    */
   body?: ReactNode;
+  /** Quoted context saved with this turn. */
+  quote?: ChatQuote;
+  /** Preview a replacement for this passage. A changed original cannot be accepted. */
+  proposedEdit?: { id: string; original: string; replacement: string };
   author?: string;
   provider?: string;
   /** Application-supplied provider mark; give the image/icon an accessible provider name. */
@@ -150,6 +162,9 @@ export interface ChatThreadProps extends QuestionCallbacks, MessageActionCallbac
   pendingIcon?: ReactNode;
   label?: string;
   emptyState?: ReactNode;
+  /** Project context and starter prompts for an empty thread. A custom emptyState takes precedence. */
+  welcome?: { title: string; recap: string; nextStep: string; prompts: readonly string[] };
+  onSelectPrompt?: (prompt: string) => void;
   plain?: boolean;
   /** Flat, compact monospace terminal transcript. */
   terminal?: boolean;
@@ -175,7 +190,10 @@ export interface ChatComposerProps {
   value: string;
   onChangeText: (value: string) => void;
   /** Receives the trimmed draft. The app owns clearing the draft and starting transport. */
-  onSend: (value: string) => void;
+  onSend: (value: string, quote?: ChatQuote) => void;
+  /** Controlled quoted context, kept separately from the editable draft. */
+  quote?: ChatQuote;
+  onRemoveQuote?: () => void;
   placeholder?: string;
   composerLabel?: string;
   sendLabel?: string;
@@ -490,10 +508,23 @@ export function createChat(skin: s.ChatSkin, parts: Partial<ChatParts> = {}) {
     return props.message.activity ? <ActivityLine {...props} /> : <SpokenRow {...props} />;
   }
 
-  function SpokenRow({ message, plain, terminal, assistant, onOpenAttachment, onAction, testID, anatomy, alone, ...questionProps }: RowProps) {
+  function QuotedPassage({ quote, onRemove, disabled }: { quote: ChatQuote; onRemove?: () => void; disabled?: boolean }) {
+    const { tokens } = useTheme();
+    return <View style={s.activityBody(tokens)}>
+      <Text style={skin.muted(tokens)}>Quoted passage</Text>
+      <Text selectable numberOfLines={3} style={skin.body(tokens)}>{quote.text}</Text>
+      {onRemove && <Button small ghost disabled={disabled} onPress={onRemove}>Remove quote</Button>}
+    </View>;
+  }
+
+  function SpokenRow({ message, plain, terminal, assistant, onOpenAttachment, onAction, onReviewEdit, testID, anatomy, alone, ...questionProps }: RowProps) {
     const { tokens } = useTheme();
     const fill = useFillStyle("ChatMessage");
-    const actionsDisabled = !!(questionProps.disabled || questionProps.pending || message.streaming || !onAction);
+    const busy = !!(questionProps.disabled || questionProps.pending || message.streaming);
+    const actionsDisabled = busy || !onAction;
+    const edit = message.proposedEdit;
+    const staleEdit = edit && message.content !== edit.original;
+    const reviewDisabled = busy || !onReviewEdit;
     const user = message.role === "user";
     const author = message.author ?? (user ? "You" : message.role === "system" ? "System" : "Assistant");
     const desk = assistant && !terminal;
@@ -518,10 +549,20 @@ export function createChat(skin: s.ChatSkin, parts: Partial<ChatParts> = {}) {
         <Text style={terminal ? s.terminalLabel(tokens) : skin.label(tokens)}>{terminal ? `${user ? "❯" : message.role === "system" ? "·" : "●"} ${author}` : author}</Text>
         {message.provider ? <Text style={terminal ? s.terminalMuted(tokens) : skin.muted(tokens)}>{message.provider}</Text> : null}
       </View>}
+      {message.quote && <QuotedPassage quote={message.quote} />}
       {message.content ? <AnatomyPart part={anatomy?.body}><View>
         {user && !terminal ? <Bubble secondary={desk}>{message.content}</Bubble> : content}
         {message.streaming && !terminal && !hasBody ? <Caret lineHeight={desk ? 21 : 21.7} /> : null}
       </View></AnatomyPart> : null}
+      {edit && <View style={s.activityBody(tokens)}>
+        <Text style={skin.label(tokens)}>Proposed edit</Text>
+        <Text selectable style={body}>{edit.replacement}</Text>
+        {staleEdit && <Text accessibilityLiveRegion="polite" style={skin.muted(tokens)}>The original passage has changed.</Text>}
+        <View style={s.questionButtons}>
+          <Button small primary disabled={reviewDisabled || staleEdit} onPress={() => onReviewEdit?.(message.id, edit.id, "accept")}>Accept</Button>
+          <Button small ghost disabled={reviewDisabled} onPress={() => onReviewEdit?.(message.id, edit.id, "dismiss")}>Dismiss</Button>
+        </View>
+      </View>}
       {hasBody && bodyNode(message.body)}
       {message.role === "assistant" && message.questions?.length ? <Questions key={message.id} message={message} terminal={terminal} assistant={desk} {...questionProps} /> : null}
       {!terminal && !desk && message.notice ? <GlassSurface static layer="content" tint={tokens["warning-soft"]} style={s.notice(tokens)}><Icon circleAlert decorative size={14} color={tokens.warning} /><Text style={s.noticeText(tokens)}>{message.notice}</Text></GlassSurface> : null}
@@ -549,7 +590,63 @@ export function createChat(skin: s.ChatSkin, parts: Partial<ChatParts> = {}) {
     return <Thread {...props} framed />;
   }
 
-  function Thread({ messages, pending, pendingLabel = "Assistant is thinking…", pendingIcon, label = "Conversation", emptyState, plain, terminal, flush, assistant, onOpenAttachment, testID, style, disabled, onAction, onQuestionAnswerChange, onSubmitQuestionAnswers, onQuestionIndexChange, framed }: ChatThreadProps & { framed: boolean }) {
+  function WelcomePrompt({ prompt, index, disabled, onSelect }: {
+    prompt: string; index: number; disabled?: boolean; onSelect?: (prompt: string) => void;
+  }) {
+    const { tokens } = useTheme();
+    const reduced = useReducedMotion();
+    const [hovered, setHovered] = useState(false);
+    const [focused, setFocused] = useState(false);
+    const [pressed, setPressed] = useState(false);
+    const [motion] = useState(() => new Animated.Value(0));
+    const [arrival] = useState(() => new Animated.Value(0));
+    const locked = disabled || !onSelect;
+    const active = !locked && (hovered || focused);
+    useIsomorphicLayoutEffect(() => {
+      if (reduced) return;
+      arrival.setValue(10);
+      const animation = Animated.timing(arrival, {
+        toValue: 0, duration: CHAT_RISE.duration, delay: Math.min(index, 4) * 55,
+        easing: Easing.bezier(...CHAT_RISE.curve), useNativeDriver: supportsNativeDriver,
+      });
+      animation.start();
+      return () => animation.stop();
+    }, [arrival, index, reduced]);
+    useIsomorphicLayoutEffect(() => {
+      if (reduced) return;
+      const animation = Animated.spring(motion, {
+        toValue: !locked && pressed ? -1 : active ? 1 : 0, stiffness: 290,
+        damping: 23, mass: 0.7, useNativeDriver: supportsNativeDriver,
+      });
+      animation.start();
+      return () => animation.stop();
+    }, [active, locked, motion, pressed, reduced]);
+    const range = [-1, 0, 1];
+    const travel = motion.interpolate({ inputRange: range, outputRange: [1, 0, -4] });
+    const scale = motion.interpolate({ inputRange: range, outputRange: [0.975, 1, 1.01] });
+    const arrow = motion.interpolate({ inputRange: range, outputRange: [0, 0, 3] });
+    return <View style={s.promptCell}>
+      <Pressable accessibilityRole="button" accessibilityLabel={prompt} disabled={locked}
+        accessibilityState={{ disabled: locked }} onPress={() => onSelect?.(prompt)}
+        onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)}
+        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+        onPressIn={() => setPressed(true)} onPressOut={() => setPressed(false)}>
+        <Animated.View style={reduced ? undefined : { transform: [{ translateY: Animated.add(arrival, travel) }, { scale }] }}>
+          <Card outlined calloutCorners panel selected={active || (!locked && pressed)} dimmed={locked}>
+            <View style={s.promptIcons}>
+              <Icon {...(index === 0 ? { sparkles: true } : { messageSquare: true })} decorative size={18} color={tokens.primary} />
+              <Animated.View style={reduced ? undefined : { transform: [{ translateX: arrow }] }}>
+                <Icon arrowUpRight decorative size={16} color={active ? tokens.primary : tokens["muted-foreground"]} />
+              </Animated.View>
+            </View>
+            <Text style={[skin.body(tokens), s.promptLabel]}>{prompt}</Text>
+          </Card>
+        </Animated.View>
+      </Pressable>
+    </View>;
+  }
+
+  function Thread({ messages, pending, pendingLabel = "Assistant is thinking…", pendingIcon, label = "Conversation", emptyState, welcome, onSelectPrompt, plain, terminal, flush, assistant, onOpenAttachment, testID, style, disabled, onAction, onReviewEdit, onQuestionAnswerChange, onSubmitQuestionAnswers, onQuestionIndexChange, framed }: ChatThreadProps & { framed: boolean }) {
     const { tokens } = useTheme();
     const fill = useFillStyle("ChatThread");
     const streaming = messages.some((message) => message.streaming);
@@ -573,14 +670,21 @@ export function createChat(skin: s.ChatSkin, parts: Partial<ChatParts> = {}) {
     useIsomorphicLayoutEffect(() => { previous.current = keys; });
     return (
       <Frame layer="content" onLayout={width.onLayout} style={[fill, s.thread, framed && !terminal ? s.frame(tokens) : null, framed && flush ? s.flush : null, style]} testID={testID}>
-        <Scroller follows list label={label} streaming={streaming}>
-          {!messages.length && !pending ? <View style={[s.empty, gutter]}>{emptyState}</View> : null}
+        <Scroller follows list showJump={desk} jumpLabel="Jump to latest" label={label} streaming={streaming}>
+          {!messages.length && !pending ? <View style={[s.empty, gutter]}>{emptyState ?? (welcome && <View style={s.welcome}>
+            <Text accessibilityRole="header" style={[skin.body(tokens), s.welcomeTitle]}>{welcome.title}</Text>
+            <Text style={skin.body(tokens)}>{welcome.recap}</Text>
+            <View style={s.promptGrid}>
+              {[welcome.nextStep, ...welcome.prompts].map((prompt, index) =>
+                <WelcomePrompt key={prompt} prompt={prompt} index={index} disabled={disabled} onSelect={onSelectPrompt} />)}
+            </View>
+          </View>)}</View> : null}
           {rows.map(({ message, index, items }) => {
             const turn = index > 0 && (message.role === "user") !== (messages[index - 1].role === "user");
             return <MessageScrollerItem key={message.id} id={String(message.id)} style={{ ...gutter, ...(desk && index > 0 && { marginTop: turn ? s.TURN_GAP : s.BLOCK_GAP }) }}>
               <RowEntrance enter={entering.has(message.id)}>
                 {items ? <ActivityRun items={items} assistant={desk} />
-                  : <MessageRow anatomy={anatomyOf(message, index)} message={message} plain={plain} terminal={terminal} assistant={desk} onOpenAttachment={onOpenAttachment} onAction={onAction} disabled={disabled} pending={pending || streaming} onQuestionAnswerChange={onQuestionAnswerChange} onSubmitQuestionAnswers={onSubmitQuestionAnswers} onQuestionIndexChange={onQuestionIndexChange} />}
+                  : <MessageRow anatomy={anatomyOf(message, index)} message={message} plain={plain} terminal={terminal} assistant={desk} onOpenAttachment={onOpenAttachment} onAction={onAction} onReviewEdit={onReviewEdit} disabled={disabled} pending={pending || streaming} onQuestionAnswerChange={onQuestionAnswerChange} onSubmitQuestionAnswers={onSubmitQuestionAnswers} onQuestionIndexChange={onQuestionIndexChange} />}
               </RowEntrance>
             </MessageScrollerItem>;
           })}
@@ -591,12 +695,18 @@ export function createChat(skin: s.ChatSkin, parts: Partial<ChatParts> = {}) {
   }
 
   function ChatComposer(props: ChatComposerProps & { flush?: boolean }) {
-    return <Composer {...props} framed />;
+    const editor = useRef<RNTextInput>(null);
+    return <Composer {...props} editor={editor} framed />;
   }
 
-  function Composer({ value, onChangeText, onSend, terminal, autoFocus, placeholder = "Message the assistant…", composerLabel = "Message", sendLabel = "Send message", stopLabel = "Stop response", streaming, onStop, sendsOnEnter, tools, maxLength, disabled, sendDisabled, pending, onAttach, attachments, onRemoveAttachment, attaching, footer, meta, assistant, testID, framed, flush }: ChatComposerProps & { framed: boolean; flush?: boolean }) {
+  function Composer({ editor, value, onChangeText, onSend, quote, onRemoveQuote, terminal, autoFocus, placeholder = "Message the assistant…", composerLabel = "Message", sendLabel = "Send message", stopLabel = "Stop response", streaming, onStop, sendsOnEnter, tools, maxLength, disabled, sendDisabled, pending, onAttach, attachments, onRemoveAttachment, attaching, footer, meta, assistant, testID, framed, flush }: ChatComposerProps & { editor: RefObject<RNTextInput | null>; framed: boolean; flush?: boolean }) {
     const { tokens } = useTheme();
-    const editor = useRef<RNTextInput>(null);
+    const previousQuote = useRef(quote);
+    useIsomorphicLayoutEffect(() => {
+      const previous = previousQuote.current;
+      previousQuote.current = quote;
+      if (quote && !disabled && (previous?.messageId !== quote.messageId || previous.text !== quote.text)) editor.current?.focus();
+    }, [quote, disabled]);
     const [focusedState, setFocused] = useState(false);
     // An InteractionOverride's pinned focus shows the focused look (src/style/interaction-override.tsx).
     const focused = usePinnedFocus(!disabled) || focusedState;
@@ -615,7 +725,8 @@ export function createChat(skin: s.ChatSkin, parts: Partial<ChatParts> = {}) {
     const narrow = desk && width.width > 0 && width.width < s.NARROW_WIDTH;
     const send = () => {
       if (!canSend) return;
-      onSend(value.trim());
+      if (quote) onSend(value.trim(), quote);
+      else onSend(value.trim());
       if (terminal) editor.current?.focus();
     };
     const onKeyPress: TextareaProps["onKeyPress"] = (event) => {
@@ -653,6 +764,10 @@ export function createChat(skin: s.ChatSkin, parts: Partial<ChatParts> = {}) {
       <View ref={part?.ref} onLayout={(event) => { part?.onLayout?.(); width.onLayout(event); }} style={[framed && !terminal ? null : fill, terminal ? s.terminalComposer(tokens, focused) : desk ? [s.assistantComposer, narrow ? s.assistantNarrowGutter : null] : s.composer(tokens)]} testID={framed && !terminal ? undefined : testID}>
         {!desk && !terminal ? staged : null}
         <Surface static layer="control" stateBorder={focused} style={terminal ? s.terminalComposerSurface(tokens, focused) : desk ? s.assistantComposerSurface(tokens, focused) : s.composerSurface(tokens, focused)}>
+          {quote && <QuotedPassage quote={quote} onRemove={onRemoveQuote && (() => {
+            onRemoveQuote();
+            editor.current?.focus();
+          })} disabled={disabled} />}
           {desk || terminal ? staged : null}
           <View style={terminal ? s.terminalComposerRow : desk ? s.assistantComposerRow : s.composerRow}>
             {terminal ? <Text aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={s.terminalPrompt(tokens, disabled)}>❯</Text> : null}
@@ -673,6 +788,7 @@ export function createChat(skin: s.ChatSkin, parts: Partial<ChatParts> = {}) {
   }
 
   function Chat(props: ChatProps) {
+    const editor = useRef<RNTextInput>(null);
     const { tokens } = useTheme();
     const fill = useFillStyle("Chat");
     // The hand-off's parts in its order: Thread, Assistant message, User message, Avatar,
@@ -687,8 +803,11 @@ export function createChat(skin: s.ChatSkin, parts: Partial<ChatParts> = {}) {
     const ChatFrame = props.terminal ? View : GlassSurface;
     return <AnatomyScope><ChatAnatomyContext.Provider value={anatomy}><AnatomyPart part={threadPart}>
       <ChatFrame layer="content" style={[fill, s.root, props.terminal ? null : s.frame(tokens), props.flush && !props.terminal ? s.flush : null, props.style]} testID={props.testID}>
-        <Thread {...props} framed={false} style={undefined} testID={props.testID ? `${props.testID}-thread` : undefined} />
-        <Composer {...props} streaming={props.streaming ?? (!!props.onStop && props.messages.some((message) => message.streaming))} framed={false} testID={props.testID ? `${props.testID}-composer` : undefined} />
+        <Thread {...props} onSelectPrompt={props.onSelectPrompt && (prompt => {
+          props.onSelectPrompt?.(prompt);
+          editor.current?.focus();
+        })} framed={false} style={undefined} testID={props.testID ? `${props.testID}-thread` : undefined} />
+        <Composer {...props} editor={editor} streaming={props.streaming ?? (!!props.onStop && props.messages.some((message) => message.streaming))} framed={false} testID={props.testID ? `${props.testID}-composer` : undefined} />
       </ChatFrame>
     </AnatomyPart></ChatAnatomyContext.Provider></AnatomyScope>;
   }

@@ -88,12 +88,12 @@ export const CALENDAR_EVENTS: CalendarEvent[] = [
 
 /** The Chat card's opening thread (the hand-off's CHAT0). */
 export const CHAT_THREAD: ChatMessageData[] = [
-  { id: 1, role: "assistant", provider: "Claude", content: "Hi. Ask how any Canvas component sizes itself, or which props it takes." },
+  { id: 1, role: "assistant", content: "Hi. Ask how any Canvas component sizes itself, or which props it takes." },
   { id: 2, role: "user", content: "Does Card take a style prop?" },
-  { id: 3, role: "assistant", provider: "Claude", content: "No. There is no style escape hatch. Use the semantic booleans: `<Card raised selected>`." },
+  { id: 3, role: "assistant", content: "Use `raised` for elevation and `selected` for selection. For example: `<Card raised selected>`. The parent layout sets its width." },
 ];
 
-/** The canned replies the Chat card answers with, in turn. */
+/** Local examples for the Canvas chat playground. */
 export const CHAT_REPLIES = [
   "Every component takes its width from its parent: a Container step, a Row span or a Grid cell.",
   "Glass is a ThemeProvider mode, so one switch moves every surface to its own tint layer.",

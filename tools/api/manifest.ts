@@ -39,6 +39,7 @@ export const publicApi: Readonly<Record<string, ApiEntry>> = {
   ChatMessageData: { kind: "type", docs: "components/chat" },
   ChatAttachmentData: { kind: "type", docs: "components/chat" },
   ChatQuestionData: { kind: "type", docs: "components/chat" },
+  ChatQuote: { kind: "type", docs: "components/chat" },
   ChatQuestionAnswerData: { kind: "type", docs: "components/chat" },
   // src/atoms
   Autocomplete: { kind: "component", docs: "components/autocomplete" },

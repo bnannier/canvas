@@ -27,7 +27,7 @@ export const ChatThread = components.ChatThread;
 export const ChatMessage = components.ChatMessage;
 /** A controlled multiline draft with send and stop, staged files, a tools row and an anchored footer. */
 export const ChatComposer = components.ChatComposer;
-export type { ChatProps, ChatThreadProps, ChatMessageProps, ChatComposerProps, ChatMessageData, ChatAttachmentData, ChatQuestionData, ChatQuestionAnswerData } from "./chat.shared.js";
+export type { ChatProps, ChatQuote, ChatThreadProps, ChatMessageProps, ChatComposerProps, ChatMessageData, ChatAttachmentData, ChatQuestionData, ChatQuestionAnswerData } from "./chat.shared.js";
 
 /** Safe document Markdown shared with Chat, including template sections, lists and tables. */
 export const Markdown = createMarkdown(markdownSkin, { Checkbox, DataTable, Divider });

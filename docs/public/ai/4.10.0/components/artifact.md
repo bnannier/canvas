@@ -3,7 +3,7 @@
 Package: @nannier/canvas
 Version: 4.10.0
 Status: source-snapshot (not proof of an npm release)
-Source SHA-256: 2a223f8415177259eda0754778d80737f7039c9a6453636a2de004221ba3f51a
+Source SHA-256: 7a3a0d2dd55f253017103df5f49fbe32b5d647f942c9e6643720b9cc0fa93e59
 
 Source: `src/organisms/artifact/artifact.md`
 Human reference: https://canvas.nannier.com/components/artifact
@@ -94,10 +94,13 @@ Give each panel its own column. The row stacks when the panels need more room. A
 
 ```tsx
 <Row stacks>
-  <Column span={7}><Stateful initial="">
-    {(draft, setDraft) => <Chat style={{ height: 320 }} value={draft} onChangeText={setDraft} onSend={() => {}}
+  <Column span={7}><Stateful initial={{ draft: "", comments: [] as string[] }}>
+    {(state, setState) => <Chat style={{ height: 320 }} value={state.draft}
+      onChangeText={draft => setState({ ...state, draft })}
+      onSend={comment => setState({ draft: "", comments: [...state.comments, comment] })}
       messages={[{ id: "request", role: "user", content: "Draft the release notes." },
-        { id: "reply", role: "assistant", content: "The release notes are ready for review." }]} />}
+        { id: "reply", role: "assistant", content: "The release notes are ready for review." },
+        ...state.comments.map((content, id) => ({ id, role: "user" as const, content }))]} />}
   </Stateful></Column>
   <Column span={5}><Artifact title="Release notes" description="Ready" style={{ height: 320 }}>
     <Typography body>The workspace menu remembers your last project.</Typography>

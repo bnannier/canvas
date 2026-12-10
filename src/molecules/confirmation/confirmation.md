@@ -5,7 +5,15 @@ Ask before an agent deletes data, spends money, or sends something. Place the qu
 ## Usage
 
 ```tsx
-<Confirmation icon="terminal" title="Run rm -rf dist?" destructive description="The command runs in this project." />
+
+<Stateful initial="">
+  {(decision, setDecision) => decision ? <Column snug>
+    <Typography small>{decision}</Typography>
+    <Button small outline onPress={() => setDecision("")}>Review again</Button>
+  </Column> : <Confirmation icon="fileText" title="Apply the proposed wording?"
+    description="Update the selected requirement in this sample plan."
+    onApprove={() => setDecision("Wording updated")} onDeny={() => setDecision("Original wording kept")} />}
+</Stateful>
 ```
 
 ## Variants

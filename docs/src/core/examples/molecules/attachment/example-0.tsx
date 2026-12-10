@@ -5,27 +5,42 @@ import type { PlaygroundInput } from "../../../scope";
 import { applyPlaygroundElement, playgroundCode } from "../../../playground-example";
 
 export default function Example(scope: ExampleScope) {
-  const { Attachment, AttachmentGroup } = scope;
+  const { Stateful, Attachment, AttachmentGroup, Button, Column } = scope;
   return (
-<AttachmentGroup label="Attached files">
-  <Attachment name="report.pdf" uploading progress={0.4} onRemove={() => {}} />
-  <Attachment name="diagram.png" icon="fileImage" description="PNG · 880 KB" />
-  <Attachment name="notes.txt" error onRetry={() => {}} onRemove={() => {}} />
-</AttachmentGroup>
+<Stateful initial={{ removed: false, failed: true }}>
+  {(state, setState) => <Column snug>
+    <AttachmentGroup label="Attached files">
+      <Attachment name="diagram.png" icon="fileImage" description="PNG · 880 KB" />
+      {!state.removed && <Attachment name="notes.txt" error={state.failed}
+        description={state.failed ? "Upload interrupted" : "Ready to send"}
+        onRetry={state.failed ? () => setState({ ...state, failed: false }) : undefined}
+        onRemove={() => setState({ ...state, removed: true })} />}
+    </AttachmentGroup>
+    {state.removed && <Button small outline onPress={() => setState({ removed: false, failed: false })}>Attach notes again</Button>}
+  </Column>}
+</Stateful>
   );
 }
 
 Example.playground = {
   "Attachment": {
-    code: (input: PlaygroundInput) => playgroundCode({"code":"<AttachmentGroup label=\"Attached files\">\n  <Attachment name=\"report.pdf\" uploading progress={0.4} onRemove={() => {}} />\n  <Attachment name=\"diagram.png\" icon=\"fileImage\" description=\"PNG · 880 KB\" />\n  <Attachment name=\"notes.txt\" error onRetry={() => {}} onRemove={() => {}} />\n</AttachmentGroup>","start":43,"end":120,"component":"Attachment","attributes":[{"name":"name","source":"name=\"report.pdf\""},{"name":"uploading","source":"uploading"},{"name":"progress","source":"progress={0.4}"},{"name":"onRemove","source":"onRemove={() => {}}"}]}, input),
+    code: (input: PlaygroundInput) => playgroundCode({"code":"\n<Stateful initial={{ removed: false, failed: true }}>\n  {(state, setState) => <Column snug>\n    <AttachmentGroup label=\"Attached files\">\n      <Attachment name=\"diagram.png\" icon=\"fileImage\" description=\"PNG · 880 KB\" />\n      {!state.removed && <Attachment name=\"notes.txt\" error={state.failed}\n        description={state.failed ? \"Upload interrupted\" : \"Ready to send\"}\n        onRetry={state.failed ? () => setState({ ...state, failed: false }) : undefined}\n        onRemove={() => setState({ ...state, removed: true })} />}\n    </AttachmentGroup>\n    {state.removed && <Button small outline onPress={() => setState({ removed: false, failed: false })}>Attach notes again</Button>}\n  </Column>}\n</Stateful>","start":144,"end":221,"component":"Attachment","attributes":[{"name":"name","source":"name=\"diagram.png\""},{"name":"icon","source":"icon=\"fileImage\""},{"name":"description","source":"description=\"PNG · 880 KB\""}]}, input),
     render: (scope: ExampleScope, input: PlaygroundInput) => {
-  const { Attachment, AttachmentGroup } = scope;
+  const { Stateful, Attachment, AttachmentGroup, Button, Column } = scope;
       return (
-<AttachmentGroup label="Attached files">
-  {applyPlaygroundElement((<Attachment name="report.pdf" uploading progress={0.4} onRemove={() => {}} />), input, scope.Attachment)}
-  <Attachment name="diagram.png" icon="fileImage" description="PNG · 880 KB" />
-  <Attachment name="notes.txt" error onRetry={() => {}} onRemove={() => {}} />
-</AttachmentGroup>
+
+<Stateful initial={{ removed: false, failed: true }}>
+  {(state, setState) => <Column snug>
+    <AttachmentGroup label="Attached files">
+      {applyPlaygroundElement((<Attachment name="diagram.png" icon="fileImage" description="PNG · 880 KB" />), input, scope.Attachment)}
+      {!state.removed && <Attachment name="notes.txt" error={state.failed}
+        description={state.failed ? "Upload interrupted" : "Ready to send"}
+        onRetry={state.failed ? () => setState({ ...state, failed: false }) : undefined}
+        onRemove={() => setState({ ...state, removed: true })} />}
+    </AttachmentGroup>
+    {state.removed && <Button small outline onPress={() => setState({ removed: false, failed: false })}>Attach notes again</Button>}
+  </Column>}
+</Stateful>
       );
     },
   },

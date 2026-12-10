@@ -7,6 +7,8 @@ first, then `README.md`, then `DECISIONS.md`, then the phase you are on.
 
 The owner requested a fresh sub-session per phase with only that phase's context. Follow the phase file, the relevant reference and shared Canvas conventions. Coordinate shared registries through the parent. Use the [phase checklist](TODO.md) for progress. All AI components belong in the AI docs room. The owner authorized measured whole-kit budget increases per phase; see DECISIONS section 12.1. The local docs browser can be reached through the Chrome debugging endpoint on port 9222.
 
+The follow-on [Canvas assistant experience plan](assistant-experience.md) covers the new chat interactions, AI playgrounds and local Argus adoption.
+
 ## Debrief: what has happened so far
 
 - **The request.** The owner asked for the AI chat components of shadcn.io

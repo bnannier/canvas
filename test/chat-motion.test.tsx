@@ -1,5 +1,5 @@
 import { afterEach, expect, it, spyOn } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ChatMessage, ChatThread, type ChatMessageData } from "../src/organisms/chat/chat.tsx";
 import { chatEnteringRows } from "../src/organisms/chat/chat.logic.ts";
 import { CHAT_CARET, CHAT_RISE } from "../src/organisms/chat/chat.motion.ts";
@@ -51,4 +51,23 @@ it("matches the v4 dot keyframes and first-dot lead, rise travel and caret step"
   expect(CHAT_CARET.period).toBe(1000);
   expect(trackAt(CHAT_CARET, 0.2)).toBe(1);
   expect(trackAt(CHAT_CARET, 0.75)).toBe(0);
+});
+
+it("keeps welcome cards still under Reduce Motion and locks disabled prompts", () => {
+  const reduced = spyOn(motion, "useReducedMotion").mockReturnValue(true);
+  const selected: string[] = [];
+  try {
+    const view = (disabled: boolean) => <ThemeProvider solid><ChatThread messages={[]} disabled={disabled}
+      welcome={{ title: "Plan", recap: "Choose a starter", nextStep: "Outline the first milestone", prompts: ["Identify the acceptance criteria"] }}
+      onSelectPrompt={prompt => selected.push(prompt)} /></ThemeProvider>;
+    const { rerender } = render(view(false));
+    const card = screen.getByRole("button", { name: "Identify the acceptance criteria" });
+    fireEvent.focus(card);
+    expect((card.firstElementChild as HTMLElement).style.transform).toBe("");
+    fireEvent.click(card);
+    rerender(view(true));
+    expect(card.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(card);
+    expect(selected).toEqual(["Identify the acceptance criteria"]);
+  } finally { reduced.mockRestore(); }
 });
