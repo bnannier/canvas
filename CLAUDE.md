@@ -9,6 +9,16 @@ Use the repository's configured author identity. Do not add AI author or co-auth
 trailers, generated-by signatures, or assistant session links to commits or pull
 requests. Shared tool settings disable automatic attribution; keep them in force.
 
+## Only Canvas's own tests live here (owner, 2026-12-10)
+
+The tests that test Canvas, and the fixtures, snapshots, reference images and mock data they read, belong in
+this repository. Nothing a run produces does: test results, reports, audit runs and sheets, logs, screenshots,
+recordings and measurements go to the one folder chosen for test data on this computer (the Argus desktop app's
+first-run question and Settings › This computer, or `ARGUS_DATA_DIR`). Tools write there through
+`scripts/data-dir.mjs` (the audit through `tools/audit/home.ts`, Playwright through `e2e/support/test-output.ts`),
+which refuse a folder inside the checkout. On CI, Playwright writes in the job's own workspace, which the
+workflow uploads and throws away.
+
 ## Release-only GitHub CI/CD — 2026-10-31
 
 The owner requires GitHub CI/CD to run only when releasing, never automatically
