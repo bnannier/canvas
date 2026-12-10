@@ -2,13 +2,15 @@
  * Run with the docs server up: bun tools/v4/verify-charts.ts
  * Writes fresh paired PNGs, difference images and measurements; sends no images to a service.
  */
+// @ts-expect-error: a plain ES module shared with the Argus and server repositories, without type declarations.
+import { dataDirFor } from "../../scripts/data-dir.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { chromium, type Locator } from "playwright";
 import sharp from "sharp";
 
 const ROOT = resolve(import.meta.dir, "handoff");
-const OUT = resolve(import.meta.dir, "../../.v4-reference/charts-verification");
+const OUT = dataDirFor("canvas", "v4-reference", "charts-verification");
 const appURL = process.env.CHARTS_URL ?? "http://localhost:8081";
 const server = Bun.serve({ port: 0, hostname: "127.0.0.1", async fetch(req) {
   const file = Bun.file(join(ROOT, decodeURIComponent(new URL(req.url).pathname)));

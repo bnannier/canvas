@@ -50,10 +50,10 @@
 // are gone does not linger. Exit status: 0, 1 when a sheet could not be written, 2 for a
 // usage error.
 
+import { auditHome } from "./home.ts";
 import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import sharp, { type OverlayOptions } from "sharp";
-import { ROOT } from "../../e2e/support/routes.ts";
 import { RELEASE_FLAGS, STATE_FLAGS } from "../../e2e/support/state-recipes.ts";
 import { LOOKS, SURFACES, WIDTHS, components, type Look, type Surface, type WidthKey } from "./inventory.ts";
 import type { Box, RowPlatform } from "./probe-math.ts";
@@ -768,7 +768,7 @@ async function main(): Promise<number> {
   const started = Date.now();
   let selection: ReturnType<typeof currentCells>;
   try {
-    selection = currentCells(ROOT, args);
+    selection = currentCells(auditHome(), args);
   } catch (error) {
     console.error(`audit:sheets: ${(error as Error).message}`);
     return 2;
@@ -792,7 +792,7 @@ async function main(): Promise<number> {
   }
   let failed = 0;
   const results = (await pool(jobs, 4, async (job) => {
-    const base = join(ROOT, CURRENT_DIR, job.slug, "sheets");
+    const base = join(auditHome(), CURRENT_DIR, job.slug, "sheets");
     // A component's or page's own sheets are cleared before they are written, so a sheet whose cells are gone does not linger.
     const clear = (pattern: RegExp) => {
       for (const name of existsSync(base) ? readdirSync(base) : []) if (pattern.test(name)) rmSync(join(base, name));
@@ -830,10 +830,10 @@ async function main(): Promise<number> {
   const under = results.filter((r) => r.scale < MIN_SCALE - 1e-9);
   if (under.length) console.log(`  under    ${under.length} sheet(s) under ${MIN_SCALE}: a card on them is too large to draw at ${MIN_SCALE} within ${MAX_EDGE} px even alone, and is drawn as large as it can be`);
   for (const smallest of [...results].sort((a, b) => a.scale - b.scale).slice(0, 3)) {
-    console.log(`  smallest ${relative(ROOT, smallest.path)}: ${smallest.scale.toFixed(2)} px per layout unit (${smallest.width}x${smallest.height})`);
+    console.log(`  smallest ${smallest.path}: ${smallest.scale.toFixed(2)} px per layout unit (${smallest.width}x${smallest.height})`);
   }
   console.log(`  time     ${(ms / 1000).toFixed(1)} s`);
-  console.log(`  output   ${relative(ROOT, join(ROOT, CURRENT_DIR))}/<slug>/sheets/`);
+  console.log(`  output   ${join(auditHome(), CURRENT_DIR)}/<slug>/sheets/`);
   return failed ? 1 : 0;
 }
 

@@ -28,9 +28,9 @@
 //
 // It writes nothing. Exit status: 0, or 2 for a usage error.
 
+import { auditHome } from "./home.ts";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { ROOT } from "../../e2e/support/routes.ts";
 import {
   CONTRAST_METHODS,
   cellSamplers,
@@ -244,7 +244,7 @@ async function main(): Promise<number> {
   }
   let selection: ReturnType<typeof currentCells>;
   try {
-    selection = currentCells(ROOT, args);
+    selection = currentCells(auditHome(), args);
   } catch (error) {
     console.error(`audit:calibrate: ${(error as Error).message}`);
     return 2;

@@ -43,10 +43,11 @@
 // its reason is the record), 1 when a cell failed or the capture stopped early, 2 for a
 // refusal or a usage error.
 
+import { auditHome } from "./home.ts";
 import { spawn, execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { ROOT } from "../../e2e/support/routes.ts";
 import { stateSpecsOf } from "../../e2e/support/state-recipes.ts";
 import { components, pages } from "./inventory.ts";
@@ -188,9 +189,9 @@ async function main(): Promise<number> {
   const packageVersion = (JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { version: string }).version;
   const startedAt = new Date();
   const id = runDirName(startedAt, "web", sha);
-  const runDir = join(ROOT, RUNS_DIR, id);
+  const runDir = join(auditHome(), RUNS_DIR, id);
   if (existsSync(runDir)) {
-    console.error(`audit:web: ${relative(ROOT, runDir)} already exists`);
+    console.error(`audit:web: ${runDir} already exists`);
     return 2;
   }
   mkdirSync(runDir, { recursive: true });
@@ -317,7 +318,7 @@ async function main(): Promise<number> {
   if (served) console.log(`  served   ${describeServed(served)}`);
   if (outcome.refusal !== null) {
     console.error(`  refused  ${outcome.refusal}`);
-    console.log(`  manifest ${relative(ROOT, manifestPath)}`);
+    console.log(`  manifest ${manifestPath}`);
     return outcome.exit;
   }
   console.log(
@@ -334,7 +335,7 @@ async function main(): Promise<number> {
   for (const miss of summary.unreached.slice(0, 20)) console.log(`  unreached ${miss.id}: ${miss.reason.split("\n")[0]}`);
   if (summary.unreached.length > 20) console.log(`  unreached ... and ${summary.unreached.length - 20} more (manifest.json)`);
   if (unreadable) console.log(`  warning  ${unreadable} unreadable line(s) in ${CELLS_FILE}`);
-  console.log(`  output   ${relative(ROOT, runDir)}`);
+  console.log(`  output   ${runDir}`);
   return outcome.exit;
 }
 

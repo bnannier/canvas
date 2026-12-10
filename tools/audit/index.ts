@@ -40,10 +40,10 @@
 //
 // Exit status: 0, or 2 for a usage error.
 
+import { auditHome } from "./home.ts";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { RELEASE_FLAGS, STATE_FLAGS, STATE_NAMES, stateSpecsOf } from "../../e2e/support/state-recipes.ts";
-import { ROOT } from "../../e2e/support/routes.ts";
 import { AXE_IMPACTS, type CellAnalysis, type RegionAnalysis } from "./analyze.ts";
 import { COMPONENTS_DIR, PAGES_DIR } from "./checklists.ts";
 import { LOOKS, SURFACES, WIDTHS, components, pages, NATIVE_CELLS_PER_VARIANT, WEB_CELLS_PER_VARIANT, type Platform } from "./inventory.ts";
@@ -812,7 +812,7 @@ function main(): number {
   const started = Date.now();
   let result: IndexResult;
   try {
-    result = buildIndex(ROOT, { runs: args.runs, only: args.only });
+    result = buildIndex(auditHome(), { runs: args.runs, only: args.only });
   } catch (error) {
     console.error(`audit:index: ${(error as Error).message}`);
     return 2;

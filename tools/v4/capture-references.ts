@@ -1,4 +1,4 @@
-// Photographs the vendored v4 design hand-off (tools/v4/handoff) into .v4-reference/, the
+// Photographs the vendored v4 design hand-off (tools/v4/handoff) into <data folder>/canvas/v4-reference/, the
 // design images Lookout's design-parity judge compares the docs against (lookout.config.ts
 // `design:`), and that a person compares side by side with a docs page.
 //
@@ -18,12 +18,14 @@
 //
 // The hand-off loads Google Fonts and a QR script from a CDN, so this needs the network.
 
+// @ts-expect-error: a plain ES module shared with the Argus and server repositories, without type declarations.
+import { dataDirFor } from "../../scripts/data-dir.mjs";
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { chromium, type Page } from "playwright";
 
 const ROOT = resolve(import.meta.dir, "handoff");
-const OUT = resolve(import.meta.dir, "../../.v4-reference");
+const OUT = dataDirFor("canvas", "v4-reference");
 const args = process.argv.slice(2);
 const only = args.includes("--only") ? args[args.indexOf("--only") + 1] : undefined;
 const schemes = args.includes("--light-only")

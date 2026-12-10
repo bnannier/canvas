@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { resolve } from "node:path";
+import { testOutput } from "../support/test-output";
 
 const CI = !!process.env.CI;
 const repo = resolve(__dirname, "../..");
@@ -22,8 +23,8 @@ export default defineConfig({
   workers: CI ? 4 : undefined,
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  outputDir: resolve(repo, "test-results/smoke-app"),
-  reporter: [[CI ? "github" : "list"], ["html", { outputFolder: resolve(repo, "playwright-report/smoke-app"), open: "never" }]],
+  outputDir: testOutput("test-results/smoke-app"),
+  reporter: [[CI ? "github" : "list"], ["html", { outputFolder: testOutput("playwright-report/smoke-app"), open: "never" }]],
   use: {
     baseURL,
     locale: "en-US",

@@ -12,7 +12,7 @@ What reads it:
   scheme in the hand-off, sampled through a 2D canvas. The kit's oklch conversion
   (`src/style/color.ts`) is held to them by `test/v4-accent.test.ts`.
 - `capture-references.ts`: photographs the hand-off pages and cards into
-  `.v4-reference/` (gitignored) as the design images Lookout's design-parity judge
+  `<data folder>/canvas/v4-reference/` (the folder chosen for test data) as the design images Lookout's design-parity judge
   compares the docs against.
 
 - `derive-detail-specs.ts` (`bun run v4:specs`, `--check` in `v4:specs:check`): runs the

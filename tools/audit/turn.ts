@@ -42,6 +42,7 @@
 // runs are still recorded); 2 for a usage error or a refusal (a stale export, an unknown
 // slug), read off the capture's run manifests as well as its exit status (`captureVerdict`).
 
+import { auditHome } from "./home.ts";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -579,10 +580,10 @@ async function runSteps(plan: TurnPlan, args: Pick<TurnArgs, "devices">, recorde
       } else if (step.kind === "capture") {
         if (!base) throw new Error("a web capture before the turn's server started");
         const argv = step.argv.map((a) => (a === `--base=${BASE_PLACEHOLDER}` ? `--base=${base}` : a));
-        const before = runIds(ROOT);
+        const before = runIds(auditHome());
         note(`$ ${shell(argv)}`);
         const code = await runCommand(argv);
-        const made = newRuns(ROOT, before, step.run, step.slugs, new Date().toISOString(), { base });
+        const made = newRuns(auditHome(), before, step.run, step.slugs, new Date().toISOString(), { base });
         recorded.push(...made.rows);
         const verdict = captureVerdict(code, made.runs);
         if (verdict.kind === "none" || verdict.kind === "refused") {
@@ -607,10 +608,10 @@ async function runSteps(plan: TurnPlan, args: Pick<TurnArgs, "devices">, recorde
           return 1;
         }
       } else if (step.kind === "native") {
-        const before = runIds(ROOT);
+        const before = runIds(auditHome());
         note(`$ ${shell(step.argv)}`);
         const code = await runCommand(step.argv);
-        const made = newRuns(ROOT, before, "native", step.slugs, new Date().toISOString(), { native: true });
+        const made = newRuns(auditHome(), before, "native", step.slugs, new Date().toISOString(), { native: true });
         recorded.push(...made.rows);
         const verdict = captureVerdict(code, made.runs);
         if (verdict.kind === "none") {
@@ -636,7 +637,7 @@ async function runSteps(plan: TurnPlan, args: Pick<TurnArgs, "devices">, recorde
         record();
       } else {
         note(`read these (the index first; each sheet's title names the runs its tiles come from):`);
-        for (const slug of plan.slugs) for (const line of sheetLines(ROOT, slug)) console.log(line);
+        for (const slug of plan.slugs) for (const line of sheetLines(auditHome(), slug)) console.log(line);
       }
     }
   } finally {

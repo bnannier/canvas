@@ -21,6 +21,9 @@ import { MATERIAL_OVERLAY_RECIPES, TOAST_RECIPE } from "./e2e/support/overlay-re
 import { MATERIAL_ROUTES, nativeMaterialRoutes, nativeMaterialTarget } from "./e2e/support/material-routes.ts";
 import { fitElementForScreenshot } from "./e2e/support/docs.ts";
 import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+// @ts-expect-error: a plain ES module shared with the Argus and server repositories, without type declarations.
+import { chosenFolder } from "./scripts/data-dir.mjs";
 
 // ---------------------------------------------------------------------------
 // Routes: every component page, element-shot on the preview card (the 3-up
@@ -150,7 +153,7 @@ states["button-group-held"] = {
 // ---------------------------------------------------------------------------
 // The v4 hand-off parity pass (target "v4"). Every docs page the hand-off draws is shot
 // whole at 1440 in the hand-off's default look (dark, glass, violet) and judged one to one
-// against its reference image in .v4-reference/dark (tools/v4/capture-references.ts
+// against its reference image in <data folder>/canvas/v4-reference/dark (tools/v4/capture-references.ts
 // photographs the vendored hand-off, tools/v4/handoff). The owner's rule (2026-10-28): the
 // docs and the kit match the hand-off pixel for pixel, dimensions and responsiveness
 // included, so every divergence is a finding unless the never-file list settles it.
@@ -164,8 +167,11 @@ states["button-group-held"] = {
 // use, tok, prevnext (V4_SECTIONS, below).
 // ---------------------------------------------------------------------------
 
-const REFERENCE = "./.v4-reference/dark";
-const reference = (file: string) => (existsSync(`${REFERENCE}/${file}`) ? `${REFERENCE}/${file}` : undefined);
+// The references live in the folder chosen for test data (tools/v4/capture-references.ts writes them there); with no
+// folder chosen, as on CI, no page has a design reference.
+const CHOSEN = chosenFolder() as string | null;
+const REFERENCE = CHOSEN ? join(CHOSEN, "canvas", "v4-reference", "dark") : null;
+const reference = (file: string) => (REFERENCE && existsSync(join(REFERENCE, file)) ? join(REFERENCE, file) : undefined);
 
 // The docs scroll an inner view ([data-page-scroll]), not the window, so a full-page
 // screenshot shows one window's worth. The whole page is photographed by growing the

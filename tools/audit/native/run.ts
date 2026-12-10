@@ -31,6 +31,7 @@
 // animation scales 0) and every change is undone on the way out, on success, failure or
 // Ctrl-C.
 
+import { auditHome } from "../home.ts";
 import { execFileSync, spawn } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
@@ -211,7 +212,7 @@ async function main() {
   for (const platform of options.platforms) {
     const device = await resolveDevice(platform, options.devices[platform]);
     if (!(await device.isInstalled(AUDIT_APP_ID))) throw new Error(`${AUDIT_APP_ID} is not installed on ${device.id}: run bun run audit:native:build -- --platform=${platform}`);
-    const dir = join(ROOT, ".audit", "runs", `${stamp}-${platform}-${sha.slice(0, 7)}`);
+    const dir = join(auditHome(), ".audit", "runs", `${stamp}-${platform}-${sha.slice(0, 7)}`);
     await mkdir(dir, { recursive: true });
     const queue = buildQueue(platform, options);
     setups.push({ run: { platform, device, dir, queue, dev: options.dev }, device, info: await device.info(), prepared: [], restored: null, started: Date.now() });

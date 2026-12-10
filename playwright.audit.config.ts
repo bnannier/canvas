@@ -27,12 +27,15 @@
  */
 import { defineConfig } from "@playwright/test";
 import base, { CHROMIUM_ARGS, DOCS_SERVER } from "./playwright.config";
+import { join } from "node:path";
+import { auditHome } from "./tools/audit/home.ts";
 import { workersFrom } from "./tools/audit/web-capture.ts";
 
 export default defineConfig({
   testDir: "./e2e/audit",
   testMatch: "**/*.audit.ts",
-  outputDir: "./.audit/test-results",
+  // Playwright's own output goes beside the runs, in the folder chosen for test data, never in the checkout.
+  outputDir: join(auditHome(), ".audit", "test-results"),
   globalSetup: "./e2e/audit/global-setup.ts",
   fullyParallel: true,
   forbidOnly: true,

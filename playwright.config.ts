@@ -37,6 +37,7 @@
  * existed, and every page.evaluate waited forever, about one Firefox test in 8,000 on
  * the E2E soak. Move to 1.64.0 when it is released and drop the override then.
  */
+import { testOutput } from "./e2e/support/test-output";
 import { defineConfig, devices, type PlaywrightTestOptions, type PlaywrightWorkerOptions, type Project } from "@playwright/test";
 
 const CI = !!process.env.CI;
@@ -117,9 +118,10 @@ export default defineConfig({
   expect: {
     timeout: 10_000,
   },
+  outputDir: testOutput("test-results"),
   reporter: CI
-    ? [["github"], ["html", { open: "never" }]]
-    : [["list"], ["html", { open: "on-failure" }]],
+    ? [["github"], ["html", { open: "never", outputFolder: testOutput("playwright-report") }]]
+    : [["list"], ["html", { open: "on-failure", outputFolder: testOutput("playwright-report") }]],
 
   use: {
     ...devices["Desktop Chrome"],

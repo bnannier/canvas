@@ -56,10 +56,10 @@
 // structure verdict depends on its peers' current captures, which a later re-capture can
 // change. Exit status: 0, or 2 for a usage error.
 
+import { auditHome } from "./home.ts";
 import { existsSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import sharp from "sharp";
-import { ROOT } from "../../e2e/support/routes.ts";
 import { RELEASE_FLAGS, STATE_FLAGS } from "../../e2e/support/state-recipes.ts";
 import type { A11yNode, A11ySnapshot } from "./native/a11y.ts";
 import { TARGET_FLOORS, flagsOf, over, parseCssColor, type Box, type ProbeSummary, type ProbeTarget, type ProbeText, type RowPlatform } from "./probe-math.ts";
@@ -1264,7 +1264,7 @@ async function main(): Promise<number> {
   const started = Date.now();
   let selection: ReturnType<typeof currentCells>;
   try {
-    selection = currentCells(ROOT, args);
+    selection = currentCells(auditHome(), args);
   } catch (error) {
     console.error(`audit:analyze: ${(error as Error).message}`);
     return 2;
@@ -1278,7 +1278,7 @@ async function main(): Promise<number> {
   const flags = Object.entries(totals.flags).sort((a, b) => b[1] - a[1]);
   console.log(`  flags     ${flags.length ? flags.map(([flag, n]) => `${flag} ${n}`).join(", ") : "none"}`);
   console.log(`  time      ${(ms / 1000).toFixed(1)} s (${totals.analyzed ? (ms / totals.analyzed).toFixed(1) : "0"} ms a cell)`);
-  console.log(`  output    ${ANALYSIS_FILE} beside each cell's probe under ${relative(ROOT, join(ROOT, ".audit", "runs"))}`);
+  console.log(`  output    ${ANALYSIS_FILE} beside each cell's probe under ${join(auditHome(), ".audit", "runs")}`);
   return 0;
 }
 

@@ -23,9 +23,9 @@
 // deleted; remove one by hand once it is known to be dead. Exit status: 0, 1 when a link
 // of the view is broken after the prune, or 2 for a usage error.
 
+import { auditHome } from "./home.ts";
 import { rmSync } from "node:fs";
 import { join, relative } from "node:path";
-import { ROOT } from "../../e2e/support/routes.ts";
 import { brokenLinks, buildIndex, builtSelection, CURRENT_FILE, type IndexResult } from "./index.ts";
 import { capturesById, cellMatches, CURRENT_DIR, listRuns, loadCells, parseToolArgs, pickRuns, readJsonFile, resolveOnly, type AuditRun, type CapturedCell, type OnlyTargets } from "./runs.ts";
 import { PLATFORMS } from "./inventory.ts";
@@ -155,7 +155,7 @@ function main(): number {
   const keep = args.keep ?? DEFAULT_KEEP;
   let outcome: PruneOutcome;
   try {
-    outcome = pruneRuns(ROOT, { keep, only: args.only, runs: args.runs, dryRun: args.dryRun });
+    outcome = pruneRuns(auditHome(), { keep, only: args.only, runs: args.runs, dryRun: args.dryRun });
   } catch (error) {
     console.error(`audit:prune: ${(error as Error).message}`);
     return 2;
@@ -165,7 +165,7 @@ function main(): number {
   const verb = args.dryRun ? "would be removed" : "removed";
   console.log(`audit:prune${args.dryRun ? " (dry run)" : ""}: ${removing.length} of ${outcome.decisions.length} run(s) ${verb}, keeping ${keep} capture(s) of every cell`);
   for (const decision of outcome.decisions) {
-    console.log(`  ${decision.remove ? (args.dryRun ? "would remove" : "removed") : "kept"}  ${relative(ROOT, decision.run.dir)}: ${decision.reason}`);
+    console.log(`  ${decision.remove ? (args.dryRun ? "would remove" : "removed") : "kept"}  ${relative(auditHome(), decision.run.dir)}: ${decision.reason}`);
   }
   const view = join(CURRENT_DIR, CURRENT_FILE);
   if (args.dryRun) {
