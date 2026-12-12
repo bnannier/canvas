@@ -154,8 +154,8 @@ import { Carousel as CarouselIOS } from "../../../src/organisms/carousel/carouse
 import { Carousel as CarouselAndroid } from "../../../src/organisms/carousel/carousel.android.js";
 import { Toast as ToastAndroid, ToastProvider as ToastProviderAndroid, useToast as useToastAndroid } from "../../../src/organisms/toast/toast.android.js";
 import { Chip as ChipAndroid } from "../../../src/atoms/chip/chip.android.js";
-import { DragDropProvider as DragDropProviderIOS, DropZone as DropZoneIOS, Draggable as DraggableIOS, DragHandle as DragHandleIOS } from "../../../src/organisms/drag-drop/drag-drop.ios.js";
-import { DragDropProvider as DragDropProviderAndroid, DropZone as DropZoneAndroid, Draggable as DraggableAndroid, DragHandle as DragHandleAndroid } from "../../../src/organisms/drag-drop/drag-drop.android.js";
+import { DragDropProvider as DragDropProviderIOS, DropZone as DropZoneIOS, Draggable as DraggableIOS, DragHandle as DragHandleIOS, ReorderControls as ReorderControlsIOS } from "../../../src/organisms/drag-drop/drag-drop.ios.js";
+import { DragDropProvider as DragDropProviderAndroid, DropZone as DropZoneAndroid, Draggable as DraggableAndroid, DragHandle as DragHandleAndroid, ReorderControls as ReorderControlsAndroid } from "../../../src/organisms/drag-drop/drag-drop.android.js";
 import { DashboardGrid as DashboardGridIOS } from "../../../src/organisms/dashboard-grid/dashboard-grid.ios.js";
 import { DashboardGrid as DashboardGridAndroid } from "../../../src/organisms/dashboard-grid/dashboard-grid.android.js";
 // MetricBreakdown's iOS build injects the iOS Chip, which aliases the web skin, over the
@@ -209,7 +209,7 @@ export const PLATFORM_SKINS: Record<"ios" | "android", Record<string, unknown>> 
     Stepper: StepperIOS, InputOTP: InputOTPIOS, Collapsible: CollapsibleIOS,
     Carousel: CarouselIOS,
     Board: BoardIOS, BreadcrumbItem: BreadcrumbItemIOS,
-    DragDropProvider: DragDropProviderIOS, DropZone: DropZoneIOS, Draggable: DraggableIOS, DragHandle: DragHandleIOS,
+    DragDropProvider: DragDropProviderIOS, DropZone: DropZoneIOS, Draggable: DraggableIOS, DragHandle: DragHandleIOS, ReorderControls: ReorderControlsIOS,
     DashboardGrid: DashboardGridIOS, GeoMap: GeoMapIOS,
   },
   android: {
@@ -245,7 +245,7 @@ export const PLATFORM_SKINS: Record<"ios" | "android", Record<string, unknown>> 
     Carousel: CarouselAndroid, Toast: ToastAndroid, ToastProvider: ToastProviderAndroid, useToast: useToastAndroid,
     Chip: ChipAndroid,
     Board: BoardAndroid, BreadcrumbItem: BreadcrumbItemAndroid,
-    DragDropProvider: DragDropProviderAndroid, DropZone: DropZoneAndroid, Draggable: DraggableAndroid, DragHandle: DragHandleAndroid,
+    DragDropProvider: DragDropProviderAndroid, DropZone: DropZoneAndroid, Draggable: DraggableAndroid, DragHandle: DragHandleAndroid, ReorderControls: ReorderControlsAndroid,
     DashboardGrid: DashboardGridAndroid, MetricBreakdown: MetricBreakdownAndroid, GeoMap: GeoMapAndroid,
   },
 };

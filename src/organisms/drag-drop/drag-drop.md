@@ -9,7 +9,7 @@ It runs on iOS, Android, and the web from one PanResponder + Animated code path,
 <!-- only: ios android -->
 It runs on every platform Canvas supports from one PanResponder + Animated code path,
 <!-- /only -->
-and the grip is keyboard- and screen-reader-operable: press Space to grab, the arrow keys to move, Space to drop, Escape to cancel.
+and the grip is keyboard- and screen-reader-operable: press Space to grab, the arrow keys to move, Space to drop, Escape to cancel. `ReorderControls` puts the same move on a pair of buttons, for anyone who would rather press than drag.
 
 The reading direction is respected throughout. In a right-to-left locale a `horizontal` zone lays its items out right to left, so the first position is the rightmost one, the drop indicator meets the row's right edge, and the two horizontal arrows swap roles (Left Arrow moves forward, Right Arrow back, per the WAI-ARIA practices). Vertical lists and the up/down arrows read the same way in both directions.
 
@@ -65,6 +65,41 @@ accent edge and wash across it.
     </Draggable>
   </DropZone>
 </DragDropProvider>
+```
+
+### Move controls
+
+`ReorderControls` is the non-drag way to move an item: a Move up / Move down pair that sits beside the grip inside the `Draggable`. A press runs the same grab, step and drop the arrow keys run, so the move arrives through the zone's `onDrop` with the same insertion index, announced once as a completed move. The list says which item is first and which is last (`atStart`, `atEnd`); the controls dim there and say so, because a zone's items are measured on demand rather than enumerated, so the kit has no order of its own to read between drags. The item's `Draggable` label names them, so "Move Design review up" needs no second label.
+
+```tsx
+<Stateful initial={["Design review", "Write the tests", "Ship the release"]}>
+  {(tasks, setTasks) => (
+    <DragDropProvider>
+      <DropZone id="list" label="Tasks" onDrop={(e) => {
+        const from = tasks.indexOf(String(e.data));
+        const next = tasks.filter((t) => t !== tasks[from]);
+        next.splice(e.index, 0, tasks[from]);
+        setTasks(next);
+      }}>
+        <Column snug>
+          {tasks.map((task, index) => (
+            <Draggable key={task} id={task} data={task} label={task}>
+              <Card compact>
+                <Row between alignCenter>
+                  <Typography small>{task}</Typography>
+                  <Row snug alignCenter>
+                    <DragHandle label={`Reorder ${task}`} />
+                    <ReorderControls atStart={index === 0} atEnd={index === tasks.length - 1} />
+                  </Row>
+                </Row>
+              </Card>
+            </Draggable>
+          ))}
+        </Column>
+      </DropZone>
+    </DragDropProvider>
+  )}
+</Stateful>
 ```
 
 ### Locked item
@@ -138,7 +173,7 @@ shared list is a flat array with a `zone` field, and `applyDrop` re-homes the ca
 
 ### Grip and fallback
 
-**Do** — Give each item a labeled `DragHandle` and keep a non-drag way to move it. The grip is a keyboard tab stop that grabs on Space and moves with the arrows; a `RowMenu` "Move to" beside it is a good extra path for pointer and assistive-tech users.
+**Do** — Give each item a labeled `DragHandle` and keep a non-drag way to move it. The grip is a keyboard tab stop that grabs on Space and moves with the arrows; `ReorderControls` beside it moves the item on a press, for a pointer that cannot hold a drag and for anyone who would rather not.
 
 ```tsx
 <DragDropProvider>
@@ -149,7 +184,7 @@ shared list is a flat array with a `zone` field, and `applyDrop` re-homes the ca
           <Typography small>Design review</Typography>
           <Row snug alignCenter>
             <DragHandle label="Reorder Design review" />
-            <RowMenu items={[{ label: "Move to Doing", icon: "arrowRight" }]} triggerLabel="Move Design review" />
+            <ReorderControls atStart />
           </Row>
         </Row>
       </Card>

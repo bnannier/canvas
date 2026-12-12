@@ -3,29 +3,35 @@
 import type { ExampleScope } from "../../../scope";
 
 export default function Example(scope: ExampleScope) {
-  const { Card, Draggable, DragDropProvider, DragHandle, DropZone, Typography, Row, Column } = scope;
+  const { Stateful, Card, Draggable, DragDropProvider, DragHandle, ReorderControls, DropZone, Typography, Row, Column } = scope;
   return (
-<DragDropProvider>
-  <DropZone bordered id="list" label="Tasks">
-    <Column snug>
-      <Draggable id="a" data={{ id: "a", zone: "list" }} label="Design review">
-        <Card>
-          <Row between alignCenter>
-            <Typography>Design review</Typography>
-            <DragHandle label="Reorder Design review" />
-          </Row>
-        </Card>
-      </Draggable>
-      <Draggable id="b" data={{ id: "b", zone: "list" }} disabled label="Locked task">
-        <Card>
-          <Row between alignCenter>
-            <Typography>Locked task</Typography>
-            <DragHandle label="Locked task" />
-          </Row>
-        </Card>
-      </Draggable>
-    </Column>
-  </DropZone>
-</DragDropProvider>
+<Stateful initial={["Design review", "Write the tests", "Ship the release"]}>
+  {(tasks, setTasks) => (
+    <DragDropProvider>
+      <DropZone id="list" label="Tasks" onDrop={(e) => {
+        const from = tasks.indexOf(String(e.data));
+        const next = tasks.filter((t) => t !== tasks[from]);
+        next.splice(e.index, 0, tasks[from]);
+        setTasks(next);
+      }}>
+        <Column snug>
+          {tasks.map((task, index) => (
+            <Draggable key={task} id={task} data={task} label={task}>
+              <Card compact>
+                <Row between alignCenter>
+                  <Typography small>{task}</Typography>
+                  <Row snug alignCenter>
+                    <DragHandle label={`Reorder ${task}`} />
+                    <ReorderControls atStart={index === 0} atEnd={index === tasks.length - 1} />
+                  </Row>
+                </Row>
+              </Card>
+            </Draggable>
+          ))}
+        </Column>
+      </DropZone>
+    </DragDropProvider>
+  )}
+</Stateful>
   );
 }

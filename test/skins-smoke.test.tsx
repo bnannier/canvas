@@ -446,6 +446,7 @@ const CASES: SkinCase[] = [
   { name: "DropZone", dir: "organisms/drag-drop", file: "drag-drop", props: { id: "z", label: "Zone" }, children: txt("Zone body") },
   { name: "Draggable", dir: "organisms/drag-drop", file: "drag-drop", props: { id: "d", data: {} }, children: txt("Card") },
   { name: "DragHandle", dir: "organisms/drag-drop", file: "drag-drop", props: { label: "Reorder" } },
+  { name: "ReorderControls", dir: "organisms/drag-drop", file: "drag-drop", props: { label: "Item" } },
   { name: "Drawer", dir: "organisms/drawer", file: "drawer", props: { open: true, onOpenChange: noop, left: true }, children: txt("Drawer panel content") },
   { name: "FilterPanel", dir: "organisms/filter-panel", file: "filter-panel", props: { groups: [{ title: "Status", options: [{ label: "Active", checked: true }, { label: "Archived" }] }] } },
   { name: "Navbar", dir: "organisms/navbars", file: "navbars", props: { brand: "Acme", links: ["Home", "Docs", "Pricing"], active: 0, actionLabel: "Sign in" } },

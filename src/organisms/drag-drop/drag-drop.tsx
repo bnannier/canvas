@@ -17,4 +17,6 @@ export const DropZone = dragDrop.DropZone;
 export const Draggable = dragDrop.Draggable;
 /** The grip that starts dragging its Draggable. */
 export const DragHandle = dragDrop.DragHandle;
-export type { DropEvent, DragDropProviderProps, DropZoneProps, DraggableProps, DragHandleProps } from "./drag-drop.shared.js";
+/** The Move up / Move down pair that moves its Draggable without a drag. */
+export const ReorderControls = dragDrop.ReorderControls;
+export type { DropEvent, DragDropProviderProps, DropZoneProps, DraggableProps, DragHandleProps, ReorderControlsProps } from "./drag-drop.shared.js";

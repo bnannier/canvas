@@ -372,6 +372,8 @@
   "RangePoint": "type",
   "Reasoning": "value",
   "ReasoningProps": "type",
+  "ReorderControls": "value",
+  "ReorderControlsProps": "type",
   "Responsive": "type",
   "Reveal": "value",
   "RevealGroup": "value",

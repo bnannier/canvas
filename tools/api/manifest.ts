@@ -464,6 +464,8 @@ export const publicApi: Readonly<Record<string, ApiEntry>> = {
   DropEvent: { kind: "type", docs: "components/drag-drop" },
   DropZone: { kind: "part", docs: "components/drag-drop" },
   DropZoneProps: { kind: "type", docs: "components/drag-drop" },
+  ReorderControls: { kind: "part", docs: "components/drag-drop" },
+  ReorderControlsProps: { kind: "type", docs: "components/drag-drop" },
   Drawer: { kind: "component", docs: "components/drawer" },
   DrawerProps: { kind: "type", docs: "components/drawer" },
   FilterGroup: { kind: "type", docs: "components/filter-panel" },

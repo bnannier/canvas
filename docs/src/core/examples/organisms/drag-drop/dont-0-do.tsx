@@ -3,7 +3,7 @@
 import type { ExampleScope } from "../../../scope";
 
 export default function Example(scope: ExampleScope) {
-  const { Card, Draggable, DragDropProvider, DragHandle, DropZone, RowMenu, Typography, Row } = scope;
+  const { Card, Draggable, DragDropProvider, DragHandle, ReorderControls, DropZone, Typography, Row } = scope;
   return (
 <DragDropProvider>
   <DropZone id="list" label="Tasks" style={{ width: 280, maxWidth: "100%", minHeight: 96 }}>
@@ -13,7 +13,7 @@ export default function Example(scope: ExampleScope) {
           <Typography small>Design review</Typography>
           <Row snug alignCenter>
             <DragHandle label="Reorder Design review" />
-            <RowMenu items={[{ label: "Move to Doing", icon: "arrowRight" }]} triggerLabel="Move Design review" />
+            <ReorderControls atStart />
           </Row>
         </Row>
       </Card>

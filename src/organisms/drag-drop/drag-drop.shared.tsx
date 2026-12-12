@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type ComponentType,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -16,6 +17,8 @@ import { PINNED_FOCUS_RING, useFocusRingStyle } from "../../style/pressable.js";
 import { useInteractionOverride } from "../../style/interaction-override.js";
 import { useSeamLimit } from "../../style/touch-seam.js";
 import { Icon } from "../../atoms/icon/icon.js";
+import { Button as WebButton } from "../../atoms/button/button.js";
+import { type ButtonProps } from "../../atoms/button/button.shared.js";
 import { AnatomyScope, useAnatomyPart, type AnatomyTarget } from "../../style/anatomy.js";
 import { useComposedRefs } from "../../style/use-composed-refs.js";
 import { type DragDropSkin } from "./drag-drop.styles.js";
@@ -51,6 +54,12 @@ import {
 //     operable with Space/Enter to grab, the arrow keys to move between zones and positions,
 //     Space/Enter to drop, Escape to cancel, announced through AccessibilityInfo. A consumer
 //     may ALSO offer a menu ("Move to …") as a further fallback; the two coexist.
+//   - `ReorderControls` is that fallback as a kit part: a Move up / Move down pair beside the
+//     grip, for a pointer that cannot drag (a tremor, a trackpad, a touch screen one-handed) and
+//     for anyone who would rather press a button than hold a gesture. It is NOT a second
+//     implementation of moving: a press runs the SAME grab-move-drop the arrow keys run, in one
+//     go, so the move arrives through the zone's `onDrop` with the same index convention and is
+//     announced once.
 //
 // Coordinate model: see drag-drop.geometry.ts. Everything is measured via `measureInWindow` and
 // expressed RELATIVE TO THE PROVIDER (a subtraction, so the web's viewport-vs-page scroll term
@@ -129,6 +138,27 @@ export interface DragHandleProps {
   style?: StyleProp<ViewStyle>;
 }
 
+export interface ReorderControlsProps {
+  /**
+   * The item is already first in its zone, so there is nowhere up to go: the up control dims and
+   * names the state instead of offering a move. The list that renders the items knows each one's
+   * position; the kit never guesses it, because a zone's items are MEASURED on demand rather than
+   * enumerated, so there is no order here to read between drags.
+   */
+  atStart?: boolean;
+  /** The item is already last in its zone: the down control dims the same way. */
+  atEnd?: boolean;
+  /**
+   * Overrides the name the controls use for the item. The item's `Draggable` label is the
+   * default, so a list that already named its items names these too.
+   */
+  label?: string;
+  /** E2E hook forwarded to the root element. */
+  testID?: string;
+  /** Outer layout composition only (width/flex within a parent), never a restyle hook. */
+  style?: StyleProp<ViewStyle>;
+}
+
 // ---- internal registry + snapshot types ------------------------------------
 
 interface ZoneEntry {
@@ -192,6 +222,8 @@ interface DragDropApi {
   movePointerDrag: (dx: number, dy: number) => void;
   endPointerDrag: () => void;
   startKeyboardDrag: (dragId: string) => void;
+  /** Grab, move one step and drop in one go: what ReorderControls does on a press. */
+  stepDrag: (dragId: string, move: KeyboardMove) => void;
   moveKeyboardDrag: (move: KeyboardMove) => void;
   commitKeyboardDrag: () => void;
   cancelKeyboardDrag: () => void;
@@ -208,6 +240,8 @@ const DraggableContext = createContext<{
   id: string;
   cardRef: RefObject<View | null>;
   disabled: boolean;
+  /** The item's accessible name, so a grip or a move control beside it names itself. */
+  label: string;
 } | null>(null);
 
 // Layout constants (px). The insertion line sits inset from the zone edges and a small gap off
@@ -215,6 +249,10 @@ const DraggableContext = createContext<{
 const INDICATOR_INSET = 4;
 const INDICATOR_GAP = 4;
 const SOURCE_OPACITY = 0.4;
+// The move controls sit as one tight pair, so they read as a single two-way control beside the
+// grip rather than as two unrelated buttons. Their look is the Button atom's, which is where
+// each platform's own face comes from.
+const CONTROLS: ViewStyle = { flexDirection: "row", alignItems: "center" };
 
 const S = StyleSheet.create({
   // box-none / none MUST come from StyleSheet.create for react-native-web to compile the
@@ -246,7 +284,10 @@ function measureRect(ref: RefObject<View | null>): Promise<Rect | null> {
 const HANDLE_HIT_SLOP = 8;
 
 /** Build the DragDrop family from a platform skin. */
-export function createDragDrop(skin: DragDropSkin) {
+/** The Button build the move controls render; the per-OS entry files pass their own. */
+export type DragDropButton = ComponentType<ButtonProps>;
+
+export function createDragDrop(skin: DragDropSkin, Button: DragDropButton = WebButton) {
   // The anatomy parts a docs AnatomyProvider numbers (src/style/anatomy.tsx), in the
   // hand-off's order: Drop zone, Draggable, Lifted item, Drop indicator. A zone or a
   // draggable drawn many times registers its first instance only: a part's handlers are
@@ -478,36 +519,64 @@ export function createDragDrop(skin: DragDropSkin) {
         announce(`${z?.label ?? "drop zone"}, position ${a.index + 1} of ${total}.`);
       };
 
-      const startKeyboardDrag: DragDropApi["startKeyboardDrag"] = (dragId) => {
+      /**
+       * The cursor a pointer-free move starts from: the item's own zone and its real position in
+       * it, measured the same way a pointer drag measures. Shared by the grip's Space grab and by
+       * ReorderControls' one-press move, so the two can never drift apart.
+       */
+      const openCursor = async (dragId: string): Promise<ActiveDrag | null> => {
         const d = draggables.current.get(dragId);
-        if (!d) return;
+        if (!d) return null;
+        const measured = await measureAll();
+        if (!measured) return null;
+        const { m } = measured;
+        const info = d.info.current;
+        const sourceZoneId = d.zoneId;
+        // Sort along the SOURCE ZONE's own main axis and direction, the same both zoneCards
+        // uses, so the cursor opens on the card's real position. Ranking a horizontal zone
+        // down Y says nothing about the order it reads in: cards of unequal height rank by
+        // their tops rather than along the row, and a row whose tops all agree is a pile of
+        // ties that resolves to whatever order the measure pass happened to build. Under RTL
+        // that row reads right to left, which is why the direction rides along too.
+        const horizontal = zones.current.get(sourceZoneId)?.horizontal ?? false;
+        const cards = sortByMainAxis(m.cardsByZone.get(sourceZoneId) ?? [], horizontal, isRTL());
+        const sourceIndex = Math.max(0, cards.findIndex((c) => c.id === dragId));
+        return {
+          ...m,
+          dragId,
+          data: info?.data,
+          label: info?.label ?? dragId,
+          sourceZoneId,
+          cardLocal: (m.cardsByZone.get(sourceZoneId) ?? []).find((c) => c.id === dragId)?.rect ?? { x: 0, y: 0, width: 0, height: 0 },
+          pointerLocalGrant: { x: 0, y: 0 },
+          overZoneId: sourceZoneId,
+          index: sourceIndex,
+          keyboard: true,
+        };
+      };
+
+      /**
+       * One press of a move control: open the cursor, step it once, drop. Nothing is published
+       * in between, so the item never flashes as lifted for a move it completes immediately, and
+       * `finish` makes the single announcement ("Moved X to position 2 in Y"). A step with
+       * nowhere to go changes nothing and says nothing.
+       */
+      const stepDrag: DragDropApi["stepDrag"] = (dragId, move) => {
         void (async () => {
-          const measured = await measureAll();
-          if (!measured) return;
-          const { m } = measured;
-          const info = d.info.current;
-          const sourceZoneId = d.zoneId;
-          // Sort along the SOURCE ZONE's own main axis and direction, the same both zoneCards
-          // uses, so the cursor opens on the card's real position. Ranking a horizontal zone
-          // down Y says nothing about the order it reads in: cards of unequal height rank by
-          // their tops rather than along the row, and a row whose tops all agree is a pile of
-          // ties that resolves to whatever order the measure pass happened to build. Under RTL
-          // that row reads right to left, which is why the direction rides along too.
-          const horizontal = zones.current.get(sourceZoneId)?.horizontal ?? false;
-          const cards = sortByMainAxis(m.cardsByZone.get(sourceZoneId) ?? [], horizontal, isRTL());
-          const sourceIndex = Math.max(0, cards.findIndex((c) => c.id === dragId));
-          const a: ActiveDrag = {
-            ...m,
-            dragId,
-            data: info?.data,
-            label: info?.label ?? dragId,
-            sourceZoneId,
-            cardLocal: (m.cardsByZone.get(sourceZoneId) ?? []).find((c) => c.id === dragId)?.rect ?? { x: 0, y: 0, width: 0, height: 0 },
-            pointerLocalGrant: { x: 0, y: 0 },
-            overZoneId: sourceZoneId,
-            index: sourceIndex,
-            keyboard: true,
-          };
+          const a = await openCursor(dragId);
+          if (!a) return;
+          const next = keyboardMove({ zoneId: a.overZoneId ?? a.sourceZoneId, index: a.index }, move, keyboardZones(a));
+          if (next.zoneId === a.overZoneId && next.index === a.index) return;
+          a.overZoneId = next.zoneId;
+          a.index = next.index;
+          finish(a, true);
+        })();
+      };
+
+      const startKeyboardDrag: DragDropApi["startKeyboardDrag"] = (dragId) => {
+        void (async () => {
+          const a = await openCursor(dragId);
+          if (!a) return;
           active.current = a;
           publishActive(a);
           announce(`Picked up ${a.label}. Use the arrow keys to move, Space to drop, Escape to cancel.`);
@@ -545,6 +614,7 @@ export function createDragDrop(skin: DragDropSkin) {
         startPointerDrag,
         movePointerDrag,
         endPointerDrag,
+        stepDrag,
         startKeyboardDrag,
         moveKeyboardDrag,
         commitKeyboardDrag,
@@ -680,7 +750,7 @@ export function createDragDrop(skin: DragDropSkin) {
     );
     const dragging = s.active && s.dragId === id && !s.keyboard;
     // Stable context value so DragHandle consumers don't re-render on every provider render.
-    const draggableCtx = useMemo(() => ({ id, cardRef, disabled }), [id, disabled]);
+    const draggableCtx = useMemo(() => ({ id, cardRef, disabled, label: label ?? id }), [id, disabled, label]);
 
     return (
       <DraggableContext.Provider value={draggableCtx}>
@@ -850,7 +920,48 @@ export function createDragDrop(skin: DragDropSkin) {
     );
   }
 
-  return { DragDropProvider, DropZone, Draggable, DragHandle };
+  // ---- ReorderControls ----------------------------------------------------
+  // The pointer-free pair that sits beside the grip. It owns no move logic of its own: a press
+  // hands the item's id and one step to the provider, which runs the grab-move-drop the arrow
+  // keys run and reports through the zone's `onDrop`. So a list that handles drops handles
+  // these too, with nothing extra wired, and the three ways to move an item (drag, arrow keys,
+  // these buttons) cannot disagree about where it lands.
+  function ReorderControls({ atStart = false, atEnd = false, label, testID, style }: ReorderControlsProps) {
+    const api = useContext(DragDropContext);
+    const drag = useContext(DraggableContext);
+    const name = label ?? drag?.label ?? "item";
+    // Outside a Draggable, or on a pinned one, the pair mounts inert rather than throwing: the
+    // DragHandle precedent, so a locked row keeps its shape while it cannot be moved.
+    const disabled = drag?.disabled ?? !api;
+    const step = (move: KeyboardMove) => {
+      if (disabled || !drag) return;
+      api?.stepDrag(drag.id, move);
+    };
+    return (
+      <View testID={testID} style={[CONTROLS, style]}>
+        <Button
+          icon
+          ghost
+          small
+          disabled={disabled || atStart}
+          iconLeft={<Icon arrowUp size={skin.handleIconSize} decorative />}
+          accessibilityLabel={atStart ? `${name} is first` : `Move ${name} up`}
+          onPress={() => step("prevIndex")}
+        />
+        <Button
+          icon
+          ghost
+          small
+          disabled={disabled || atEnd}
+          iconLeft={<Icon arrowDown size={skin.handleIconSize} decorative />}
+          accessibilityLabel={atEnd ? `${name} is last` : `Move ${name} down`}
+          onPress={() => step("nextIndex")}
+        />
+      </View>
+    );
+  }
+
+  return { DragDropProvider, DropZone, Draggable, DragHandle, ReorderControls };
 }
 
 // Fallbacks so a Draggable/DropZone/DragHandle rendered with no provider still mounts inertly

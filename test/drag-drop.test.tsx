@@ -4,7 +4,7 @@ import { AccessibilityInfo, I18nManager, Text, View } from "react-native";
 import type { ReactNode } from "react";
 import { ThemeProvider } from "../src/style/theme.tsx";
 // Web build (the alias serves <name>.tsx). All four members come from one factory call.
-import { DragDropProvider, DropZone, Draggable, DragHandle, type DropEvent } from "../src/organisms/drag-drop/drag-drop.tsx";
+import { DragDropProvider, DropZone, Draggable, DragHandle, ReorderControls, type DropEvent } from "../src/organisms/drag-drop/drag-drop.tsx";
 
 afterEach(cleanup);
 
@@ -385,5 +385,122 @@ describe("DragDrop RTL keyboard direction", () => {
       expect(dropped!.to).toBe("z1");
       expect(dropped!.index).toBe(1);
     });
+  });
+});
+
+// A single VERTICAL zone whose cards carry the kit's non-drag move controls beside the grip.
+// happy-dom lays nothing out, so the column's rects are stubbed the same way the row's are: the
+// controls open their cursor from measured geometry, exactly as the arrow keys do.
+const COLUMN_RECTS: Record<string, { x: number; y: number; width: number; height: number }> = {
+  column: { x: 0, y: 0, width: 320, height: 300 },
+  "row-a": { x: 0, y: 0, width: 320, height: 100 },
+  "row-b": { x: 0, y: 100, width: 320, height: 100 },
+  "row-c": { x: 0, y: 200, width: 320, height: 100 },
+};
+
+function stubColumnLayout() {
+  const original = Element.prototype.getBoundingClientRect;
+  Element.prototype.getBoundingClientRect = function (this: Element) {
+    const r = COLUMN_RECTS[this.getAttribute("data-testid") ?? ""];
+    if (!r) return original.call(this);
+    return {
+      x: r.x, y: r.y, left: r.x, top: r.y, right: r.x + r.width, bottom: r.y + r.height,
+      width: r.width, height: r.height, toJSON: () => ({}),
+    } as DOMRect;
+  };
+  return () => { Element.prototype.getBoundingClientRect = original; };
+}
+
+function Column({ onDrop, order = ["a", "b", "c"] }: { onDrop: (e: DropEvent) => void; order?: string[] }) {
+  const name: Record<string, string> = { a: "Task A", b: "Task B", c: "Task C" };
+  return (
+    <DragDropProvider>
+      <DropZone id="column" label="Column" onDrop={onDrop} testID="column">
+        {order.map((id, index) => (
+          <Draggable key={id} id={id} data={{ id }} label={name[id]} testID={`row-${id}`}>
+            <DragHandle label={`Reorder ${name[id]}`} />
+            <ReorderControls atStart={index === 0} atEnd={index === order.length - 1} />
+            <Text>{name[id]}</Text>
+          </Draggable>
+        ))}
+      </DropZone>
+    </DragDropProvider>
+  );
+}
+
+describe("DragDrop move controls", () => {
+  it("names each control for its own item and dims the ones with nowhere to go", () => {
+    const { container } = ui(<Column onDrop={() => {}} />);
+    expect(handle(container, "Task A is first")).not.toBeNull();
+    expect(handle(container, "Move Task A down")).not.toBeNull();
+    expect(handle(container, "Move Task B up")).not.toBeNull();
+    expect(handle(container, "Move Task B down")).not.toBeNull();
+    expect(handle(container, "Task C is last")).not.toBeNull();
+    expect(handle(container, "Task A is first").getAttribute("aria-disabled")).toBe("true");
+    expect(handle(container, "Task C is last").getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("reports a move up through the zone's onDrop, with the drag path's own index", async () => {
+    let dropped: DropEvent | null = null;
+    const restore = stubColumnLayout();
+    try {
+      const { container } = ui(<Column onDrop={(e) => { dropped = e; }} />);
+      fireEvent.click(handle(container, "Move Task B up"));
+      await flush();
+      expect(dropped).not.toBeNull();
+      expect(dropped!.id).toBe("b");
+      expect(dropped!.from).toBe("column");
+      expect(dropped!.to).toBe("column");
+      // The index is the insertion point over the list WITHOUT the moved card, the same
+      // convention a drag or an arrow-key move reports: B moving up lands at 0.
+      expect(dropped!.index).toBe(0);
+    } finally {
+      restore();
+    }
+  });
+
+  it("reports a move down as the next place", async () => {
+    let dropped: DropEvent | null = null;
+    const restore = stubColumnLayout();
+    try {
+      const { container } = ui(<Column onDrop={(e) => { dropped = e; }} />);
+      fireEvent.click(handle(container, "Move Task A down"));
+      await flush();
+      expect(dropped!.id).toBe("a");
+      expect(dropped!.index).toBe(1);
+    } finally {
+      restore();
+    }
+  });
+
+  it("announces the move once, as a completed move rather than a pickup", async () => {
+    const announced: string[] = [];
+    const spy = spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation((text: string) => {
+      announced.push(text);
+    });
+    const restore = stubColumnLayout();
+    try {
+      const { container } = ui(<Column onDrop={() => {}} />);
+      fireEvent.click(handle(container, "Move Task B up"));
+      await flush();
+      expect(announced).toEqual(["Moved Task B to position 1 in Column."]);
+    } finally {
+      restore();
+      spy.mockRestore();
+    }
+  });
+
+  it("leaves a pinned item's controls inert", () => {
+    const { container } = ui(
+      <DragDropProvider>
+        <DropZone id="z" label="Zone">
+          <Draggable id="x" data={{}} disabled label="Locked">
+            <ReorderControls />
+          </Draggable>
+        </DropZone>
+      </DragDropProvider>,
+    );
+    expect(handle(container, "Move Locked up").getAttribute("aria-disabled")).toBe("true");
+    expect(handle(container, "Move Locked down").getAttribute("aria-disabled")).toBe("true");
   });
 });
